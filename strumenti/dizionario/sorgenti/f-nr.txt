@@ -1,0 +1,200 @@
+naan|naan|baked_goods|
+nachos|nachos|food|
+nascar|nascar|motorsport|en=NASCAR
+necktie|cravatta|clothing|en=necktie;sin=cravatte
+nectarine|pesca noce|fruit|en=nectarine;sin=nettarina
+nest|nido|bird|sin=nidi
+newfoundland|terranova|dog|en=newfoundland dog
+newspaper|giornale|objects|sin=quotidiano,giornali
+night_sky|cielo notturno|sky|en=night sky;sin=cielo stellato,stelle,via lattea
+nightclub|discoteca|places|en=nightclub;sin=locale notturno
+nut|frutta secca|food|en=nuts;sin=noci,noce
+oak_tree|quercia|tree|en=oak;sin=querce
+oar|remo|watercraft|sin=remi
+oatmeal|porridge|food|en=oatmeal;sin=fiocchi d'avena
+obelisk|obelisco|monument|
+ocean|mare|water|en=sea;sin=mari,oceano
+office_supplies|cancelleria|objects|en=office supplies
+omelet|frittata|food|en=omelette;sin=omelette
+onion|cipolla|vegetable|sin=cipolle
+optical_equipment|strumento ottico|objects|en=optical equipment;sin=strumenti ottici
+oranges|arancia|citrus_fruit|en=orange;sin=arance
+orchard|frutteto|agriculture|sin=frutteti
+orchestra|orchestra|music|
+orchid|orchidea|flower|sin=orchidee
+organ_instrument|organo|musical_instrument|en=organ
+origami|origami|art|
+ostrich|struzzo|bird|
+otter|lontra|animal|
+outdoor|all'aperto||en=outdoor;sin=esterno,fuori;nascosta
+oven|=kitchen_oven||
+owl|gufo|bird|en=owl;sin=gufi,civetta,barbagianni
+oyster|ostrica|seafood|sin=ostriche
+pacifier|ciuccio|objects|sin=succhietto
+paella|paella|food|
+paintball|paintball|sport|
+paintbrush|pennello|art|sin=pennelli
+painting|quadro|art|en=painting;sin=quadri,dipinto,dipinti,pittura
+palm_tree|palma|tree|en=palm tree;sin=palme
+pan|padella|cookware|sin=padelle
+pancake|pancake|dessert|sin=frittella
+panda|panda|animal|
+papaya|papaya|fruit|
+paper_bag|sacchetto di carta|bag|en=paper bag
+parachute|paracadute|skydiving|
+parade|sfilata|celebration|en=parade;sin=corteo,parata,processione
+parakeet|parrocchetto|bird|en=parakeet;sin=pappagallino
+parasailing|parasailing|watersport|
+park|parco|places|sin=parchi,giardini pubblici
+parking_lot|parcheggio|cityscape|en=parking lot;sin=parcheggi
+parrot|pappagallo|bird|sin=pappagalli
+passionfruit|frutto della passione|fruit|en=passion fruit;sin=maracuja
+passport|passaporto|utility|
+pasta|pasta|food|sin=maccheroni
+pastry|pasticcino|baked_goods|en=pastry;sin=pasticcini,pasticceria
+path|sentiero|land|en=path;sin=sentieri,percorso,mulattiera
+patio|patio|architecture|sin=cortile
+payphone|telefono pubblico|cityscape|en=payphone;sin=cabina telefonica
+pea|pisello|vegetable|sin=piselli
+peach|pesca|fruit|sin=pesche
+peacock|pavone|bird|
+peanut|arachide|nut|en=peanut;sin=arachidi,noccioline
+pear|pera|fruit|sin=pere
+pecan|noce pecan|nut|en=pecan
+pelican|pellicano|bird|
+pen|penna|office_supplies|sin=penne,biro
+penguin|pinguino|bird|sin=pinguini
+people|persona||en=people;sin=persone,gente;frase=a photo of a person
+pepper_veggie|=bell_pepper||
+pepperoni|salame piccante|meat|en=pepperoni
+performance|spettacolo||en=performance;sin=spettacoli,esibizione
+peregrine|falco pellegrino|raptor|en=peregrine falcon;sin=falco
+pergola|pergolato|architecture|en=pergola;sin=pergola
+persimmon|cachi|fruit|en=persimmon;sin=caco
+petunia|petunia|flower|
+phone|telefono|consumer_electronics|sin=cellulare,telefonino,telefonini,smartphone
+piano|pianoforte|musical_instrument|en=piano;sin=piano
+pickle|sottaceti|food|en=pickles;sin=cetriolini
+pie|crostata|dessert|en=pie;sin=crostate,torta salata
+pier|pontile|water|en=pier;sin=pontili
+pierogi|pierogi|food|
+pig|maiale|animal|sin=maiali,suino
+pigeon|piccione|bird|sin=piccioni
+piggybank|salvadanaio|objects|en=piggy bank
+pillow|cuscino|housewares|sin=cuscini
+pineapple|ananas|fruit|
+ping_pong|ping pong|sport|sin=tennistavolo
+pipe|tubo|objects|en=pipe;sin=tubi,tubatura
+pistachio|pistacchio|nut|sin=pistacchi
+pita|pita|baked_goods|sin=pane arabo
+pitbull|pitbull|dog|en=pit bull
+pizza|pizza|food|
+plant|pianta|nature|sin=piante
+plate|piatto|tableware|sin=piatti
+play_card|carte da gioco|games|en=playing cards;sin=carte,mazzo di carte
+playground|parco giochi|places|sin=area giochi
+pliers|pinze|tool|sin=tenaglie
+plum|prugna|fruit|sin=prugne,susina,susine
+podium|podio|objects|sin=leggio
+poinsettia|stella di natale|flower|en=poinsettia
+poker|poker|games|
+pole|palo|objects|sin=pali
+police_car|auto della polizia|car|en=police car;sin=volante,polizia
+polka_dots|pois|textile|en=polka dots;sin=a pois
+polo|polo|equestrian|
+pomegranate|melograno|fruit|sin=melagrana
+pomeranian|volpino di pomerania|dog|en=pomeranian
+poncho|poncho|clothing|
+poodle|barboncino|dog|en=poodle
+pool|piscina|places|en=swimming pool;sin=piscine
+popcorn|popcorn|food|
+popsicle|ghiacciolo|ice_cream|sin=ghiaccioli
+porch|veranda|architecture|en=porch;sin=portico,porticato
+porcupine|istrice|animal|
+portal|portale|architecture|sin=portali
+porthole|oblò|watercraft|
+pot_cooking|pentola|cookware|en=cooking pot;sin=pentole
+potato|patata|vegetable|sin=patate
+poultry|pollame|bird|en=poultry;sin=gallina,galline,pollo,polli,gallo
+power_saw|sega elettrica|tool|en=power saw;sin=sega circolare
+prairie_dog|cane della prateria|rodent|en=prairie dog
+pretzel|pretzel|baked_goods|sin=brezel
+printed_page|pagina stampata|utility|en=printed page;sin=pagina,foglio stampato
+printer|stampante|computer|
+propeller|elica|aircraft|sin=eliche
+puck|disco da hockey|hockey|en=puck
+pudding|budino|dessert|
+puffer_fish|pesce palla|fish|en=puffer fish
+puffin|pulcinella di mare|bird|en=puffin
+pug|carlino|dog|en=pug
+pulley|carrucola|machine|sin=puleggia
+pumpkin|zucca|vegetable|sin=zucche
+puppet|burattino|toy|sin=burattini,marionetta
+purse|=bag||
+putt|minigolf|golf|en=putt;sin=putt
+puzzles|puzzle|games|sin=rompicapo
+pyramid|piramide|monument|sin=piramidi
+pyrotechnics|=fireworks||
+python|pitone|snake|
+quesadilla|quesadilla|food|
+quinoa|quinoa|food|
+rabbit|coniglio|animal|sin=conigli,lepre
+raccoon|procione|animal|
+racquet|racchetta|sports_equipment|en=racket
+radish|ravanello|vegetable|sin=ravanelli
+rafting|rafting|watersport|
+railroad|ferrovia|train|en=railway;sin=binari,rotaie
+rainbow|arcobaleno|weather|
+rake|rastrello|tool|
+rambutan|rambutan|fruit|
+ramen|ramen|food|
+rangoli|rangoli|art|
+raptor|rapace|bird|en=bird of prey;sin=rapaci
+raspberry|lampone|fruit|sin=lamponi
+rat|ratto|rodent|sin=topo,topi
+ratchet|cricchetto|tool|
+rattlesnake|serpente a sonagli|snake|
+raven|corvo|bird|sin=corvi,cornacchia
+raw_glass|vetro|material|en=glass;sin=vetri
+receipt|scontrino|utility|en=receipt;sin=ricevuta,scontrini
+record|disco in vinile|media|en=vinyl record;sin=vinile,dischi
+recreation|tempo libero||en=recreation;sin=svago
+red_envelope|busta rossa|celebration|en=red envelope
+red_wine|vino rosso|wine|en=red wine
+refrigerator|frigorifero|appliance|sin=frigo
+reptile|rettile|animal|sin=rettili
+restaurant|ristorante|places|sin=ristoranti,trattoria,osteria
+retriever|retriever|dog|sin=golden retriever,labrador
+rhinoceros|rinoceronte|animal|
+rhubarb|rabarbaro|vegetable|
+rice|riso|food|
+rice_field|risaia|agriculture|en=rice field;sin=risaie
+rickshaw|risciò|vehicle|
+ridgeback|rhodesian ridgeback|dog|
+rim|cerchione|car|en=rim;sin=cerchioni,cerchio
+rink|pista di pattinaggio|places|en=rink
+risotto|risotto|food|
+river|fiume|water|sin=fiumi
+road|strada|places|en=road;sin=strade,via,vie
+road_other|=road||
+road_safety_equipment|segnaletica stradale|road|en=road safety equipment;sin=cono stradale,birilli,transenna
+rock_climbing|arrampicata|sport|en=rock climbing;sin=scalata,climbing
+rocket|razzo|vehicle|
+rocks|pietra|land|en=rocks;sin=pietre,rocce,roccia,sassi
+rodent|roditore|animal|sin=roditori
+rodeo|rodeo|equestrian|
+roe|uova di pesce|seafood|en=roe;sin=caviale,bottarga
+rollercoaster|montagne russe|amusement_park|en=roller coaster
+rollerskates|pattini a rotelle|sports_equipment|en=roller skates
+rollerskating|pattinaggio a rotelle|sport|en=roller skating
+rolling_pin|mattarello|utensil|en=rolling pin
+roof|tetto|architecture|sin=tetti
+rope|corda|objects|sin=corde,fune
+rose|rosa|flower|sin=rose
+rosemary|rosmarino|herb|
+rotisserie|girarrosto|appliance|sin=spiedo
+rottweiler|rottweiler|dog|
+roulette|roulette|games|
+rowboat|barca a remi|watercraft|en=rowboat
+rugby|rugby|ballgames|
+ruins|rovine|architecture|sin=ruderi,rudere,rovina

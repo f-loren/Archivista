@@ -1,0 +1,5 @@
+target/
+node_modules/
+*.onnx
+.DS_Store
+prova/tappa0/app/gen/

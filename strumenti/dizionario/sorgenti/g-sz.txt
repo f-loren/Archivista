@@ -1,0 +1,351 @@
+sack|sacco|container|sin=sacchi
+saddle|sella|equestrian|
+safety_vest|giubbotto catarifrangente|clothing|en=safety vest;sin=gilet di sicurezza
+sailboat|barca a vela|watercraft|en=sailboat;sin=veliero,vela
+saint_bernard|san bernardo|dog|en=saint bernard
+salad|insalata mista|food|en=salad;sin=insalate
+salami|salame|meat|sin=salumi
+salmon|salmone|seafood|
+samba|samba|dancing|
+samosa|samosa|food|
+sand|sabbia|land|
+sand_dune|duna|land|en=sand dune;sin=dune
+sandal|sandalo|footwear|sin=sandali
+sandcastle|castello di sabbia|beach|en=sandcastle
+sandpiper|piovanello|bird|en=sandpiper
+sandwich|panino|food|sin=panini,tramezzino
+sangria|sangria|drink|
+santa_claus|babbo natale|christmas|en=santa claus
+sardine|sardina|seafood|sin=sardine
+sari|sari|clothing|
+satay|satay|food|sin=spiedini
+sauerkraut|crauti|food|
+sausage|salsiccia|meat|sin=salsicce,würstel
+saxophone|sassofono|woodwind|sin=sax
+scallop|capasanta|seafood|sin=capesante
+scarab|scarabeo|insect|sin=scarabei
+scarecrow|spaventapasseri|agriculture|
+scarf|sciarpa|clothing|sin=sciarpe,foulard
+schnauzer|schnauzer|dog|
+scissors|forbici|office_supplies|
+scone|scone|baked_goods|
+scooter|scooter|vehicle|sin=vespa,motorino,monopattino
+scoreboard|tabellone segnapunti|sport|en=scoreboard;sin=tabellone
+scorpion|scorpione|arachnid|
+scrambled_eggs|uova strapazzate|food|en=scrambled eggs
+screenshot|screenshot|utility|sin=schermata,cattura schermo
+screwdriver|cacciavite|tool|
+scuba|immersione|watersport|en=scuba diving;sin=sub,subacqueo
+seabass|branzino|seafood|en=sea bass;sin=spigola
+seafood|frutti di mare|food|en=seafood;sin=pesce cucinato
+seahorse|cavalluccio marino|fish|
+seal|foca|animal|sin=foche
+sealion|leone marino|animal|en=sea lion;sin=otaria
+seashell|conchiglia|beach|en=seashell;sin=conchiglie
+seasonings|=spice||
+seat|sedile|furniture|sin=sedili
+seaweed|alga|plant|en=seaweed;sin=alghe
+seed|seme|plant|sin=semi
+seesaw|altalena a bilico|playground|en=seesaw;sin=dondolo
+semi_truck|autoarticolato|truck|en=semi truck;sin=tir,bilico
+sequoia|sequoia|tree|
+sesame|sesamo|food|
+setter|setter|dog|
+sewing|cucito|recreation|sin=cucire,macchina da cucire
+shark|squalo|fish|sin=squali
+shawarma|shawarma|food|
+shed|capanno|building|en=shed;sin=rimessa,capanno degli attrezzi
+sheep|pecora|animal|sin=pecore,gregge
+sheepdog|cane da pastore|dog|en=sheepdog
+shellfish|crostaceo|animal|en=shellfish;sin=crostacei
+shellfish_prepared|=seafood||
+shipyard|cantiere navale|places|
+shoes|scarpa|footwear|en=shoes;sin=scarpe
+shopping_cart|carrello della spesa|objects|en=shopping cart;sin=carrello
+shore|riva|water|en=shore;sin=costa,litorale,sponda
+shower|doccia|bathroom|
+shrub|arbusto|plant|sin=arbusti,cespuglio,siepe
+sidewalk|marciapiede|cityscape|sin=marciapiedi
+sign|cartello|cityscape|en=sign;sin=cartelli,insegna,insegne
+silo|silo|agriculture|sin=silos
+singer|cantante|music|sin=cantanti
+skateboard|skateboard|sport|sin=skate
+skateboarding|=skateboard||
+skatepark|skatepark|places|
+skating|pattinaggio|sport|sin=pattinare
+skeleton|scheletro|objects|
+ski_boot|scarpone da sci|ski_equipment|en=ski boot
+ski_equipment|attrezzatura da sci|winter_sport|en=ski equipment
+skiing|sci|winter_sport|en=skiing;sin=sciare,sciatore
+skull|teschio|objects|
+skunk|puzzola|animal|
+sky|cielo|nature|
+skydiving|paracadutismo|sport|sin=paracadutista
+skyscraper|grattacielo|building|sin=grattacieli
+sled|slitta|winter_sport|
+sledding|slittino|winter_sport|sin=andare in slitta
+slide_toy|scivolo|playground|en=slide
+smokestack|ciminiera|architecture|sin=ciminiere
+smoking_item|articoli da fumo|objects|en=smoking items
+smoothie|frullato|drink|sin=smoothie
+snail|lumaca|gastropod|sin=chiocciola,lumache
+snake|serpente|reptile|sin=serpenti,biscia,vipera
+snake_other|=snake||
+snapdragon|bocca di leone|flower|
+snapper|dentice|seafood|en=snapper
+sneaker|scarpa da ginnastica|footwear|en=sneakers;sin=sneakers,scarpe da ginnastica
+snorkeling|snorkeling|watersport|sin=maschera e boccaglio
+snow|neve|weather|
+snowball|palla di neve|snow|
+snowboard|snowboard|winter_sport|
+snowboarding|=snowboard||
+snowman|pupazzo di neve|snow|
+snowmobile|motoslitta|vehicle|
+snowshoe|ciaspole|winter_sport|en=snowshoes;sin=racchette da neve,ciaspolata
+soccer|calcio|ballgames|en=soccer;sin=partita di calcio
+sock|calzino|clothing|sin=calzini,calze
+soda|bibita gassata|drink|en=soda;sin=gassosa
+sofa|divano|furniture|sin=divani,sofà
+softball|softball|ballgames|
+solar_panel|pannello solare|machine|en=solar panel;sin=pannelli solari,fotovoltaico
+sombrero|sombrero|headgear|
+souffle|soufflé|food|
+soup|zuppa|food|sin=minestra,brodo,minestrone
+souvlaki|souvlaki|food|
+spaghetti|spaghetti|pasta|
+spaniel|spaniel|dog|sin=cocker
+spareribs|costine|meat|en=spare ribs;sin=costolette
+sparkler|stellina|fireworks|en=sparkler;sin=stelline
+sparkling_wine|spumante|wine|en=sparkling wine;sin=prosecco,champagne,bollicine
+sparrow|passero|bird|sin=passeri,passerotto
+spatula|spatola|utensil|
+speakers_music|casse|consumer_electronics|en=speakers;sin=altoparlanti,casse acustiche
+speedboat|motoscafo|watercraft|
+spice|spezie|food|en=spices;sin=spezia
+spider|ragno|arachnid|sin=ragni
+spiderweb|ragnatela|arachnid|en=spider web;sin=ragnatele
+spinach|spinaci|vegetable|
+spoon|cucchiaio|utensil|sin=cucchiai,cucchiaino
+sport|sport||sin=sportivo,sportiva
+sports_equipment|attrezzatura sportiva|sport|en=sports equipment
+sportscar|auto sportiva|car|en=sports car
+spotlight|faretto|light|sin=riflettore,proiettore
+springroll|involtino primavera|food|en=spring roll
+sprinkler|irrigatore|objects|
+squash_sport|squash|sport|en=squash
+squirrel|scoiattolo|rodent|sin=scoiattoli
+stadium|stadio|places|
+stained_glass|vetrata|art|en=stained glass;sin=vetrate,vetrata colorata
+stairs|scala|architecture|en=stairs;sin=scale,scalinata,gradini
+starfish|stella marina|animal|
+starfruit|carambola|fruit|
+statue|statua|art|sin=statue
+steak|bistecca|meat|sin=fiorentina,tagliata
+steamer_cookware|vaporiera|cookware|en=steamer
+stereo|stereo|consumer_electronics|sin=impianto stereo
+sticky_note|post-it|utility|en=sticky note;sin=foglietto adesivo
+stingray|razza|fish|en=stingray;sin=pastinaca
+stir_fry|saltato in padella|food|en=stir fry;sin=wok
+stool|sgabello|furniture|
+stopwatch|cronometro|objects|
+storefront|=interior_shop||
+stork|cicogna|bird|
+storm|tempesta|weather|sin=burrasca,maltempo
+stove|fornello|appliance|en=stove;sin=fornelli,piano cottura
+straw_drinking|cannuccia|tableware|en=drinking straw
+straw_hay|paglia|agriculture|en=straw;sin=fieno,balle di fieno
+strawberry|fragola|fruit|sin=fragole
+street|=road||
+street_sign|cartello stradale|road|en=street sign;sin=segnale stradale,targa della via
+streetcar|tram|train|en=tram;sin=tranvia
+string_instrument|strumento a corda|musical_instrument|en=string instrument
+stroller|passeggino|objects|sin=carrozzina
+structure|=architecture||
+strudel|strudel|dessert|
+stuffed_animals|peluche|toy|en=stuffed animals;sin=pupazzo,orsacchiotto
+submarine_water|sottomarino|watercraft|en=submarine
+sugar_cube|zolletta di zucchero|food|en=sugar cube;sin=zucchero
+suit|abito|clothing|en=suit;sin=completo
+suitcase|valigia|bag|sin=valigie,trolley
+sumo|sumo|martial_arts|
+sun|sole|sky|sin=soleggiato
+sunbathing|prendere il sole|beach|en=sunbathing;sin=abbronzarsi,tintarella
+sundial|meridiana|objects|
+sunfish|pesce luna|fish|
+sunflower|girasole|flower|sin=girasoli
+sunflower_seeds|semi di girasole|nut|en=sunflower seeds
+sunglasses|occhiali da sole|clothing|
+sunhat|cappello di paglia|headgear|en=sun hat;sin=cappello da sole
+sunset_sunrise|tramonto|sky|en=sunset;sin=tramonti,alba,crepuscolo;sinen=sunrise
+surfboard|tavola da surf|surfing|
+surfing|surf|watersport|en=surfing;sin=surfista
+sushi|sushi|food|
+suv|suv|car|en=SUV
+swan|cigno|bird|sin=cigni
+swimming|nuoto|watersport|sin=nuotare,nuotatore
+swimsuit|costume da bagno|clothing|sin=bikini,costumi da bagno
+swing_playground|altalena|playground|en=swing
+swivel_chair|sedia da ufficio|chair|en=office chair;sin=sedia girevole
+sword|spada|objects|sin=spade
+swordfish|pesce spada|fish|
+syringe|siringa|objects|
+tabbouleh|tabulè|food|en=tabbouleh
+table|tavolo|furniture|sin=tavoli,tavola
+tableware|stoviglie|housewares|sin=apparecchiatura,servizio da tavola
+tachometer|contagiri|car|sin=tachimetro
+taco|taco|food|
+taffy|=candy||
+tambourine|tamburello|drum|
+tapas|tapas|food|
+tapioca_pearls|perle di tapioca|food|en=tapioca pearls
+taro|taro|vegetable|
+tattoo|tatuaggio|art|sin=tatuaggi
+tea_drink|tè|drink|en=tea;sin=te,tisana
+teapot|teiera|tableware|
+teen|adolescente|people|en=teenager;sin=adolescenti,ragazzo,ragazza,ragazzi
+telescope|telescopio|optical_equipment|
+television|televisore|consumer_electronics|sin=tv,televisione
+tempura|tempura|food|
+tennis|tennis|sport|
+tent|tenda da campeggio|camping|en=tent;sin=tende da campeggio
+tequila|tequila|drink|
+teriyaki|teriyaki|food|
+terrarium|terrario|objects|
+terrier|terrier|dog|
+textile|tessuto|material|sin=tessuti,stoffa
+theater|teatro|places|sin=teatri,palcoscenico
+thermometer|termometro|objects|
+thermos|thermos|container|sin=borraccia termica
+thermostat|termostato|objects|
+thunderstorm|temporale|weather|sin=temporali
+tiara|diadema|jewelry|sin=tiara,coroncina
+ticket|biglietto|utility|sin=biglietti
+tiger|tigre|feline|sin=tigri
+timepiece|=clock||
+tiramisu|tiramisù|dessert|
+tire|pneumatico|car|en=tire;sin=pneumatici,gomma,gomme
+toad|rospo|animal|sin=rospi
+toaster|tostapane|appliance|
+toaster_oven|fornetto|appliance|en=toaster oven;sin=fornetto elettrico
+toilet_seat|water|bathroom|en=toilet;sin=wc,gabinetto
+tomato|pomodoro|vegetable|sin=pomodori
+tool|attrezzo|objects|sin=attrezzi
+toolbox|cassetta degli attrezzi|tool|
+tornado|tornado|weather|sin=tromba d'aria
+tortilla|tortilla|food|
+tortoise|testuggine|reptile|en=tortoise;sin=tartaruga di terra
+toucan|tucano|bird|
+tower|torre|architecture|sin=torri
+toy|giocattolo|objects|sin=giocattoli
+track_rail|=railroad||
+tractor|trattore|vehicle|sin=trattori
+traffic_light|semaforo|cityscape|en=traffic light;sin=semafori
+trail|=path||
+train|treno|vehicle|sin=treni
+train_real|=train||
+train_station|stazione|places|en=train station;sin=stazione ferroviaria,stazioni
+train_toy|trenino|toy|en=toy train;sin=trenino giocattolo
+trampoline|trampolino elastico|recreation|en=trampoline
+tramway|=streetcar||
+trash_can|cestino dei rifiuti|objects|en=trash can;sin=bidone,pattumiera,cassonetto,spazzatura
+treadmill|tapis roulant|sports_equipment|en=treadmill
+tree|albero|plant|sin=alberi
+tricycle|triciclo|toy|
+tripod|treppiede|objects|en=tripod;sin=cavalletto
+trombone|trombone|brass_music|
+trophy|trofeo|objects|sin=trofei,coppa
+trout|trota|fish|sin=trote
+truck|camion|vehicle|en=truck;sin=autocarro
+trumpet|tromba|brass_music|
+tuba|tuba|brass_music|
+tulip|tulipano|flower|sin=tulipani
+tuna|tonno|seafood|
+tunnel|galleria|road|en=tunnel;sin=tunnel,traforo
+turmeric|curcuma|spice|
+turntable|giradischi|consumer_electronics|en=turntable
+turtle|tartaruga|reptile|sin=tartarughe
+tuxedo|smoking|clothing|en=tuxedo
+typewriter|macchina da scrivere|objects|
+ukulele|ukulele|string_instrument|
+umbrella|ombrello|objects|sin=ombrelli
+underwater|sott'acqua|water|en=underwater;sin=subacquea,fondale
+ungulates|ungulato|animal|en=ungulate;sin=ungulati
+urchin|riccio di mare|animal|en=sea urchin;sin=ricci di mare
+utensil|utensile da cucina|housewares|en=kitchen utensil;sin=utensili,posate
+vacuum|aspirapolvere|appliance|en=vacuum cleaner
+van|furgone|vehicle|sin=furgoni,furgoncino
+vase|vaso|decoration|sin=vasi
+vegetable|verdura|food|sin=verdure,ortaggi
+vegetation|vegetazione|plant|
+vehicle|veicolo||sin=veicoli,mezzo di trasporto,mezzi di trasporto
+vehicle_toy|macchinina|toy|en=toy vehicle;sin=modellino,automobilina
+videogame|videogioco|games|en=video game;sin=videogiochi
+vineyard|vigneto|agriculture|sin=vigna,vigne,vendemmia
+violin|violino|string_instrument|
+vizsla|vizsla|dog|sin=bracco ungherese
+volcano|vulcano|land|
+volleyball|pallavolo|ballgames|en=volleyball;sin=volley
+vulture|avvoltoio|raptor|
+waffle|waffle|dessert|sin=cialda
+wagon|carro|vehicle|en=wagon;sin=carrozza,calesse
+wakeboarding|wakeboard|watersport|en=wakeboarding
+wallet|portafoglio|bag|
+walrus|tricheco|animal|
+warship|nave da guerra|watercraft|sin=nave militare
+wasabi|wasabi|condiment|
+washbasin|lavandino|bathroom|en=sink;sin=lavabo
+watch|orologio da polso|clothing|en=wristwatch
+water|acqua|nature|
+water_body|specchio d'acqua|water|en=body of water;sin=distesa d'acqua
+watercraft|imbarcazione|vehicle|en=watercraft;sin=imbarcazioni,natante,nave,navi
+waterfall|cascata|water|sin=cascate
+watering_can|annaffiatoio|tool|en=watering can
+watermelon|anguria|fruit|sin=cocomero
+watermill|mulino ad acqua|building|en=watermill
+waterpolo|pallanuoto|watersport|en=water polo
+watersport|sport acquatici|sport|en=water sports
+waterways|corso d'acqua|water|en=waterway;sin=canale,canali,navigli
+wedding|matrimonio|celebration|sin=nozze,sposi
+wedding_cake|torta nuziale|wedding|en=wedding cake
+wedding_dress|abito da sposa|wedding|en=wedding dress
+weight_scale|bilancia|objects|en=scale
+weimaraner|weimaraner|dog|sin=bracco di weimar
+wetland|palude|land|en=wetland;sin=paludi,acquitrino,zona umida
+wetsuit|muta|watersport|en=wetsuit;sin=muta da sub
+whale|balena|cetacean|sin=balene
+wheat|grano|agriculture|en=wheat;sin=frumento,spighe,campo di grano
+wheel|ruota|objects|sin=ruote
+wheelbarrow|carriola|tool|
+wheelchair|sedia a rotelle|objects|
+whisk|frusta|utensil|
+white_bread|pane in cassetta|baked_goods|en=white bread
+white_wine|vino bianco|wine|en=white wine
+whiteboard|lavagna bianca|utility|en=whiteboard
+willow|salice|tree|sin=salici
+winch|argano|machine|sin=verricello
+wind_turbine|pala eolica|machine|en=wind turbine;sin=pale eoliche,turbina eolica
+windmill|mulino a vento|building|sin=mulini a vento
+window|finestra|architecture|sin=finestre
+windsurfing|windsurf|watersport|
+wine|vino|drink|sin=vini
+wine_bottle|bottiglia di vino|wine|en=wine bottle
+winter_sport|sport invernali|sport|en=winter sports
+wonton|=dumpling||
+wood_natural|legno|material|en=wood;sin=legna,legname
+wood_processed|=wood_natural||
+woodpecker|picchio|bird|
+woodwind|legni|musical_instrument|en=woodwind instruments;sin=strumenti a fiato
+workout|allenamento|sport|sin=esercizio fisico
+worm|verme|animal|sin=vermi,lombrico
+wreath|ghirlanda|decoration|sin=corona
+wrench|chiave inglese|tool|
+wrestling|lotta|martial_arts|sin=wrestling,lotta libera
+xylophone|xilofono|musical_instrument|
+yacht|yacht|watercraft|
+yarn|gomitolo|textile|en=yarn;sin=filato,lana
+yoga|yoga|sport|
+yogurt|yogurt|food|
+yolk|tuorlo|food|
+zebra|zebra|animal|
+zoo|zoo|places|
+zucchini|zucchina|vegetable|sin=zucchine

@@ -1,0 +1,166 @@
++christmas|natale|celebration|en=christmas;sin=natalizio,natalizia;frase=a christmas scene
+cabinet|mobiletto|furniture|en=cabinet;sin=armadietto,credenza
+cableway|funivia|vehicle|en=cable car;sin=cabinovia
+cactus|cactus|plant|sin=cactacee
+cage|gabbia|objects|sin=gabbie
+cake|torta|dessert|sin=torte
+cake_regular|=cake||
+cakestand|alzata per dolci|tableware|en=cake stand;sin=alzatina
+calculator|calcolatrice|office_supplies|
+calendar|calendario|utility|
+caliper|calibro|tool|
+camel|cammello|animal|sin=cammelli,dromedario
+camera|macchina fotografica|consumer_electronics|sin=macchine fotografiche,fotocamera,fotocamere
+camping|campeggio|recreation|sin=camping
+candle|candela|light|sin=candele
+candlestick|candeliere|light|sin=candelabro,portacandele
+candy|caramella|dessert|en=candy;sin=caramelle,dolciumi
+candy_cane|bastoncino di zucchero|candy|en=candy cane
+candy_other|=candy||
+canine|canide|animal|sin=canidi
+canoe|canoa|watercraft|sin=canoe
+cantaloupe|=melon||
+canyon|canyon|land|sin=gola,forra
+caprese|caprese|food|sin=insalata caprese
+car|auto|vehicle|en=car;sin=automobile,automobili,macchina,macchine
+car_seat|seggiolino auto|objects|en=car seat
+caramel|caramello|dessert|
+cardboard_box|scatola di cartone|container|en=cardboard box;sin=scatolone,scatola,scatole
+carnation|garofano|flower|sin=garofani
+carnival|carnevale|celebration|
+carousel|giostra|amusement_park|en=carousel;sin=giostre,giostra dei cavalli
+carrot|carota|vegetable|sin=carote
+cart|carretto|vehicle|
+carton|cartone|container|en=carton;sin=brick
+cashew|anacardo|nut|sin=anacardi
+casino|casinò|places|
+casserole|sformato|food|en=casserole;sin=pasticcio
+cassette|audiocassetta|media|en=cassette;sin=cassetta,musicassetta
+castle|castello|building|sin=castelli,fortezza,rocca
+cat|gatto|feline|sin=gatti,gatta
+caterpillar|bruco|insect|sin=bruchi
+cauliflower|cavolfiore|vegetable|
+cave|grotta|land|sin=caverna,grotte
+cd|cd|media|en=CD;sin=compact disc
+celebration|festa||sin=feste,festeggiare,celebrare,festoso,festosa,festivo,festività
+celery|sedano|vegetable|
+celestial_body|corpo celeste|sky|sin=astro,astri,pianeta
+celestial_body_other|=celestial_body||
+cellar|cantina|interior_room|sin=scantinato
+cello|violoncello|string_instrument|
+centipede|scolopendra|arthropods|en=centipede;sin=centopiedi
+cephalopod|cefalopode|animal|sin=polpo,seppia,calamaro
+cereal|cereali|food|sin=corn flakes,muesli
+ceremony|cerimonia|celebration|sin=cerimonie
+cetacean|cetaceo|animal|sin=cetacei
+chainsaw|motosega|tool|
+chair|sedia|furniture|sin=sedie
+chair_other|=chair||
+chairlift|seggiovia|vehicle|
+chaise|sdraio|furniture|en=chaise longue;sin=chaise longue,lettino
+chalkboard|lavagna|utility|en=chalkboard;sin=lavagna d'ardesia
+chameleon|camaleonte|reptile|
+chandelier|lampadario|light|sin=lampadari
+chart|grafico|utility|sin=grafici
+checkbook|libretto degli assegni|utility|en=checkbook;sin=assegno,assegni
+cheerleading|cheerleading|sport|sin=cheerleader
+cheese|formaggio|food|sin=formaggi
+cheesecake|cheesecake|dessert|
+cheetah|ghepardo|feline|
+cherry|ciliegia|fruit|sin=ciliegie
+chess|scacchi|games|sin=scacchiera
+chestnut|castagna|nut|sin=castagne,caldarroste
+chewing_gum|gomma da masticare|candy|en=chewing gum;sin=chewing gum
+chihuahua|chihuahua|dog|
+child|bambino|people|sin=bambini,bambina,bambine,bimbo,bimba
+chimney|comignolo|architecture|en=chimney;sin=comignoli
+chinchilla|cincillà|rodent|
+chives|erba cipollina|herb|
+chocolate|cioccolato|dessert|sin=cioccolata,cioccolatini
+chocolate_chip|=chocolate||
+chopsticks|bacchette|utensil|
+christmas_decoration|addobbo natalizio|christmas|en=christmas decoration;sin=addobbi natalizi,decorazioni natalizie
+christmas_tree|albero di natale|christmas|en=christmas tree
+chrysanthemum|crisantemo|flower|sin=crisantemi
+cigar|sigaro|smoking_item|sin=sigari
+cigarette|sigaretta|smoking_item|sin=sigarette
+cilantro|coriandolo|herb|
+circuit_board|circuito stampato|consumer_electronics|en=circuit board;sin=scheda elettronica
+circus|circo|performance|
+citrus_fruit|agrumi|fruit|en=citrus fruit;sin=agrume
+cityscape|città||en=city;sin=paesaggio urbano,skyline,urbano,urbana,centro storico
+clam|vongola|seafood|sin=vongole
+clarinet|clarinetto|woodwind|
+classroom|aula|interior_room|sin=classe,aula scolastica
+cliff|scogliera|land|sin=falesia,dirupo,strapiombo
+cloak|mantello|clothing|
+clock|orologio|objects|sin=orologi,sveglia
+clock_tower|torre dell'orologio|tower|en=clock tower
+closet|armadio|furniture|en=closet;sin=guardaroba
+clothesline|panni stesi|housewares|en=clothesline;sin=bucato steso,filo del bucato,stendino
+clothespin|molletta|housewares|sin=mollette
+clothing|abbigliamento||sin=vestiti,abiti
+cloudy|nuvola|sky|en=clouds;sin=nuvole,nuvoloso,nuvolosa,cielo nuvoloso
+clover|trifoglio|plant|
+clown|pagliaccio|performance|sin=clown,pagliacci
+clownfish|pesce pagliaccio|fish|
+cockatoo|cacatua|bird|
+cocktail|cocktail|drink|
+coconut|cocco|fruit|sin=noce di cocco
+coffee|caffè|drink|sin=espresso,cappuccino
+coffee_bean|chicchi di caffè|food|en=coffee beans
+coin|moneta|money|sin=monete,spiccioli
+coleslaw|insalata di cavolo|food|en=coleslaw
+collie|collie|dog|
+compass|bussola|objects|
+computer|computer|consumer_electronics|sin=pc
+computer_keyboard|tastiera|computer|en=keyboard
+computer_monitor|monitor|computer|sin=schermo
+computer_mouse|mouse|computer|
+computer_tower|=computer||
+concert|concerto|music|sin=concerti,live
+conch|=seashell||
+condiment|condimento|food|sin=salse,salsa
+conference|conferenza|places|sin=convegno,riunione
+consumer_electronics|elettronica|objects|en=electronics;sin=dispositivi elettronici
+container|contenitore|objects|sin=contenitori
+convertible|decappottabile|car|en=convertible;sin=cabrio
+conveyance|=vehicle||
+cookie|=biscuit||
+cookware|pentolame|housewares|en=cookware
+coral_reef|barriera corallina|water|en=coral reef;sin=corallo,coralli
+cord|cavo|objects|en=cord;sin=cavi,filo
+corgi|corgi|dog|
+corkscrew|cavatappi|utensil|
+corn|mais|vegetable|sin=granturco,pannocchia
+cornflower|fiordaliso|flower|sin=fiordalisi
+cosmetic_tool|trucco|objects|en=makeup;sin=cosmetici,pennello da trucco
+costume|costume|clothing|sin=travestimento,costumi
+cougar|puma|feline|
+coupon|buono sconto|utility|en=coupon;sin=coupon
+cow|mucca|animal|sin=mucche,vacca,bovini
+cowboy_hat|cappello da cowboy|headgear|en=cowboy hat
+coyote_wolf|lupo|canine|en=wolf;sin=lupi,coyote
+crab|granchio|shellfish|sin=granchi
+cranberry|mirtillo rosso|fruit|
+crane_construction|gru|machine|en=crane;sin=gru edile
+crate|cassa|container|sin=cassetta di legno
+credit_card|carta di credito|utility|en=credit card;sin=carte di credito
+creek|torrente|water|sin=ruscello,rio
+crepe|crêpe|dessert|sin=crepes,crespella
+crib|culla|furniture|en=crib
+cricket_sport|cricket|ballgames|en=cricket
+croissant|cornetto|baked_goods|en=croissant;sin=brioche,croissant
+crosswalk|strisce pedonali|cityscape|en=crosswalk;sin=attraversamento pedonale
+crowd|folla|people|sin=moltitudine
+cruise_ship|nave da crociera|watercraft|en=cruise ship
+crutch|stampella|objects|sin=stampelle
+cubicle|ufficio|interior_room|en=office;sin=uffici,postazione di lavoro
+cucumber|cetriolo|vegetable|sin=cetrioli
+cup|tazza|tableware|sin=tazze,tazzina
+cupcake|cupcake|dessert|sin=tortina
+currency|=money||
+curry|curry|food|
+curtain|tenda|housewares|en=curtain;sin=tende,tendaggio
+cutting_board|tagliere|utensil|en=cutting board
+cycling|ciclismo|sport|sin=ciclisti,ciclista

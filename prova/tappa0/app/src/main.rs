@@ -1,0 +1,226 @@
+// Tappa 0 più la passata delle parole mie (SPEC §4.12): apre una cartella di foto, mostra la griglia di miniature
+// fatte in Rust e permette di segnare le foto parola per parola; da 3 sì propone le foto simili.
+// Uso per le misure: archivista-tappa0 --cartella <dir> --misura  (apre, scorre, stampa i numeri ed esce)
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+use nucleo::gusto::{Passata, Registro};
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use tauri::{Emitter, Manager};
+
+/// Dove stanno i modelli: ARCHIVISTA_MODELLI, altrimenti la cartella dei modelli della tappa 0 accanto a `_build`.
+// shortcut: percorso fisso della prova; nell'app vera i modelli si scaricano al primo avvio (D111).
+fn modelli() -> PathBuf {
+    std::env::var_os("ARCHIVISTA_MODELLI").map(PathBuf::from).unwrap_or_else(|| {
+        PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../_build/archivista-modelli/siglip2-384"))
+    })
+}
+
+#[derive(Default)]
+struct Stato {
+    siglip: Mutex<Option<nucleo::siglip::Siglip>>,
+    impronte: Mutex<HashMap<String, Vec<f32>>>,
+    registro: Mutex<()>, // una scrittura del registro alla volta
+}
+
+#[derive(serde::Serialize)]
+struct Foto {
+    percorso: String,
+    mini: String, // nome in cache, servito dal protocollo mini://
+}
+
+#[derive(serde::Serialize)]
+struct Esito {
+    foto: Vec<Foto>,
+    errori: Vec<String>,
+    millisecondi: u128,
+}
+
+#[derive(serde::Serialize, Clone)]
+struct Avvio {
+    cartella: Option<String>,
+    misura: bool,
+}
+
+fn cache(app: &tauri::AppHandle) -> PathBuf {
+    app.path().app_cache_dir().unwrap_or_else(|_| std::env::temp_dir()).join("miniature")
+}
+
+fn file_registro(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("gusto.json"))
+}
+
+#[tauri::command]
+async fn apri(app: tauri::AppHandle, cartella: String) -> Result<Esito, String> {
+    let c = cache(&app);
+    // lavoro pesante fuori dal thread della finestra
+    tauri::async_runtime::spawn_blocking(move || {
+        let t = std::time::Instant::now();
+        let percorsi = nucleo::foto_in(Path::new(&cartella)).map_err(|e| format!("{cartella}: {e}"))?;
+        let (mut foto, mut errori) = (vec![], vec![]);
+        for (p, r) in percorsi.iter().zip(nucleo::miniature::tutte(&percorsi, &c)) {
+            match r {
+                Ok(m) => foto.push(Foto { percorso: p.to_string_lossy().into_owned(), mini: m.file_name().unwrap().to_string_lossy().into_owned() }),
+                Err(e) => errori.push(e),
+            }
+        }
+        Ok(Esito { foto, errori, millisecondi: t.elapsed().as_millis() })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Calcola (o legge dalla cache) le impronte SigLIP delle foto; avvisa la finestra a ogni foto con l'evento «impronte».
+#[tauri::command]
+async fn impronte(app: tauri::AppHandle, foto: Vec<String>) -> Result<Vec<String>, String> {
+    let c = cache(&app);
+    tauri::async_runtime::spawn_blocking(move || {
+        let stato = app.state::<Stato>();
+        let mut s = stato.siglip.lock().map_err(|e| e.to_string())?;
+        if s.is_none() {
+            *s = Some(nucleo::siglip::Siglip::solo_vista(&modelli()).map_err(|e| format!("modello SigLIP in {}: {e}", modelli().display()))?);
+        }
+        let s = s.as_mut().unwrap();
+        let mut errori = vec![];
+        for (i, f) in foto.iter().enumerate() {
+            if stato.impronte.lock().unwrap().contains_key(f) {
+                continue;
+            }
+            match nucleo::siglip::impronta(s, Path::new(f), &c) {
+                Ok(v) => { stato.impronte.lock().unwrap().insert(f.clone(), v); }
+                Err(e) => errori.push(e),
+            }
+            app.emit("impronte", (i + 1, foto.len())).ok();
+        }
+        Ok(errori)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Le candidate in ordine di somiglianza ai sì e non ai no; vuoto sotto i 3 sì o se mancano impronte dei sì.
+#[tauri::command]
+fn proposte(stato: tauri::State<Stato>, candidate: Vec<String>, si: Vec<String>, no: Vec<String>) -> Vec<String> {
+    let imp = stato.impronte.lock().unwrap();
+    fn prendi<'a>(imp: &'a HashMap<String, Vec<f32>>, v: &'a [String]) -> (Vec<&'a String>, Vec<&'a [f32]>) {
+        v.iter().filter_map(|f| imp.get(f).map(|x| (f, x.as_slice()))).unzip()
+    }
+    let (c, cv) = prendi(&imp, &candidate);
+    let (_, s) = prendi(&imp, &si);
+    let (_, n) = prendi(&imp, &no);
+    nucleo::gusto::ordina(&cv, &s, &n).into_iter().map(|(i, _)| c[i].clone()).collect()
+}
+
+#[tauri::command]
+fn registro(app: tauri::AppHandle) -> Result<Registro, String> {
+    Registro::leggi(&file_registro(&app)?)
+}
+
+fn parola_valida(p: &str) -> Result<String, String> {
+    let p = p.trim();
+    if p.is_empty() || p.contains('|') { Err(format!("parola non valida: «{p}»")) } else { Ok(p.to_string()) }
+}
+
+/// Un sì, un no o un giudizio tolto (None), salvato subito: chiudere la finestra a metà parola non perde niente.
+#[tauri::command]
+fn giudica(app: tauri::AppHandle, stato: tauri::State<Stato>, parola: String, foto: String, valore: Option<bool>) -> Result<(), String> {
+    let parola = parola_valida(&parola)?;
+    let _uno = stato.registro.lock().map_err(|e| e.to_string())?;
+    let f = file_registro(&app)?;
+    let mut r = Registro::leggi(&f)?;
+    r.giudica(&parola, &foto, valore);
+    r.salva(&f)
+}
+
+/// Chiude una parola della passata: aggiunge la sua riga al registro (i giudizi sono già salvati da `giudica`).
+#[tauri::command]
+fn chiudi_parola(app: tauri::AppHandle, stato: tauri::State<Stato>, passata: Passata) -> Result<(), String> {
+    let parola = parola_valida(&passata.parola)?;
+    let _uno = stato.registro.lock().map_err(|e| e.to_string())?;
+    let f = file_registro(&app)?;
+    let mut r = Registro::leggi(&f)?;
+    r.passate.push(Passata { parola, ..passata });
+    r.salva(&f)
+}
+
+#[derive(serde::Serialize, Default)]
+struct EsitoScrittura {
+    creati: usize,
+    aggiornati: usize,
+    saltati: Vec<String>,
+    errori: Vec<String>,
+}
+
+/// Scrive nei sidecar le parole mie col sì di ogni foto (`dc:subject` e `Mie|parola`). Un sidecar di un altro programma non si tocca.
+#[tauri::command]
+async fn scrivi_sidecar(app: tauri::AppHandle) -> Result<EsitoScrittura, String> {
+    // fuori dal thread della finestra: migliaia di file non la bloccano
+    tauri::async_runtime::spawn_blocking(move || scrivi_tutti(&app)).await.map_err(|e| e.to_string())?
+}
+
+fn scrivi_tutti(app: &tauri::AppHandle) -> Result<EsitoScrittura, String> {
+    let stato = app.state::<Stato>();
+    let _uno = stato.registro.lock().map_err(|e| e.to_string())?;
+    let r = Registro::leggi(&file_registro(app)?)?;
+    // per foto: tutte le sue parole col sì; una foto senza più sì si riscrive solo se il suo sidecar è nostro (lo svuota)
+    let mut per_foto: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (parola, es) in &r.esempi {
+        for (foto, &si) in es {
+            let v = per_foto.entry(foto.clone()).or_default();
+            if si {
+                v.push(parola.clone());
+            }
+        }
+    }
+    per_foto.retain(|foto, parole| !parole.is_empty() || nucleo::sidecar::nostro(&nucleo::sidecar::percorso(Path::new(foto))));
+    let mut esito = EsitoScrittura::default();
+    for (foto, parole) in &per_foto {
+        let gerarchia: Vec<String> = parole.iter().map(|p| format!("Mie|{p}")).collect();
+        let (p1, g1): (Vec<&str>, Vec<&str>) = (parole.iter().map(String::as_str).collect(), gerarchia.iter().map(String::as_str).collect());
+        match nucleo::sidecar::scrivi(Path::new(foto), &p1, &g1) {
+            Ok(nucleo::sidecar::Scrittura::Creato) => esito.creati += 1,
+            Ok(nucleo::sidecar::Scrittura::Aggiornato) => esito.aggiornati += 1,
+            Ok(nucleo::sidecar::Scrittura::Saltato) => esito.saltati.push(foto.clone()),
+            Err(e) => esito.errori.push(format!("{foto}: {e}")),
+        }
+    }
+    Ok(esito)
+}
+
+#[tauri::command]
+fn avvio(stato: tauri::State<Avvio>) -> Avvio {
+    stato.inner().clone()
+}
+
+#[tauri::command]
+fn registra(app: tauri::AppHandle, testo: String, esci: bool) {
+    println!("{testo}");
+    use std::io::Write;
+    std::io::stdout().flush().ok();
+    if esci {
+        app.exit(0);
+    }
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let avvio_args = Avvio {
+        cartella: args.iter().position(|a| a == "--cartella").and_then(|i| args.get(i + 1).cloned()),
+        misura: args.iter().any(|a| a == "--misura"),
+    };
+    tauri::Builder::default()
+        .manage(avvio_args)
+        .manage(Stato::default())
+        .register_uri_scheme_protocol("mini", |ctx, req| {
+            // solo i nomi che fa nome_cache (esadecimale + .jpg): niente «..», sottocartelle o altri file
+            let nome = req.uri().path().trim_start_matches('/').to_string();
+            let ok = nome.strip_suffix(".jpg").is_some_and(|h| !h.is_empty() && h.chars().all(|c| c.is_ascii_hexdigit()));
+            match ok.then(|| std::fs::read(cache(ctx.app_handle()).join(&nome)).ok()).flatten() {
+                Some(b) => tauri::http::Response::builder().header("Content-Type", "image/jpeg").body(b).unwrap(),
+                None => tauri::http::Response::builder().status(404).body(vec![]).unwrap(),
+            }
+        })
+        .invoke_handler(tauri::generate_handler![apri, impronte, proposte, registro, giudica, chiudi_parola, scrivi_sidecar, avvio, registra])
+        .run(tauri::generate_context!())
+        .expect("avvio di Tauri");
+}

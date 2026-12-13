@@ -1,0 +1,236 @@
+dachshund|bassotto|dog|sin=bassotti
+daffodil|narciso|flower|sin=narcisi,giunchiglia
+dahlia|dalia|flower|sin=dalie
+daikon|daikon|vegetable|sin=ravanello giapponese
+daisy|margherita|flower|sin=margherite
+dalmatian|dalmata|dog|
+dam|diga|architecture|sin=dighe
+dancing|danza|performance|en=dance;sin=ballo,ballare,danzare,ballerini
+dandelion|tarassaco|flower|sin=soffione,dente di leone
+dartboard|freccette|games|en=darts;sin=bersaglio per freccette
+dashboard|cruscotto|car|
+daytime|giorno|photography|en=daytime;sin=di giorno,diurna
+decanter|caraffa|tableware|en=decanter;sin=decanter
+deck|terrazza|architecture|en=deck;sin=terrazza in legno
+decoration|decorazione|objects|sin=decorazioni,addobbi,addobbo
+decorative_plant|pianta ornamentale|plant|en=decorative plant;sin=pianta da appartamento,piante in vaso
+deejay|dj|music|en=DJ;sin=disc jockey,deejay
+deer|cervo|animal|sin=cervi,capriolo,daino
+desert|deserto|land|sin=deserti
+desk|scrivania|furniture|sin=scrivanie
+dessert|dolce|food|en=dessert;sin=dolci,dessert
+diagram|diagramma|utility|sin=schema
+dial|quadrante|objects|en=dial;sin=manopola
+diaper|pannolino|clothing|sin=pannolini
+dice|dadi|games|sin=dado
+dill|aneto|herb|
+dining_room|sala da pranzo|interior_room|en=dining room
+dinosaur|dinosauro|animal|sin=dinosauri
+diorama|diorama|art|sin=plastico
+dirt_road|strada sterrata|road|en=dirt road;sin=sterrato,strada bianca
+disco_ball|palla da discoteca|decoration|en=disco ball;sin=sfera specchiata
+dishwasher|lavastoviglie|appliance|
+diskette|floppy disk|media|sin=dischetto
+diving|tuffo|watersport|sin=tuffi
+doberman|dobermann|dog|
+dock|molo|water|en=dock;sin=banchina,darsena
+document|documento|utility|sin=documenti
+dog|cane|canine|sin=cani,cagnolino,cagnolini
+doll|bambola|toy|sin=bambole
+dolphin|delfino|cetacean|sin=delfini
+dome|cupola|architecture|sin=cupole
+domicile|=house_single||
+domino|domino|games|
+donkey|asino|animal|sin=asini,somaro
+donut|ciambella|dessert|en=donut;sin=bombolone,donut
+door|porta|architecture|sin=porte,portone
+dove|colomba|bird|sin=colombe
+dragon_parade|danza del drago|parade|en=dragon parade
+dragonfly|libellula|insect|sin=libellule
+dressage|dressage|equestrian|
+drink|bevanda||sin=bevande,bibita,bibite
+drinking_glass|bicchiere|tableware|en=drinking glass;sin=bicchieri
+driveway|vialetto|architecture|en=driveway;sin=vialetto d'accesso,passo carrabile
+drone_machine|drone|aircraft|en=drone;sin=droni
+drum|tamburo|musical_instrument|sin=tamburi,batteria
+dumbbell|manubrio|sports_equipment|en=dumbbell;sin=manubri,pesi
+dumpling|ravioli cinesi|food|en=dumplings;sin=dumpling,ravioli al vapore
+durian|durian|fruit|
+eagle|aquila|raptor|sin=aquile
+earmuffs|paraorecchie|headgear|
+easel|cavalletto da pittore|art|en=easel
+easter_egg|uovo di pasqua|celebration|en=easter egg;sin=pasqua,uova di pasqua
+edamame|edamame|vegetable|
+egg|uovo|food|sin=uova
+eggplant|melanzana|vegetable|sin=melanzane
+electric_fan|ventilatore|appliance|en=fan
+elephant|elefante|animal|sin=elefanti
+elevator|ascensore|building|
+elk|=deer||
+embers|brace|fire|sin=braci
+engine_vehicle|motore|machine|en=engine;sin=motori
+entertainer|artista|performance|en=entertainer;sin=intrattenitore,artista di strada
+envelope|busta|office_supplies|sin=buste,lettera
+equestrian|equitazione|sport|sin=cavaliere,ippica
+escalator|scala mobile|building|sin=scale mobili
+eucalyptus_tree|eucalipto|tree|en=eucalyptus
+evergreen|conifera|tree|en=conifer;sin=conifere,abete,abeti,pino,pini,sempreverde
+extinguisher|estintore|objects|
+eyeglasses|occhiali|clothing|en=glasses;sin=occhiale
+fairground|fiera|places|en=fair;sin=sagra,fiera di paese
+falafel|falafel|food|
+farm|fattoria|places|sin=cascina,podere,azienda agricola
+fedora|borsalino|headgear|en=fedora;sin=fedora
+feline|felino|animal|sin=felini
+fence|recinzione|architecture|en=fence;sin=staccionata,steccato,cancellata
+fencing_sport|scherma|sport|en=fencing
+ferns|felce|plant|en=fern;sin=felci
+ferret|furetto|animal|
+ferris_wheel|ruota panoramica|amusement_park|en=ferris wheel
+fig|fico|fruit|sin=fichi
+figurine|statuetta|art|sin=soprammobile,statuine
+fire|fuoco|nature|sin=falò,incendio
+firecracker|petardo|fireworks|sin=petardi,botti
+fireplace|camino|interior_room|en=fireplace;sin=caminetto,focolare
+firetruck|camion dei pompieri|truck|en=fire truck;sin=autopompa,vigili del fuoco
+fireworks|fuochi d'artificio|celebration|sin=fuochi artificiali
+fish|pesce|animal|sin=pesci
+fishbowl|boccia dei pesci|container|en=fishbowl
+fishing|pesca sportiva|recreation|en=fishing;sin=pescatore,pescare
+fishtank|acquario domestico|objects|en=fish tank
+flag|bandiera|objects|sin=bandiere
+flagpole|pennone|objects|sin=asta della bandiera
+flame|fiamma|fire|sin=fiamme
+flamingo|fenicottero|bird|sin=fenicotteri
+flan|crème caramel|dessert|en=flan;sin=flan
+flashlight|torcia|light|en=flashlight;sin=pila,torcia elettrica
+flipchart|lavagna a fogli|utility|en=flip chart
+flipper|pinne|watersport|en=flippers
+flower|fiore|plant|sin=fiori
+flower_arrangement|composizione floreale|flower|en=flower arrangement;sin=centrotavola
+flute|flauto|woodwind|
+folding_chair|sedia pieghevole|chair|en=folding chair
+foliage|foglia|plant|en=foliage;sin=foglie,fogliame
+fondue|fonduta|food|sin=fondue
+food|cibo||sin=cibi,pietanza
+foosball|calcio balilla|games|sin=biliardino
+football|football americano|ballgames|en=american football
+footwear|calzature|clothing|en=footwear
+forest|bosco|land|en=forest;sin=boschi,foresta,selva
+fork|forchetta|utensil|
+forklift|carrello elevatore|vehicle|sin=muletto
+formula_one_car|formula uno|motorsport|en=formula one car;sin=f1,monoposto
+fountain|fontana|cityscape|sin=fontane
+fox|volpe|canine|sin=volpi
+frame|cornice|decoration|sin=cornici
+fried_chicken|pollo fritto|food|en=fried chicken
+fried_egg|uovo fritto|food|en=fried egg;sin=uovo all'occhio di bue
+fries|patatine fritte|food|sin=patatine
+frisbee|frisbee|sports_equipment|
+frog|rana|animal|sin=rane
+frozen|gelo|weather|en=frost;sin=ghiacciato,brina
+frozen_dessert|=ice_cream||
+fruit|frutta|food|sin=frutto,frutti
+fruitcake|plumcake|dessert|en=fruitcake
+furniture|mobili|objects|en=furniture;sin=mobile,arredamento
+gamepad|controller|games|en=gamepad;sin=joypad
+games|giochi|recreation|sin=gioco
+garage|garage|building|sin=autorimessa,box auto
+garden|giardino|places|sin=giardini,orto
+gargoyle|gargoyle|architecture|sin=doccione
+garlic|aglio|vegetable|
+gas_mask|maschera antigas|objects|en=gas mask
+gastropod|gasteropode|animal|sin=gasteropodi
+gazebo|gazebo|architecture|
+gears|ingranaggi|machine|sin=ingranaggio
+gecko|geco|reptile|
+gerbil|gerbillo|rodent|
+german_shepherd|pastore tedesco|dog|en=german shepherd
+geyser|geyser|land|
+gift|regalo|objects|sin=regali,pacco regalo
+gift_card|carta regalo|utility|en=gift card;sin=buono regalo
+gingerbread|pan di zenzero|dessert|
+giraffe|giraffa|animal|sin=giraffe
+glacier|ghiacciaio|land|sin=ghiacciai
+glove|guanto|clothing|sin=guanti
+glove_other|=glove||
+go_kart|go-kart|motorsport|sin=kart
+goat|capra|animal|sin=capre,stambecco
+goggles|occhialini|sports_equipment|en=goggles;sin=maschera da sci,occhiali protettivi
+goldfish|pesce rosso|fish|sin=pesci rossi
+golf|golf|sport|
+golf_ball|pallina da golf|golf|en=golf ball
+golf_club|mazza da golf|golf|en=golf club
+golf_course|campo da golf|golf|en=golf course
+gown|abito lungo|clothing|en=gown;sin=abito da sera
+graduation|laurea|celebration|en=graduation;sin=diploma,proclamazione
+graffiti|graffito|art|en=graffiti;sin=graffiti,murale,murales
+grain|granaglie|food|en=grain;sin=cereali in chicchi
+grand_prix|gran premio|motorsport|en=grand prix
+grape|uva|fruit|sin=grappolo
+grapefruit|pompelmo|citrus_fruit|
+grass|erba|plant|sin=prato,prati
+grater|grattugia|utensil|
+grave|lapide|places|en=grave;sin=lapidi,tomba,tombe,cimitero
+green_beans|fagiolini|vegetable|en=green beans
+greenhouse|serra|building|sin=serre
+greyhound|levriero|dog|en=greyhound;sin=levrieri
+grill|barbecue|appliance|en=grill;sin=griglia,grigliata
+grilled_chicken|pollo alla griglia|food|en=grilled chicken
+groom|sposo|wedding|
+guacamole|guacamole|food|
+guava|guava|fruit|
+guitar|chitarra|string_instrument|sin=chitarre
+gull|gabbiano|bird|sin=gabbiani
+guppy|guppy|fish|
+gymnastics|ginnastica|sport|sin=ginnasta
+gyoza|=dumpling||
+habanero|peperoncino|vegetable|en=chili pepper;sin=peperoncini,habanero
+ham|prosciutto|meat|sin=prosciutto crudo,prosciutto cotto
+hamburger|hamburger|food|
+hammer|martello|tool|
+hammock|amaca|furniture|sin=amache
+hamster|criceto|rodent|
+handwriting|scrittura a mano|utility|en=handwriting;sin=calligrafia,manoscritto,appunti
+hangar|hangar|building|
+hangglider|deltaplano|aircraft|en=hang glider
+harbour|porto|places|en=harbour;sin=porticciolo,porto turistico
+hardhat|casco da cantiere|headgear|en=hard hat;sin=elmetto da cantiere
+harp|arpa|string_instrument|
+hat|cappello|headgear|sin=cappelli
+haze|nebbia|weather|en=fog;sin=foschia,nebbioso,nebbiosa,bruma;sinen=haze,mist
+headgear|copricapo|clothing|en=headwear
+headphones|cuffie|consumer_electronics|sin=auricolari
+health_club|palestra|places|en=gym;sin=fitness
+hedgehog|riccio|animal|en=hedgehog
+helicopter|elicottero|aircraft|
+helmet|casco|headgear|sin=caschi
+henna|henné|art|sin=tatuaggio all'henné
+herb|erba aromatica|food|en=herbs;sin=erbe aromatiche,aromi
+heron|airone|bird|sin=aironi
+high_chair|seggiolone|furniture|en=high chair
+high_heel|scarpe col tacco|footwear|en=high heels;sin=tacchi,tacco alto
+hiking|escursionismo|recreation|sin=trekking,escursione
+hill|collina|land|sin=colline,colle
+hippopotamus|ippopotamo|animal|
+hockey|hockey|sport|
+holly|agrifoglio|plant|
+honey|miele|food|
+honeydew|=melon||
+hookah|narghilè|smoking_item|en=hookah;sin=shisha
+horse|cavallo|animal|sin=cavalli
+horseshoe|ferro di cavallo|objects|
+hospital|ospedale|places|
+hotdog|hot dog|food|
+hound|segugio|dog|en=hound;sin=cane da caccia
+hourglass|clessidra|objects|
+house_single|casa|building|en=house;sin=case,villetta,abitazione
+houseboat|casa galleggiante|watercraft|en=houseboat
+housewares|casalinghi|objects|en=housewares;sin=articoli per la casa
+hula|hula|dancing|
+hummingbird|colibrì|bird|
+hummus|hummus|food|
+hunting|caccia|recreation|sin=cacciatore
+hurdle|ostacolo|athletics|en=hurdle;sin=ostacoli,corsa a ostacoli
+husky|husky|dog|
+hydrant|idrante|cityscape|sin=idranti

@@ -1,0 +1,5 @@
+hoodie|felpa con cappuccio|clothing|en=hoodie;sin=felpa,felpe
+hyena|iena|animal|sin=iene
+pylon|traliccio|architecture|en=pylon;sin=tralicci,pilone,linea elettrica
+stethoscope|stetoscopio|objects|sin=fonendoscopio
+stretcher|barella|objects|

@@ -1,0 +1,1313 @@
+# Dizionario di Archivista: tutte le voci per famiglia
+
+Generato da `costruisci.py`. Ogni riga: parola (inglese) · classi di Vision · sinonimi. Il rientro è la famiglia.
+
+- **abbigliamento** (clothing) · sin: vestiti, abiti
+  - **abito** (suit) · sin: completo
+  - **abito lungo** (gown) · sin: abito da sera
+  - **accappatoio** (bathrobe)
+  - **bavaglino** (bib)
+  - **body** (leotard)
+  - **borsa** (bag) · Vision: bag, purse · sin: borse, borsetta, borsette
+    - **bagagli** (luggage) · sin: bagaglio
+    - **portafoglio** (wallet)
+    - **sacchetto di carta** (paper bag)
+    - **valigetta** (briefcase) · sin: ventiquattrore
+    - **valigia** (suitcase) · sin: valigie, trolley
+    - **zaino** (backpack) · sin: zaini
+  - **calzature** (footwear)
+    - **mocassino** (loafer) · Vision: loafer, moccasin · sin: mocassini
+    - **sandalo** (sandal) · sin: sandali
+    - **scarpa** (shoes) · sin: scarpe
+    - **scarpa da ginnastica** (sneakers) · sin: sneakers, scarpe da ginnastica
+    - **scarpe col tacco** (high heels) · sin: tacchi, tacco alto
+    - **stivale** (boot) · sin: stivali, scarponi
+  - **calzino** (sock) · sin: calzini, calze
+  - **camice** (lab coat) · sin: camice bianco
+  - **copricapo** (headwear)
+    - **berretto di lana** (beanie) · sin: cuffia
+    - **borsalino** (fedora) · sin: fedora
+    - **cappellino** (baseball cap) · sin: berretto con visiera
+    - **cappello** (hat) · sin: cappelli
+    - **cappello da cowboy** (cowboy hat)
+    - **cappello di paglia** (sun hat) · sin: cappello da sole
+    - **casco** (helmet) · sin: caschi
+    - **casco da cantiere** (hard hat) · sin: elmetto da cantiere
+    - **paraorecchie** (earmuffs)
+    - **sombrero** (sombrero)
+  - **costume** (costume) · sin: travestimento, costumi
+  - **costume da bagno** (swimsuit) · sin: bikini, costumi da bagno
+  - **cravatta** (necktie) · sin: cravatte
+  - **divisa militare** (military uniform) · sin: militare, soldato
+  - **felpa con cappuccio** (hoodie) · sin: felpa, felpe
+  - **giacca** (jacket) · sin: giacche, giubbotto, giaccone
+  - **gioielli** (jewelry) · sin: gioiello, bigiotteria
+    - **anello** (ring) · senza Vision · sin: anelli
+    - **braccialetto** (bracelet) · senza Vision · sin: braccialetti, bracciale
+    - **diadema** (tiara) · sin: tiara, coroncina
+    - **orecchino** (earring) · senza Vision · sin: orecchini
+  - **giubbotto catarifrangente** (safety vest) · sin: gilet di sicurezza
+  - **grembiule** (apron)
+  - **guanto** (glove) · Vision: glove, glove_other · sin: guanti
+  - **jeans** (jeans)
+  - **kilt** (kilt)
+  - **kimono** (kimono)
+  - **maglietta** (t-shirt) · senza Vision · sin: t-shirt
+  - **mantello** (cloak)
+  - **maschera** (mask) · sin: maschere, mascherina
+  - **muffola** (mitten) · sin: muffole
+  - **occhiali** (glasses) · sin: occhiale
+  - **occhiali da sole** (sunglasses)
+  - **orologio da polso** (wristwatch)
+  - **pannolino** (diaper) · sin: pannolini
+  - **papillon** (bow tie) · sin: farfallino
+  - **poncho** (poncho)
+  - **sari** (sari)
+  - **sciarpa** (scarf) · sin: sciarpe, foulard
+  - **smoking** (tuxedo)
+- **all'aperto** (outdoor) · sin: esterno, fuori · nascosta: non si scrive
+- **animale** (animal) · Vision: animal, mammal · sin: animali
+  - **alce** (moose) · sin: alci
+  - **aracnide** (arachnid) · sin: aracnidi
+    - **ragnatela** (spider web) · sin: ragnatele
+    - **ragno** (spider) · sin: ragni
+    - **scorpione** (scorpion)
+  - **artropode** (arthropod) · sin: artropodi
+    - **millepiedi** (millipede)
+    - **scolopendra** (centipede) · sin: centopiedi
+  - **asino** (donkey) · sin: asini, somaro
+  - **bisonte** (bison)
+  - **cammello** (camel) · sin: cammelli, dromedario
+  - **canide** (canine) · sin: canidi
+    - **cane** (dog) · sin: cani, cagnolino, cagnolini
+      - **barboncino** (poodle)
+      - **basenji** (basenji)
+      - **bassotto** (dachshund) · sin: bassotti
+      - **bassotto francese** (basset hound) · sin: basset hound
+      - **beagle** (beagle)
+      - **bichon** (bichon frisé)
+      - **bovaro del bernese** (bernese mountain dog)
+      - **bulldog** (bulldog)
+      - **cane da pastore** (sheepdog)
+      - **carlino** (pug)
+      - **chihuahua** (chihuahua)
+      - **collie** (collie)
+      - **corgi** (corgi)
+      - **dalmata** (dalmatian)
+      - **dobermann** (doberman)
+      - **husky** (husky)
+      - **jack russell** (jack russell terrier)
+      - **levriero** (greyhound) · sin: levrieri
+      - **levriero irlandese** (irish wolfhound)
+      - **malamute** (alaskan malamute)
+      - **mastino** (mastiff)
+      - **pastore australiano** (australian shepherd)
+      - **pastore belga** (belgian malinois) · sin: malinois
+      - **pastore tedesco** (german shepherd)
+      - **pitbull** (pit bull)
+      - **retriever** (retriever) · sin: golden retriever, labrador
+      - **rhodesian ridgeback** (ridgeback)
+      - **rottweiler** (rottweiler)
+      - **san bernardo** (saint bernard)
+      - **schnauzer** (schnauzer)
+      - **segugio** (hound) · sin: cane da caccia
+      - **setter** (setter)
+      - **spaniel** (spaniel) · sin: cocker
+      - **terranova** (newfoundland dog)
+      - **terrier** (terrier)
+      - **vizsla** (vizsla) · sin: bracco ungherese
+      - **volpino di pomerania** (pomeranian)
+      - **weimaraner** (weimaraner) · sin: bracco di weimar
+    - **lupo** (wolf) · sin: lupi, coyote
+    - **volpe** (fox) · sin: volpi
+  - **capra** (goat) · sin: capre, stambecco
+  - **cavallo** (horse) · sin: cavalli
+  - **cefalopode** (cephalopod) · sin: polpo, seppia, calamaro
+  - **cervo** (deer) · Vision: deer, elk · sin: cervi, capriolo, daino
+  - **cetaceo** (cetacean) · sin: cetacei
+    - **balena** (whale) · sin: balene
+    - **delfino** (dolphin) · sin: delfini
+  - **cinghiale** (boar) · sin: cinghiali
+  - **coniglio** (rabbit) · sin: conigli, lepre
+  - **crostaceo** (shellfish) · sin: crostacei
+    - **aragosta** (lobster) · sin: astice
+    - **balano** (barnacle) · sin: balani
+    - **granchio** (crab) · sin: granchi
+  - **dinosauro** (dinosaur) · sin: dinosauri
+  - **elefante** (elephant) · sin: elefanti
+  - **felino** (feline) · sin: felini
+    - **gatto** (cat) · Vision: cat, adult_cat · sin: gatti, gatta
+      - **gattino** (kitten) · sin: gattini, micio
+    - **ghepardo** (cheetah)
+    - **leone** (lion) · sin: leoni
+    - **leopardo** (leopard)
+    - **lince** (lynx)
+    - **lince rossa** (bobcat)
+    - **puma** (cougar)
+    - **tigre** (tiger) · sin: tigri
+  - **foca** (seal) · sin: foche
+  - **furetto** (ferret)
+  - **gasteropode** (gastropod) · sin: gasteropodi
+    - **lumaca** (snail) · sin: chiocciola, lumache
+  - **giraffa** (giraffe) · sin: giraffe
+  - **iena** (hyena) · sin: iene
+  - **insetto** (insect) · sin: insetti
+    - **ape** (bee) · sin: api
+    - **bruco** (caterpillar) · sin: bruchi
+    - **coccinella** (ladybug) · sin: coccinelle
+    - **falena** (moth) · sin: falene
+    - **farfalla** (butterfly) · sin: farfalle
+    - **formica** (ant) · sin: formiche
+    - **libellula** (dragonfly) · sin: libellule
+    - **scarabeo** (scarab) · sin: scarabei
+  - **ippopotamo** (hippopotamus)
+  - **istrice** (porcupine)
+  - **lama** (llama) · sin: alpaca
+  - **lemure** (lemur)
+  - **leone marino** (sea lion) · sin: otaria
+  - **lontra** (otter)
+  - **maiale** (pig) · sin: maiali, suino
+  - **marsupiale** (marsupial)
+    - **canguro** (kangaroo)
+    - **koala** (koala)
+  - **medusa** (jellyfish) · sin: meduse
+  - **mollusco** (mollusk) · sin: molluschi
+  - **mucca** (cow) · sin: mucche, vacca, bovini
+  - **orso** (bear) · sin: orsi
+  - **panda** (panda)
+  - **pecora** (sheep) · sin: pecore, gregge
+  - **pesce** (fish) · sin: pesci
+    - **barracuda** (barracuda)
+    - **carpa koi** (koi) · sin: koi
+    - **cavalluccio marino** (seahorse)
+    - **guppy** (guppy)
+    - **pesce angelo** (angelfish)
+    - **pesce leone** (lionfish)
+    - **pesce luna** (sunfish)
+    - **pesce pagliaccio** (clownfish)
+    - **pesce palla** (puffer fish)
+    - **pesce rosso** (goldfish) · sin: pesci rossi
+    - **pesce spada** (swordfish)
+    - **razza** (stingray) · sin: pastinaca
+    - **sgombro** (mackerel)
+    - **squalo** (shark) · sin: squali
+    - **trota** (trout) · sin: trote
+  - **procione** (raccoon)
+  - **puzzola** (skunk)
+  - **rana** (frog) · sin: rane
+  - **rettile** (reptile) · sin: rettili
+    - **camaleonte** (chameleon)
+    - **coccodrillo** (crocodile) · sin: alligatore
+    - **geco** (gecko)
+    - **iguana** (iguana)
+    - **lucertola** (lizard) · sin: lucertole
+    - **serpente** (snake) · Vision: snake, snake_other · sin: serpenti, biscia, vipera
+      - **pitone** (python)
+      - **serpente a sonagli** (rattlesnake)
+    - **tartaruga** (turtle) · sin: tartarughe
+    - **testuggine** (tortoise) · sin: tartaruga di terra
+    - **varano** (monitor lizard)
+  - **riccio** (hedgehog)
+  - **riccio di mare** (sea urchin) · sin: ricci di mare
+  - **rinoceronte** (rhinoceros)
+  - **roditore** (rodent) · sin: roditori
+    - **cane della prateria** (prairie dog)
+    - **cincillà** (chinchilla)
+    - **criceto** (hamster)
+    - **gerbillo** (gerbil)
+    - **ratto** (rat) · sin: topo, topi
+    - **scoiattolo** (squirrel) · sin: scoiattoli
+  - **rospo** (toad) · sin: rospi
+  - **stella marina** (starfish)
+  - **tricheco** (walrus)
+  - **uccello** (bird) · sin: uccelli
+    - **airone** (heron) · sin: aironi
+    - **cacatua** (cockatoo)
+    - **cicogna** (stork)
+    - **cigno** (swan) · sin: cigni
+    - **colibrì** (hummingbird)
+    - **colomba** (dove) · sin: colombe
+    - **corvo** (raven) · sin: corvi, cornacchia
+    - **fenicottero** (flamingo) · sin: fenicotteri
+    - **gabbiano** (gull) · sin: gabbiani
+    - **gufo** (owl) · sin: gufi, civetta, barbagianni
+    - **nido** (nest) · sin: nidi
+    - **pappagallo** (parrot) · sin: pappagalli
+    - **parrocchetto** (parakeet) · sin: pappagallino
+    - **passero** (sparrow) · sin: passeri, passerotto
+    - **pavone** (peacock)
+    - **pellicano** (pelican)
+    - **picchio** (woodpecker)
+    - **piccione** (pigeon) · sin: piccioni
+    - **pinguino** (penguin) · sin: pinguini
+    - **piovanello** (sandpiper)
+    - **pollame** (poultry) · sin: gallina, galline, pollo, polli, gallo
+    - **pulcinella di mare** (puffin)
+    - **rapace** (bird of prey) · sin: rapaci
+      - **aquila** (eagle) · sin: aquile
+      - **avvoltoio** (vulture)
+      - **falco pellegrino** (peregrine falcon) · sin: falco
+    - **struzzo** (ostrich)
+    - **tucano** (toucan)
+  - **ungulato** (ungulate) · sin: ungulati
+  - **verme** (worm) · sin: vermi, lombrico
+  - **zebra** (zebra)
+- **architettura** (architecture) · Vision: structure
+  - **arco** (arch) · sin: archi
+  - **balcone** (balcony) · sin: balconi, terrazzo
+  - **ciminiera** (smokestack) · sin: ciminiere
+  - **colonna** (column) · senza Vision · sin: colonne
+  - **comignolo** (chimney) · sin: comignoli
+  - **cupola** (dome) · sin: cupole
+  - **diga** (dam) · sin: dighe
+  - **edificio** (building) · sin: edifici, palazzo, palazzi
+    - **ascensore** (elevator)
+    - **capanno** (shed) · sin: rimessa, capanno degli attrezzi
+    - **casa** (house) · Vision: house_single, domicile · sin: case, villetta, abitazione
+    - **castello** (castle) · sin: castelli, fortezza, rocca
+    - **condominio** (apartment building) · sin: appartamenti, condomini
+    - **faro** (lighthouse) · sin: fari
+    - **fienile** (barn) · sin: stalla
+    - **garage** (garage) · sin: autorimessa, box auto
+    - **grattacielo** (skyscraper) · sin: grattacieli
+    - **hangar** (hangar)
+    - **igloo** (igloo)
+    - **mulino a vento** (windmill) · sin: mulini a vento
+    - **mulino ad acqua** (watermill)
+    - **rimessa per barche** (boathouse)
+    - **scala mobile** (escalator) · sin: scale mobili
+    - **serra** (greenhouse) · sin: serre
+  - **finestra** (window) · sin: finestre
+  - **gargoyle** (gargoyle) · sin: doccione
+  - **gazebo** (gazebo)
+  - **ingresso** (entrance) · senza Vision · sin: entrata
+  - **monumento** (monument) · sin: monumenti
+    - **megalite** (megalith) · sin: menhir, dolmen
+    - **obelisco** (obelisk)
+    - **piramide** (pyramid) · sin: piramidi
+  - **parete** (wall) · senza Vision · sin: pareti, muro, muri
+  - **patio** (patio) · sin: cortile
+  - **pergolato** (pergola) · sin: pergola
+  - **persiana** (shutters) · senza Vision · sin: persiane, scuri
+  - **pilastro** (pillar) · senza Vision · sin: pilastri
+  - **ponte** (bridge) · sin: ponti
+  - **porta** (door) · sin: porte, portone
+  - **portale** (portal) · sin: portali
+  - **recinzione** (fence) · sin: staccionata, steccato, cancellata
+  - **rovine** (ruins) · sin: ruderi, rudere, rovina
+  - **scala** (stairs) · sin: scale, scalinata, gradini
+  - **terrazza** (deck) · sin: terrazza in legno
+  - **tetto** (roof) · sin: tetti
+  - **tettoia** (canopy) · senza Vision · sin: tettoie, pensilina
+  - **torre** (tower) · sin: torri
+    - **campanile** (bell tower)
+    - **torre dell'orologio** (clock tower)
+  - **traliccio** (pylon) · sin: tralicci, pilone, linea elettrica
+  - **veranda** (porch) · sin: portico, porticato
+  - **vialetto** (driveway) · sin: vialetto d'accesso, passo carrabile
+- **arte** (art)
+  - **cavalletto da pittore** (easel)
+  - **diorama** (diorama) · sin: plastico
+  - **graffito** (graffiti) · sin: graffiti, murale, murales
+  - **henné** (henna) · sin: tatuaggio all'henné
+  - **illustrazione** (illustration) · sin: illustrazioni, disegno, disegni
+  - **origami** (origami)
+  - **pennello** (paintbrush) · sin: pennelli
+  - **quadro** (painting) · sin: quadri, dipinto, dipinti, pittura
+  - **rangoli** (rangoli)
+  - **scultura** (sculpture) · senza Vision · sin: sculture
+  - **statua** (statue) · sin: statue
+  - **statuetta** (figurine) · sin: soprammobile, statuine
+  - **tatuaggio** (tattoo) · sin: tatuaggi
+  - **vetrata** (stained glass) · sin: vetrate, vetrata colorata
+- **bevanda** (drink) · sin: bevande, bibita, bibite
+  - **bibita gassata** (soda) · sin: gassosa
+  - **birra** (beer)
+  - **bubble tea** (bubble tea)
+  - **caffè** (coffee) · sin: espresso, cappuccino
+  - **cocktail** (cocktail)
+  - **frappè** (milkshake) · sin: milkshake
+  - **frullato** (smoothie) · sin: smoothie
+  - **liquore** (liquor) · sin: superalcolico, grappa, whisky
+  - **margarita** (margarita)
+  - **martini** (martini)
+  - **mojito** (mojito)
+  - **sangria** (sangria)
+  - **succo** (juice) · sin: spremuta, succo di frutta
+  - **tequila** (tequila)
+  - **tè** (tea) · sin: te, tisana
+  - **vino** (wine) · sin: vini
+    - **bottiglia di vino** (wine bottle)
+    - **spumante** (sparkling wine) · sin: prosecco, champagne, bollicine
+    - **vino bianco** (white wine)
+    - **vino rosso** (red wine)
+- **cibo** (food) · sin: cibi, pietanza
+  - **antipasto** (antipasti) · sin: antipasti, stuzzichini
+  - **biryani** (biryani)
+  - **bruschetta** (bruschetta)
+  - **burrito** (burrito)
+  - **burro** (butter)
+  - **caprese** (caprese) · sin: insalata caprese
+  - **carne** (meat)
+    - **bistecca** (steak) · sin: fiorentina, tagliata
+    - **costine** (spare ribs) · sin: costolette
+    - **manzo** (beef) · sin: carne di manzo
+    - **pancetta** (bacon) · sin: bacon
+    - **polpetta** (meatball) · sin: polpette
+    - **prosciutto** (ham) · sin: prosciutto crudo, prosciutto cotto
+    - **salame** (salami) · sin: salumi
+    - **salame piccante** (pepperoni)
+    - **salsiccia** (sausage) · sin: salsicce, würstel
+  - **cereali** (cereal) · sin: corn flakes, muesli
+  - **chicchi di caffè** (coffee beans)
+  - **condimento** (condiment) · sin: salse, salsa
+    - **senape** (mustard)
+    - **wasabi** (wasabi)
+  - **crauti** (sauerkraut)
+  - **curry** (curry)
+  - **dolce** (dessert) · sin: dolci, dessert
+    - **baklava** (baklava)
+    - **brownie** (brownie)
+    - **budino** (pudding)
+    - **caramella** (candy) · Vision: candy, candy_other, taffy · sin: caramelle, dolciumi
+      - **bastoncino di zucchero** (candy cane)
+      - **gomma da masticare** (chewing gum) · sin: chewing gum
+      - **lecca-lecca** (lollipop)
+      - **marshmallow** (marshmallow)
+    - **caramello** (caramel)
+    - **cheesecake** (cheesecake)
+    - **ciambella** (donut) · sin: bombolone, donut
+    - **cioccolato** (chocolate) · Vision: chocolate, chocolate_chip · sin: cioccolata, cioccolatini
+    - **crostata** (pie) · sin: crostate, torta salata
+    - **crème caramel** (flan) · sin: flan
+    - **crêpe** (crepe) · sin: crepes, crespella
+    - **cupcake** (cupcake) · sin: tortina
+    - **gelatina** (jello)
+    - **gelato** (ice cream) · Vision: ice_cream, frozen_dessert · sin: gelati, cono gelato, semifreddo, sorbetto
+      - **ghiacciolo** (popsicle) · sin: ghiaccioli
+    - **pan di zenzero** (gingerbread)
+    - **pancake** (pancake) · sin: frittella
+    - **plumcake** (fruitcake)
+    - **strudel** (strudel)
+    - **tiramisù** (tiramisu)
+    - **torta** (cake) · Vision: cake, cake_regular · sin: torte
+      - **torta di compleanno** (birthday cake) · sin: compleanno
+    - **waffle** (waffle) · sin: cialda
+  - **erba aromatica** (herbs) · sin: erbe aromatiche, aromi
+    - **aneto** (dill)
+    - **citronella** (lemongrass) · sin: lemongrass
+    - **coriandolo** (cilantro)
+    - **erba cipollina** (chives)
+    - **rosmarino** (rosemary)
+  - **falafel** (falafel)
+  - **fonduta** (fondue) · sin: fondue
+  - **formaggio** (cheese) · sin: formaggi
+  - **frittata** (omelette) · sin: omelette
+  - **frutta** (fruit) · sin: frutto, frutti
+    - **agrumi** (citrus fruit) · sin: agrume
+      - **arancia** (orange) · sin: arance
+      - **lime** (lime)
+      - **limone** (lemon) · sin: limoni
+      - **mandarino** (mandarin) · sin: mandarini, clementina
+      - **pompelmo** (grapefruit)
+    - **albicocca** (apricot) · sin: albicocche
+    - **ananas** (pineapple)
+    - **anguria** (watermelon) · sin: cocomero
+    - **avocado** (avocado)
+    - **bacca** (berry) · sin: bacche, frutti di bosco
+    - **banana** (banana) · sin: banane
+    - **cachi** (persimmon) · sin: caco
+    - **carambola** (starfruit)
+    - **ciliegia** (cherry) · sin: ciliegie
+    - **cocco** (coconut) · sin: noce di cocco
+    - **durian** (durian)
+    - **fico** (fig) · sin: fichi
+    - **fragola** (strawberry) · sin: fragole
+    - **frutto della passione** (passion fruit) · sin: maracuja
+    - **guava** (guava)
+    - **kiwi** (kiwi)
+    - **lampone** (raspberry) · sin: lamponi
+    - **litchi** (lychee)
+    - **mango** (mango)
+    - **mangostano** (mangosteen)
+    - **mela** (apple) · sin: mele
+    - **melograno** (pomegranate) · sin: melagrana
+    - **melone** (melon) · Vision: melon, cantaloupe, honeydew · sin: meloni, cantalupo
+    - **mirtillo** (blueberry) · sin: mirtilli
+    - **mirtillo rosso** (cranberry)
+    - **mora** (blackberry) · sin: more
+    - **papaya** (papaya)
+    - **pera** (pear) · sin: pere
+    - **pesca** (peach) · sin: pesche
+    - **pesca noce** (nectarine) · sin: nettarina
+    - **prugna** (plum) · sin: prugne, susina, susine
+    - **rambutan** (rambutan)
+    - **uva** (grape) · sin: grappolo
+  - **frutta secca** (nuts) · sin: noci, noce
+    - **anacardo** (cashew) · sin: anacardi
+    - **arachide** (peanut) · sin: arachidi, noccioline
+    - **castagna** (chestnut) · sin: castagne, caldarroste
+    - **macadamia** (macadamia)
+    - **mandorla** (almond) · sin: mandorle
+    - **noce pecan** (pecan)
+    - **pistacchio** (pistachio) · sin: pistacchi
+    - **semi di girasole** (sunflower seeds)
+  - **frutti di mare** (seafood) · Vision: seafood, shellfish_prepared · sin: pesce cucinato
+    - **acciuga** (anchovy) · sin: acciughe, alice, alici
+    - **branzino** (sea bass) · sin: spigola
+    - **capasanta** (scallop) · sin: capesante
+    - **cozza** (mussel) · sin: cozze
+    - **dentice** (snapper)
+    - **ostrica** (oyster) · sin: ostriche
+    - **salmone** (salmon)
+    - **sardina** (sardine) · sin: sardine
+    - **tonno** (tuna)
+    - **uova di pesce** (roe) · sin: caviale, bottarga
+    - **vongola** (clam) · sin: vongole
+  - **granaglie** (grain) · sin: cereali in chicchi
+  - **guacamole** (guacamole)
+  - **hamburger** (hamburger)
+  - **hot dog** (hotdog)
+  - **hummus** (hummus)
+  - **insalata di cavolo** (coleslaw)
+  - **insalata mista** (salad) · sin: insalate
+  - **involtino primavera** (spring roll)
+  - **kebab** (kebab)
+  - **marmellata** (jelly) · sin: confettura
+  - **miele** (honey)
+  - **nachos** (nachos)
+  - **paella** (paella)
+  - **panino** (sandwich) · sin: panini, tramezzino
+  - **pasta** (pasta) · sin: maccheroni
+    - **spaghetti** (spaghetti)
+  - **patatine fritte** (fries) · sin: patatine
+  - **perle di tapioca** (tapioca pearls)
+  - **pierogi** (pierogi)
+  - **pizza** (pizza)
+  - **pollo alla griglia** (grilled chicken)
+  - **pollo fritto** (fried chicken)
+  - **popcorn** (popcorn)
+  - **porridge** (oatmeal) · sin: fiocchi d'avena
+  - **prodotti da forno** (baked goods) · sin: panetteria
+    - **bagel** (bagel)
+    - **biscotto** (cookie) · Vision: biscuit, cookie · sin: biscotti
+    - **cantucci** (biscotti) · sin: biscotti di prato
+    - **cornetto** (croissant) · sin: brioche, croissant
+    - **muffin** (muffin)
+    - **naan** (naan)
+    - **pane** (bread)
+    - **pane azzimo** (matzo)
+    - **pane in cassetta** (white bread)
+    - **pasticcino** (pastry) · sin: pasticcini, pasticceria
+    - **pita** (pita) · sin: pane arabo
+    - **pretzel** (pretzel) · sin: brezel
+    - **scone** (scone)
+  - **quesadilla** (quesadilla)
+  - **quinoa** (quinoa)
+  - **ramen** (ramen)
+  - **ravioli cinesi** (dumplings) · Vision: dumpling, gyoza, wonton · sin: dumpling, ravioli al vapore
+  - **riso** (rice)
+  - **risotto** (risotto)
+  - **saltato in padella** (stir fry) · sin: wok
+  - **samosa** (samosa)
+  - **satay** (satay) · sin: spiedini
+  - **sesamo** (sesame)
+  - **sformato** (casserole) · sin: pasticcio
+  - **shawarma** (shawarma)
+  - **sottaceti** (pickles) · sin: cetriolini
+  - **soufflé** (souffle)
+  - **souvlaki** (souvlaki)
+  - **spezie** (spices) · Vision: spice, seasonings · sin: spezia
+    - **curcuma** (turmeric)
+  - **sushi** (sushi)
+  - **tabulè** (tabbouleh)
+  - **taco** (taco)
+  - **tapas** (tapas)
+  - **tempura** (tempura)
+  - **teriyaki** (teriyaki)
+  - **tortilla** (tortilla)
+  - **tuorlo** (yolk)
+  - **uova strapazzate** (scrambled eggs)
+  - **uovo** (egg) · sin: uova
+  - **uovo fritto** (fried egg) · sin: uovo all'occhio di bue
+  - **verdura** (vegetable) · sin: verdure, ortaggi
+    - **aglio** (garlic)
+    - **asparago** (asparagus) · sin: asparagi
+    - **barbabietola** (beet)
+    - **broccolo** (broccoli) · sin: broccoli
+    - **carciofo** (artichoke) · sin: carciofi
+    - **carota** (carrot) · sin: carote
+    - **cavolfiore** (cauliflower)
+    - **cavolo rapa** (kohlrabi)
+    - **cetriolo** (cucumber) · sin: cetrioli
+    - **cipolla** (onion) · sin: cipolle
+    - **daikon** (daikon) · sin: ravanello giapponese
+    - **edamame** (edamame)
+    - **fagiolini** (green beans)
+    - **fagiolo** (bean) · sin: fagioli
+    - **lattuga** (lettuce) · sin: insalata
+    - **mais** (corn) · sin: granturco, pannocchia
+    - **melanzana** (eggplant) · sin: melanzane
+    - **patata** (potato) · sin: patate
+    - **peperoncino** (chili pepper) · Vision: habanero, jalapeno · sin: peperoncini, habanero
+    - **peperone** (bell pepper) · Vision: bell_pepper, pepper_veggie · sin: peperoni
+    - **pisello** (pea) · sin: piselli
+    - **pomodoro** (tomato) · sin: pomodori
+    - **porro** (leek) · sin: porri
+    - **rabarbaro** (rhubarb)
+    - **ravanello** (radish) · sin: ravanelli
+    - **rucola** (arugula) · sin: rughetta
+    - **sedano** (celery)
+    - **spinaci** (spinach)
+    - **taro** (taro)
+    - **zucca** (pumpkin) · sin: zucche
+    - **zucchina** (zucchini) · sin: zucchine
+  - **yogurt** (yogurt)
+  - **zolletta di zucchero** (sugar cube) · sin: zucchero
+  - **zuppa** (soup) · sin: minestra, brodo, minestrone
+- **città** (city) · sin: paesaggio urbano, skyline, urbano, urbana, centro storico
+  - **cartello** (sign) · sin: cartelli, insegna, insegne
+  - **cartellone** (billboard) · sin: cartelloni, manifesto pubblicitario
+  - **fontana** (fountain) · sin: fontane
+  - **idrante** (hydrant) · sin: idranti
+  - **lampione** (street lamp) · sin: lampioni
+  - **marciapiede** (sidewalk) · sin: marciapiedi
+  - **parcheggio** (parking lot) · sin: parcheggi
+  - **semaforo** (traffic light) · sin: semafori
+  - **strisce pedonali** (crosswalk) · sin: attraversamento pedonale
+  - **telefono pubblico** (payphone) · sin: cabina telefonica
+  - **tombino** (manhole) · sin: chiusino
+  - **vicolo** (alley) · sin: vicoli, viuzza
+- **festa** (celebration) · sin: feste, festeggiare, celebrare, festoso, festosa, festivo, festività
+  - **busta rossa** (red envelope)
+  - **carnevale** (carnival)
+  - **cerimonia** (ceremony) · sin: cerimonie
+  - **fuochi d'artificio** (fireworks) · Vision: fireworks, pyrotechnics · sin: fuochi artificiali
+    - **petardo** (firecracker) · sin: petardi, botti
+    - **stellina** (sparkler) · sin: stelline
+  - **laurea** (graduation) · sin: diploma, proclamazione
+  - **matrimonio** (wedding) · sin: nozze, sposi
+    - **abito da sposa** (wedding dress)
+    - **damigella** (bridesmaid) · sin: damigella d'onore, damigelle
+    - **sposa** (bride)
+    - **sposo** (groom)
+    - **torta nuziale** (wedding cake)
+  - **natale** (christmas) · senza Vision · sin: natalizio, natalizia
+    - **addobbo natalizio** (christmas decoration) · sin: addobbi natalizi, decorazioni natalizie
+    - **albero di natale** (christmas tree)
+    - **babbo natale** (santa claus)
+  - **sfilata** (parade) · sin: corteo, parata, processione
+    - **danza del drago** (dragon parade)
+  - **uovo di pasqua** (easter egg) · sin: pasqua, uova di pasqua
+  - **zucca di halloween** (jack-o'-lantern) · sin: halloween
+- **foto di servizio** (utility photo) · senza Vision · sin: documento fotografato
+  - **biglietto** (ticket) · sin: biglietti
+  - **buono sconto** (coupon) · sin: coupon
+  - **calendario** (calendar)
+  - **carta di credito** (credit card) · sin: carte di credito
+  - **carta regalo** (gift card) · sin: buono regalo
+  - **diagramma** (diagram) · sin: schema
+  - **documento** (document) · sin: documenti
+  - **grafico** (chart) · sin: grafici
+  - **lavagna** (chalkboard) · sin: lavagna d'ardesia
+  - **lavagna a fogli** (flip chart)
+  - **lavagna bianca** (whiteboard)
+  - **libretto degli assegni** (checkbook) · sin: assegno, assegni
+  - **pagina stampata** (printed page) · sin: pagina, foglio stampato
+  - **passaporto** (passport)
+  - **post-it** (sticky note) · sin: foglietto adesivo
+  - **scontrino** (receipt) · sin: ricevuta, scontrini
+  - **screenshot** (screenshot) · sin: schermata, cattura schermo
+  - **scrittura a mano** (handwriting) · sin: calligrafia, manoscritto, appunti
+- **fotografia** (photography) · senza Vision
+  - **bianco e nero** (black and white) · senza Vision · sin: b/n, bn, monocromatica, monocromo
+  - **controluce** (backlight) · senza Vision
+  - **giorno** (daytime) · sin: di giorno, diurna
+  - **grana** (film grain) · senza Vision · sin: granulosa
+  - **lunga esposizione** (long exposure) · senza Vision
+  - **notte** (night) · senza Vision · sin: notturna, di notte
+  - **ombra** (shadow) · senza Vision · sin: ombre
+  - **panorama** (panorama) · senza Vision · sin: veduta, vista
+  - **primo piano** (close-up) · senza Vision · sin: macro, da vicino
+  - **riflesso** (reflection) · senza Vision · sin: riflessi, specchiato
+  - **ritratto** (portrait) · senza Vision · sin: ritratti
+  - **sfocata** (blurry) · senza Vision · sin: mossa, fuori fuoco
+  - **silhouette** (silhouette) · senza Vision · sin: siluetta, sagoma
+  - **sottoesposta** (underexposed) · senza Vision · sin: scura
+  - **sovraesposta** (overexposed) · senza Vision · sin: bruciata
+- **interno** (interior) · sin: interni, interna, al chiuso, stanza
+  - **aula** (classroom) · sin: classe, aula scolastica
+  - **bagno** (bathroom) · Vision: bathroom, bathroom_room · sin: bagni
+    - **doccia** (shower)
+    - **lavandino** (sink) · sin: lavabo
+    - **rubinetto** (faucet) · Vision: bathroom_faucet, kitchen_faucet · sin: rubinetti
+    - **vasca da bagno** (bathtub) · sin: vasca
+    - **water** (toilet) · sin: wc, gabinetto
+  - **camera da letto** (bedroom) · sin: stanza da letto
+  - **camino** (fireplace) · sin: caminetto, focolare
+  - **cantina** (cellar) · sin: scantinato
+  - **cucina** (kitchen) · Vision: kitchen, kitchen_room · sin: cucine
+    - **lavello** (kitchen sink) · sin: acquaio
+    - **piano di lavoro** (countertop) · sin: piano cucina, bancone
+  - **sala da pranzo** (dining room)
+  - **salotto** (living room) · sin: soggiorno
+  - **ufficio** (office) · sin: uffici, postazione di lavoro
+- **luoghi** (places) · senza Vision
+  - **acquario** (aquarium)
+  - **aeroporto** (airport)
+  - **arena** (arena)
+  - **auditorium** (auditorium)
+  - **bar** (bar) · sin: pub
+  - **biblioteca** (library) · sin: biblioteche
+  - **cantiere navale** (shipyard)
+  - **casinò** (casino)
+  - **conferenza** (conference) · sin: convegno, riunione
+  - **discoteca** (nightclub) · sin: locale notturno
+  - **fattoria** (farm) · sin: cascina, podere, azienda agricola
+  - **fiera** (fair) · sin: sagra, fiera di paese
+  - **giardino** (garden) · sin: giardini, orto
+  - **lapide** (grave) · sin: lapidi, tomba, tombe, cimitero
+  - **luna park** (amusement park) · sin: parco divertimenti, lunapark
+    - **giostra** (carousel) · sin: giostre, giostra dei cavalli
+    - **montagne russe** (roller coaster)
+    - **ruota panoramica** (ferris wheel)
+  - **museo** (museum) · sin: musei, mostra
+  - **negozio** (shop) · Vision: interior_shop, storefront · sin: negozi, bottega, vetrina
+  - **ospedale** (hospital)
+  - **palestra** (gym) · sin: fitness
+  - **parco** (park) · sin: parchi, giardini pubblici
+  - **parco giochi** (playground) · sin: area giochi
+    - **altalena** (swing)
+    - **altalena a bilico** (seesaw) · sin: dondolo
+    - **scivolo** (slide)
+  - **piscina** (swimming pool) · sin: piscine
+    - **idromassaggio** (hot tub) · sin: vasca idromassaggio, jacuzzi
+  - **pista di pattinaggio** (rink)
+  - **porto** (harbour) · sin: porticciolo, porto turistico
+  - **ristorante** (restaurant) · sin: ristoranti, trattoria, osteria
+  - **skatepark** (skatepark)
+  - **stadio** (stadium)
+  - **stazione** (train station) · sin: stazione ferroviaria, stazioni
+  - **strada** (road) · Vision: road, road_other, street · sin: strade, via, vie
+    - **cartello stradale** (street sign) · sin: segnale stradale, targa della via
+    - **galleria** (tunnel) · sin: tunnel, traforo
+    - **segnaletica stradale** (road safety equipment) · sin: cono stradale, birilli, transenna
+    - **strada sterrata** (dirt road) · sin: sterrato, strada bianca
+  - **teatro** (theater) · sin: teatri, palcoscenico
+  - **tribuna** (bleachers) · sin: spalti, gradinate
+  - **zoo** (zoo)
+- **musica** (music)
+  - **cantante** (singer) · sin: cantanti
+  - **concerto** (concert) · sin: concerti, live
+  - **dj** (DJ) · sin: disc jockey, deejay
+  - **karaoke** (karaoke)
+  - **microfono** (microphone) · sin: microfoni
+  - **orchestra** (orchestra)
+  - **strumento musicale** (musical instrument) · sin: strumenti musicali
+    - **fisarmonica** (accordion)
+    - **legni** (woodwind instruments) · sin: strumenti a fiato
+      - **clarinetto** (clarinet)
+      - **flauto** (flute)
+      - **sassofono** (saxophone) · sin: sax
+    - **organo** (organ)
+    - **ottoni** (brass instrument)
+      - **tromba** (trumpet)
+      - **trombone** (trombone)
+      - **tuba** (tuba)
+    - **pianoforte** (piano) · sin: piano
+    - **strumento a corda** (string instrument)
+      - **arpa** (harp)
+      - **chitarra** (guitar) · sin: chitarre
+      - **ukulele** (ukulele)
+      - **violino** (violin)
+      - **violoncello** (cello)
+    - **tamburo** (drum) · sin: tamburi, batteria
+      - **bonghi** (bongo drums)
+      - **tamburello** (tambourine)
+    - **xilofono** (xylophone)
+- **natura** (nature) · senza Vision
+  - **acqua** (water)
+    - **barriera corallina** (coral reef) · sin: corallo, coralli
+    - **cascata** (waterfall) · sin: cascate
+    - **corso d'acqua** (waterway) · sin: canale, canali, navigli
+    - **fiume** (river) · sin: fiumi
+    - **ghiaccio** (ice)
+    - **iceberg** (iceberg)
+    - **lago** (lake) · sin: laghi, laghetto
+    - **mare** (sea) · sin: mari, oceano
+    - **molo** (dock) · sin: banchina, darsena
+    - **pontile** (pier) · sin: pontili
+    - **riva** (shore) · sin: costa, litorale, sponda
+    - **sott'acqua** (underwater) · sin: subacquea, fondale
+    - **specchio d'acqua** (body of water) · sin: distesa d'acqua
+    - **spiaggia** (beach) · sin: spiagge, lido
+      - **castello di sabbia** (sandcastle)
+      - **conchiglia** (seashell) · Vision: seashell, conch · sin: conchiglie
+      - **prendere il sole** (sunbathing) · sin: abbronzarsi, tintarella
+    - **torrente** (creek) · sin: ruscello, rio
+  - **cielo** (sky)
+    - **aurora boreale** (aurora) · sin: aurora, aurora polare
+    - **cielo azzurro** (blue sky) · sin: cielo sereno
+    - **cielo notturno** (night sky) · sin: cielo stellato, stelle, via lattea
+    - **corpo celeste** (celestial body) · Vision: celestial_body, celestial_body_other · sin: astro, astri, pianeta
+    - **luna** (moon)
+    - **nuvola** (clouds) · sin: nuvole, nuvoloso, nuvolosa, cielo nuvoloso
+    - **sole** (sun) · sin: soleggiato
+    - **tramonto** (sunset) · sin: tramonti, alba, crepuscolo
+  - **fuoco** (fire) · sin: falò, incendio
+    - **brace** (embers) · sin: braci
+    - **fiamma** (flame) · sin: fiamme
+  - **meteo** (weather) · senza Vision · sin: tempo atmosferico
+    - **arcobaleno** (rainbow)
+    - **autunno** (autumn) · senza Vision · sin: autunnale
+    - **bufera di neve** (blizzard) · sin: tormenta
+    - **fulmine** (lightning) · sin: fulmini, saetta
+    - **gelo** (frost) · sin: ghiacciato, brina
+    - **inverno** (winter) · senza Vision · sin: invernale
+    - **nebbia** (fog) · sin: foschia, nebbioso, nebbiosa, bruma
+    - **neve** (snow)
+      - **palla di neve** (snowball)
+      - **pupazzo di neve** (snowman)
+    - **nevicata** (snowfall) · senza Vision · sin: nevicando, nevicato
+    - **pioggia** (rain) · senza Vision · sin: piovoso
+    - **tempesta** (storm) · sin: burrasca, maltempo
+    - **temporale** (thunderstorm) · sin: temporali
+    - **tornado** (tornado) · sin: tromba d'aria
+  - **paesaggio** (landscape) · sin: paesaggi, territorio, campagna
+    - **agricoltura** (agriculture) · sin: coltivazione
+      - **apicoltura** (beekeeping)
+        - **alveare** (beehive) · sin: arnia
+      - **frutteto** (orchard) · sin: frutteti
+      - **grano** (wheat) · sin: frumento, spighe, campo di grano
+      - **paglia** (straw) · sin: fieno, balle di fieno
+      - **risaia** (rice field) · sin: risaie
+      - **silo** (silo) · sin: silos
+      - **spaventapasseri** (scarecrow)
+      - **vigneto** (vineyard) · sin: vigna, vigne, vendemmia
+    - **bosco** (forest) · sin: boschi, foresta, selva
+    - **campo** (field) · senza Vision · sin: campi, prato coltivato
+    - **canyon** (canyon) · sin: gola, forra
+    - **collina** (hill) · sin: colline, colle
+    - **deserto** (desert) · sin: deserti
+    - **duna** (sand dune) · sin: dune
+    - **geyser** (geyser)
+    - **ghiacciaio** (glacier) · sin: ghiacciai
+    - **giungla** (jungle) · sin: foresta tropicale
+    - **grotta** (cave) · sin: caverna, grotte
+    - **isola** (island) · sin: isole, isolotto
+    - **lava** (lava)
+    - **mangrovia** (mangrove) · sin: mangrovie
+    - **montagna** (mountain) · sin: montagne, monti, vetta, cime
+    - **palude** (wetland) · sin: paludi, acquitrino, zona umida
+    - **pietra** (rocks) · sin: pietre, rocce, roccia, sassi
+    - **sabbia** (sand)
+    - **scogliera** (cliff) · sin: falesia, dirupo, strapiombo
+    - **sentiero** (path) · Vision: path, trail · sin: sentieri, percorso, mulattiera
+    - **uliveto** (olive grove) · senza Vision · sin: oliveto, ulivi, olivi
+    - **vulcano** (volcano)
+  - **pianta** (plant) · sin: piante
+    - **agrifoglio** (holly)
+    - **albero** (tree) · sin: alberi
+      - **acero** (maple) · sin: aceri
+      - **conifera** (conifer) · sin: conifere, abete, abeti, pino, pini, sempreverde
+      - **eucalipto** (eucalyptus)
+      - **palma** (palm tree) · sin: palme
+      - **quercia** (oak) · sin: querce
+      - **ramo** (branch) · sin: rami
+      - **salice** (willow) · sin: salici
+      - **sequoia** (sequoia)
+      - **tronco** (tree trunk) · senza Vision · sin: tronchi
+    - **alga** (seaweed) · sin: alghe
+    - **arbusto** (shrub) · sin: arbusti, cespuglio, siepe
+    - **bonsai** (bonsai)
+    - **cactus** (cactus) · sin: cactacee
+    - **edera** (ivy)
+    - **erba** (grass) · sin: prato, prati
+    - **felce** (fern) · sin: felci
+    - **fiore** (flower) · sin: fiori
+      - **begonia** (begonia)
+      - **bocca di leone** (snapdragon)
+      - **bouquet** (bouquet) · sin: mazzo di fiori
+      - **calendula** (marigold) · sin: tagete
+      - **composizione floreale** (flower arrangement) · sin: centrotavola
+      - **crisantemo** (chrysanthemum) · sin: crisantemi
+      - **dalia** (dahlia) · sin: dalie
+      - **fiordaliso** (cornflower) · sin: fiordalisi
+      - **garofano** (carnation) · sin: garofani
+      - **giglio** (lily) · sin: gigli
+      - **girasole** (sunflower) · sin: girasoli
+      - **margherita** (daisy) · sin: margherite
+      - **narciso** (daffodil) · sin: narcisi, giunchiglia
+      - **orchidea** (orchid) · sin: orchidee
+      - **petunia** (petunia)
+      - **rosa** (rose) · sin: rose
+      - **stella di natale** (poinsettia)
+      - **tarassaco** (dandelion) · sin: soffione, dente di leone
+      - **tulipano** (tulip) · sin: tulipani
+    - **fioritura** (blossom) · sin: fiori sugli alberi
+    - **foglia** (foliage) · sin: foglie, fogliame
+    - **fungo** (mushroom) · sin: funghi
+    - **ghianda** (acorn) · sin: ghiande
+    - **muschio** (moss)
+    - **pianta ornamentale** (decorative plant) · sin: pianta da appartamento, piante in vaso
+    - **seme** (seed) · sin: semi
+    - **trifoglio** (clover)
+    - **vegetazione** (vegetation)
+    - **vischio** (mistletoe)
+- **oggetti** (objects) · senza Vision · sin: oggetto, cose
+  - **abaco** (abacus)
+  - **acquario domestico** (fish tank)
+  - **antenna** (antenna) · senza Vision · sin: antenne
+  - **articoli da fumo** (smoking items)
+    - **accendino** (lighter) · sin: accendini
+    - **fiammiferi** (matches) · sin: fiammifero
+    - **narghilè** (hookah) · sin: shisha
+    - **sigaretta** (cigarette) · sin: sigarette
+    - **sigaro** (cigar) · sin: sigari
+  - **attrezzo** (tool) · sin: attrezzi
+    - **annaffiatoio** (watering can)
+    - **ascia** (axe) · sin: accetta
+    - **cacciavite** (screwdriver)
+    - **calibro** (caliper)
+    - **carriola** (wheelbarrow)
+    - **cassetta degli attrezzi** (toolbox)
+    - **chiave inglese** (wrench)
+    - **cricchetto** (ratchet)
+    - **incudine** (anvil)
+    - **martello** (hammer)
+    - **mazzuolo** (mallet)
+    - **metro a nastro** (measuring tape) · sin: metro
+    - **motosega** (chainsaw)
+    - **pinze** (pliers) · sin: tenaglie
+    - **rastrello** (rake)
+    - **sega elettrica** (power saw) · sin: sega circolare
+    - **tagliaerba** (lawn mower) · sin: tosaerba
+  - **bancomat** (ATM) · sin: sportello automatico
+  - **bandiera** (flag) · sin: bandiere
+  - **barella** (stretcher)
+  - **bastone** (walking stick) · senza Vision · sin: bastoni
+  - **bilancia** (scale)
+  - **bussola** (compass)
+  - **campana** (bell) · sin: campane
+  - **cancelleria** (office supplies)
+    - **busta** (envelope) · sin: buste, lettera
+    - **calcolatrice** (calculator)
+    - **forbici** (scissors)
+    - **penna** (pen) · sin: penne, biro
+  - **carrello della spesa** (shopping cart) · sin: carrello
+  - **casalinghi** (housewares) · sin: articoli per la casa
+    - **biancheria da letto** (bedding) · sin: lenzuola, coperte
+    - **cuscino** (pillow) · sin: cuscini
+    - **mocio** (mop)
+    - **molletta** (clothespin) · sin: mollette
+    - **panni stesi** (clothesline) · sin: bucato steso, filo del bucato, stendino
+    - **pentolame** (cookware)
+      - **padella** (pan) · sin: padelle
+      - **pentola** (cooking pot) · sin: pentole
+      - **vaporiera** (steamer)
+    - **scopa** (broom)
+    - **stoviglie** (tableware) · sin: apparecchiatura, servizio da tavola
+      - **alzata per dolci** (cake stand) · sin: alzatina
+      - **bicchiere** (drinking glass) · sin: bicchieri
+      - **brocca** (jug) · sin: brocche
+      - **cannuccia** (drinking straw)
+      - **caraffa** (decanter) · sin: decanter
+      - **ciotola** (bowl) · sin: scodella
+      - **piatto** (plate) · sin: piatti
+      - **tazza** (cup) · Vision: cup, mug · sin: tazze, tazzina
+      - **teiera** (teapot)
+    - **tenda** (curtain) · sin: tende, tendaggio
+    - **utensile da cucina** (kitchen utensil) · sin: utensili, posate
+      - **bacchette** (chopsticks)
+      - **cavatappi** (corkscrew)
+      - **coltello** (knife) · sin: coltelli
+      - **cucchiaio** (spoon) · sin: cucchiai, cucchiaino
+      - **forchetta** (fork)
+      - **frusta** (whisk)
+      - **grattugia** (grater)
+      - **mattarello** (rolling pin)
+      - **mestolo** (ladle)
+      - **spatola** (spatula)
+      - **tagliere** (cutting board)
+  - **casetta per uccelli** (birdhouse)
+  - **cassetta delle lettere** (mailbox) · sin: buca delle lettere
+  - **cavo** (cord) · sin: cavi, filo
+  - **cestino dei rifiuti** (trash can) · sin: bidone, pattumiera, cassonetto, spazzatura
+  - **ciuccio** (pacifier) · sin: succhietto
+  - **clessidra** (hourglass)
+  - **contenitore** (container) · sin: contenitori
+    - **barattolo** (jar) · sin: barattoli, vasetto
+    - **boccia dei pesci** (fishbowl)
+    - **botte** (barrel) · sin: barile
+    - **bottiglia** (bottle) · sin: bottiglie
+    - **cartone** (carton) · sin: brick
+    - **cassa** (crate) · sin: cassetta di legno
+    - **cesto** (basket) · sin: cesta, cestino
+    - **fusto** (keg) · sin: fusto di birra
+    - **sacco** (sack) · sin: sacchi
+    - **scatola di cartone** (cardboard box) · sin: scatolone, scatola, scatole
+    - **secchio** (bucket) · sin: secchiello
+    - **thermos** (thermos) · sin: borraccia termica
+  - **corda** (rope) · sin: corde, fune
+  - **cronometro** (stopwatch)
+  - **decorazione** (decoration) · sin: decorazioni, addobbi, addobbo
+    - **cornice** (frame) · sin: cornici
+    - **ghirlanda** (wreath) · sin: corona
+    - **palla da discoteca** (disco ball) · sin: sfera specchiata
+    - **palloncino** (balloon) · sin: palloncini
+    - **vaso** (vase) · sin: vasi
+  - **denaro** (money) · Vision: money, currency · sin: soldi, banconote, contanti
+    - **moneta** (coin) · sin: monete, spiccioli
+  - **elettrodomestico** (appliance) · sin: elettrodomestici
+    - **aspirapolvere** (vacuum cleaner)
+    - **barbecue** (grill) · sin: griglia, grigliata
+    - **bollitore** (kettle)
+    - **ferro da stiro** (iron)
+    - **fornello** (stove) · sin: fornelli, piano cottura
+    - **fornetto** (toaster oven) · sin: fornetto elettrico
+    - **forno** (oven) · Vision: kitchen_oven, oven · sin: forni
+      - **forno a legna** (brick oven)
+    - **frigorifero** (refrigerator) · sin: frigo
+    - **frullatore** (blender)
+    - **girarrosto** (rotisserie) · sin: spiedo
+    - **lavastoviglie** (dishwasher)
+    - **lavatrice** (washing machine)
+    - **microonde** (microwave) · sin: forno a microonde
+    - **spremiagrumi** (juicer) · sin: centrifuga
+    - **tostapane** (toaster)
+    - **ventilatore** (fan)
+  - **elettronica** (electronics) · sin: dispositivi elettronici
+    - **casse** (speakers) · sin: altoparlanti, casse acustiche
+    - **circuito stampato** (circuit board) · sin: scheda elettronica
+    - **computer** (computer) · Vision: computer, computer_tower · sin: pc
+      - **computer portatile** (laptop) · sin: laptop, portatile
+      - **monitor** (computer monitor) · sin: schermo
+      - **mouse** (computer mouse)
+      - **stampante** (printer)
+      - **tastiera** (keyboard)
+    - **cuffie** (headphones) · sin: auricolari
+    - **giradischi** (turntable)
+    - **macchina fotografica** (camera) · sin: macchine fotografiche, fotocamera, fotocamere
+    - **stereo** (stereo) · sin: impianto stereo
+    - **telefono** (phone) · sin: cellulare, telefonino, telefonini, smartphone
+    - **televisore** (television) · sin: tv, televisione
+  - **estintore** (extinguisher)
+  - **etichetta** (label) · senza Vision · sin: etichette
+  - **ferro di cavallo** (horseshoe)
+  - **gabbia** (cage) · sin: gabbie
+  - **giocattolo** (toy) · sin: giocattoli
+    - **aquilone** (kite) · sin: aquiloni
+    - **bambola** (doll) · sin: bambole
+    - **burattino** (puppet) · sin: burattini, marionetta
+    - **costruzioni** (toy blocks) · sin: mattoncini
+    - **macchinina** (toy vehicle) · sin: modellino, automobilina
+    - **peluche** (stuffed animals) · sin: pupazzo, orsacchiotto
+    - **trenino** (toy train) · sin: trenino giocattolo
+    - **triciclo** (tricycle)
+  - **giornale** (newspaper) · sin: quotidiano, giornali
+  - **giubbotto di salvataggio** (life jacket) · sin: giubbotto salvagente
+  - **guinzaglio** (leash)
+  - **irrigatore** (sprinkler)
+  - **libro** (book) · sin: libri
+  - **luce** (light) · sin: luci, illuminazione
+    - **candela** (candle) · sin: candele
+    - **candeliere** (candlestick) · sin: candelabro, portacandele
+    - **faretto** (spotlight) · sin: riflettore, proiettore
+    - **lampada** (lamp) · sin: lampade, abat-jour
+    - **lampadario** (chandelier) · sin: lampadari
+    - **lampadina** (light bulb) · sin: lampadine
+    - **lanterna** (lantern) · sin: lanterne
+    - **torcia** (flashlight) · sin: pila, torcia elettrica
+  - **macchina da scrivere** (typewriter)
+  - **macchinario** (machine) · sin: macchinari
+    - **argano** (winch) · sin: verricello
+    - **carrucola** (pulley) · sin: puleggia
+    - **gru** (crane) · sin: gru edile
+    - **ingranaggi** (gears) · sin: ingranaggio
+    - **motore** (engine) · sin: motori
+    - **pala eolica** (wind turbine) · sin: pale eoliche, turbina eolica
+    - **pannello solare** (solar panel) · sin: pannelli solari, fotovoltaico
+  - **manichino** (mannequin) · senza Vision · sin: manichini
+  - **maniglia** (handle) · senza Vision · sin: maniglie
+  - **mappa** (map) · sin: cartina, carta geografica
+  - **maschera antigas** (gas mask)
+  - **materiale** (material) · sin: materiali
+    - **legno** (wood) · Vision: wood_natural, wood_processed · sin: legna, legname
+    - **liquido** (liquid) · sin: liquidi
+    - **mattone** (brick) · sin: mattoni
+    - **tessuto** (textile) · sin: tessuti, stoffa
+      - **gomitolo** (yarn) · sin: filato, lana
+      - **pois** (polka dots) · sin: a pois
+    - **vetro** (glass) · sin: vetri
+  - **medaglia** (medal) · sin: medaglie
+  - **medicinale** (medicine) · sin: medicine, farmaci, pillole
+  - **megafono** (megaphone)
+  - **meridiana** (sundial)
+  - **mobili** (furniture) · sin: mobile, arredamento
+    - **amaca** (hammock) · sin: amache
+    - **armadio** (closet) · sin: guardaroba
+    - **culla** (crib)
+    - **divano** (sofa) · sin: divani, sofà
+    - **letto** (bed) · sin: letti
+    - **libreria** (bookshelf) · sin: scaffale, scaffali
+    - **mobiletto** (cabinet) · sin: armadietto, credenza
+    - **panca** (bench) · sin: panche, panchina, panchine
+    - **poltrona** (armchair) · sin: poltrone
+    - **scrivania** (desk) · sin: scrivanie
+    - **sdraio** (chaise longue) · sin: chaise longue, lettino
+    - **sedia** (chair) · Vision: chair, chair_other · sin: sedie
+      - **sedia da ufficio** (office chair) · sin: sedia girevole
+      - **sedia pieghevole** (folding chair)
+    - **sedile** (seat) · sin: sedili
+    - **seggiolone** (high chair)
+    - **sgabello** (stool)
+    - **tappeto** (rug) · senza Vision · sin: tappeti
+    - **tavolo** (table) · sin: tavoli, tavola
+  - **ombrello** (umbrella) · sin: ombrelli
+  - **ombrellone** (beach umbrella) · senza Vision · sin: ombrelloni
+  - **orologio** (clock) · Vision: clock, timepiece · sin: orologi, sveglia
+  - **palo** (pole) · sin: pali
+  - **passeggino** (stroller) · sin: carrozzina
+  - **pennone** (flagpole) · sin: asta della bandiera
+  - **podio** (podium) · sin: leggio
+  - **quadrante** (dial) · sin: manopola
+  - **regalo** (gift) · sin: regali, pacco regalo
+  - **rivista** (magazine) · sin: riviste
+  - **ruota** (wheel) · sin: ruote
+  - **salvadanaio** (piggy bank)
+  - **salvagente** (life buoy)
+  - **scheletro** (skeleton)
+  - **sedia a rotelle** (wheelchair)
+  - **seggiolino auto** (car seat)
+  - **siringa** (syringe)
+  - **spada** (sword) · sin: spade
+  - **stampella** (crutch) · sin: stampelle
+  - **stetoscopio** (stethoscope) · sin: fonendoscopio
+  - **striscione** (banner) · sin: stendardo, striscioni
+  - **strumento ottico** (optical equipment) · sin: strumenti ottici
+    - **binocolo** (binoculars)
+    - **microscopio** (microscope)
+    - **telescopio** (telescope)
+  - **supporti** (media) · sin: supporti audio e video
+    - **audiocassetta** (cassette) · sin: cassetta, musicassetta
+    - **cd** (CD) · sin: compact disc
+    - **disco in vinile** (vinyl record) · sin: vinile, dischi
+    - **floppy disk** (diskette) · sin: dischetto
+  - **tastierino** (keypad) · sin: tastierino numerico
+  - **termometro** (thermometer)
+  - **termostato** (thermostat)
+  - **terrario** (terrarium)
+  - **teschio** (skull)
+  - **trappola per topi** (mousetrap)
+  - **treppiede** (tripod) · sin: cavalletto
+  - **trofeo** (trophy) · sin: trofei, coppa
+  - **trucco** (makeup) · sin: cosmetici, pennello da trucco
+  - **tubo** (pipe) · sin: tubi, tubatura
+- **persona** (people) · sin: persone, gente
+  - **adolescente** (teenager) · sin: adolescenti, ragazzo, ragazza, ragazzi
+  - **adulto** (adult) · sin: adulti
+  - **bambino** (child) · sin: bambini, bambina, bambine, bimbo, bimba
+  - **cliente** (customer) · senza Vision · sin: clienti
+  - **coppia** (couple) · senza Vision
+  - **donna** (woman) · senza Vision · sin: donne
+  - **folla** (crowd) · sin: moltitudine
+  - **fotografo** (photographer) · senza Vision · sin: fotografi
+  - **gruppo** (group of people) · senza Vision · sin: gruppo di persone
+  - **mano** (hand) · senza Vision · sin: mani
+  - **neonato** (baby) · sin: bebè, neonati
+  - **passanti** (passersby) · senza Vision · sin: pedoni
+  - **uomo** (man) · senza Vision · sin: uomini
+- **spettacolo** (performance) · sin: spettacoli, esibizione
+  - **acrobata** (acrobat) · sin: acrobati
+  - **artista** (entertainer) · sin: intrattenitore, artista di strada
+  - **circo** (circus)
+  - **corrida** (bullfighting)
+  - **danza** (dance) · sin: ballo, ballare, danzare, ballerini
+    - **ballerina** (ballet dancer) · sin: ballerino, ballerine
+    - **balletto** (ballet) · sin: danza classica
+    - **breakdance** (breakdancing)
+    - **danza del ventre** (belly dance)
+    - **hula** (hula)
+    - **samba** (samba)
+  - **giocoleria** (juggling) · sin: giocoliere
+  - **pagliaccio** (clown) · sin: clown, pagliacci
+- **sport** (sport) · sin: sportivo, sportiva
+  - **allenamento** (workout) · sin: esercizio fisico
+  - **arrampicata** (rock climbing) · sin: scalata, climbing
+  - **arti marziali** (martial arts) · sin: karate, judo
+    - **kickboxing** (kickboxing)
+    - **lotta** (wrestling) · sin: wrestling, lotta libera
+    - **pugilato** (boxing) · sin: boxe
+    - **sumo** (sumo)
+  - **atletica** (athletics) · sin: atletica leggera
+    - **ostacolo** (hurdle) · sin: ostacoli, corsa a ostacoli
+  - **attrezzatura sportiva** (sports equipment)
+    - **bilanciere** (barbell)
+    - **frisbee** (frisbee)
+    - **manubrio** (dumbbell) · sin: manubri, pesi
+    - **mazza da baseball** (baseball bat)
+    - **occhialini** (goggles) · sin: maschera da sci, occhiali protettivi
+    - **palla** (ball) · sin: pallone, palle
+    - **pattini a rotelle** (roller skates)
+    - **pattini da ghiaccio** (ice skates)
+    - **racchetta** (racket)
+    - **tapis roulant** (treadmill)
+  - **badminton** (badminton) · sin: volano
+  - **bowling** (bowling)
+  - **bungee jumping** (bungee)
+  - **cheerleading** (cheerleading) · sin: cheerleader
+  - **ciclismo** (cycling) · sin: ciclisti, ciclista
+  - **equitazione** (equestrian) · sin: cavaliere, ippica
+    - **dressage** (dressage)
+    - **fantino** (jockey)
+    - **polo** (polo)
+    - **rodeo** (rodeo)
+    - **sella** (saddle)
+  - **ginnastica** (gymnastics) · sin: ginnasta
+  - **giochi con la palla** (ball games)
+    - **baseball** (baseball)
+    - **calcio** (soccer) · sin: partita di calcio
+    - **cricket** (cricket)
+    - **football americano** (american football)
+    - **pallacanestro** (basketball) · sin: basket
+    - **pallavolo** (volleyball) · sin: volley
+    - **rugby** (rugby)
+    - **softball** (softball)
+  - **golf** (golf)
+    - **campo da golf** (golf course)
+    - **mazza da golf** (golf club)
+    - **minigolf** (putt) · sin: putt
+    - **pallina da golf** (golf ball)
+  - **hockey** (hockey)
+    - **disco da hockey** (puck)
+  - **motorsport** (motorsport) · sin: automobilismo, corse
+    - **formula uno** (formula one car) · sin: f1, monoposto
+    - **go-kart** (go kart) · sin: kart
+    - **gran premio** (grand prix)
+    - **motocross** (motocross)
+    - **nascar** (NASCAR)
+  - **paintball** (paintball)
+  - **paracadutismo** (skydiving) · sin: paracadutista
+    - **paracadute** (parachute)
+  - **pattinaggio** (skating) · sin: pattinare
+  - **pattinaggio a rotelle** (roller skating)
+  - **ping pong** (ping pong) · sin: tennistavolo
+  - **scherma** (fencing)
+  - **skateboard** (skateboard) · Vision: skateboard, skateboarding · sin: skate
+  - **sport acquatici** (water sports)
+    - **bodyboard** (bodyboard)
+    - **immersione** (scuba diving) · sin: sub, subacqueo
+    - **kitesurf** (kiteboarding) · sin: kiteboarding
+    - **muta** (wetsuit) · sin: muta da sub
+    - **nuoto** (swimming) · sin: nuotare, nuotatore
+    - **pallanuoto** (water polo)
+    - **parasailing** (parasailing)
+    - **pinne** (flippers)
+    - **rafting** (rafting)
+    - **snorkeling** (snorkeling) · sin: maschera e boccaglio
+    - **surf** (surfing) · sin: surfista
+      - **tavola da surf** (surfboard)
+    - **tuffo** (diving) · sin: tuffi
+    - **wakeboard** (wakeboarding)
+    - **windsurf** (windsurfing)
+  - **sport invernali** (winter sports)
+    - **attrezzatura da sci** (ski equipment)
+      - **scarpone da sci** (ski boot)
+    - **ciaspole** (snowshoes) · sin: racchette da neve, ciaspolata
+    - **pattinaggio su ghiaccio** (ice skating)
+    - **sci** (skiing) · sin: sciare, sciatore
+    - **slitta** (sled)
+    - **slittino** (sledding) · sin: andare in slitta
+    - **snowboard** (snowboard) · Vision: snowboard, snowboarding
+  - **squash** (squash)
+  - **tabellone segnapunti** (scoreboard) · sin: tabellone
+  - **tennis** (tennis)
+  - **tiro con l'arco** (archery)
+  - **yoga** (yoga)
+- **tempo libero** (recreation) · sin: svago
+  - **caccia** (hunting) · sin: cacciatore
+  - **campeggio** (camping) · sin: camping
+    - **tenda da campeggio** (tent) · sin: tende da campeggio
+  - **cucito** (sewing) · sin: cucire, macchina da cucire
+  - **escursionismo** (hiking) · sin: trekking, escursione
+  - **giochi** (games) · sin: gioco
+    - **backgammon** (backgammon)
+    - **biliardo** (billiards)
+    - **calcio balilla** (foosball) · sin: biliardino
+    - **carte da gioco** (playing cards) · sin: carte, mazzo di carte
+    - **controller** (gamepad) · Vision: gamepad, joystick · sin: joypad
+    - **dadi** (dice) · sin: dado
+    - **domino** (domino)
+    - **freccette** (darts) · sin: bersaglio per freccette
+    - **gioco da tavolo** (board game)
+    - **poker** (poker)
+    - **puzzle** (puzzles) · Vision: puzzles, jigsaw · sin: rompicapo
+    - **roulette** (roulette)
+    - **scacchi** (chess) · sin: scacchiera
+    - **videogioco** (video game) · sin: videogiochi
+  - **pesca sportiva** (fishing) · sin: pescatore, pescare
+  - **trampolino elastico** (trampoline)
+- **veicolo** (vehicle) · Vision: vehicle, conveyance · sin: veicoli, mezzo di trasporto, mezzi di trasporto
+  - **ambulanza** (ambulance)
+  - **auto** (car) · Vision: car, automobile · sin: automobile, automobili, macchina, macchine
+    - **auto della polizia** (police car) · sin: volante, polizia
+    - **auto sportiva** (sports car)
+    - **cerchione** (rim) · sin: cerchioni, cerchio
+    - **contagiri** (tachometer) · sin: tachimetro
+    - **cruscotto** (dashboard)
+    - **decappottabile** (convertible) · sin: cabrio
+    - **fuoristrada** (jeep) · sin: jeep
+    - **limousine** (limousine)
+    - **pneumatico** (tire) · sin: pneumatici, gomma, gomme
+    - **suv** (SUV)
+    - **targa** (license plate)
+  - **autobus** (bus) · sin: pullman, bus
+  - **bicicletta** (bicycle) · sin: bici, biciclette
+  - **bulldozer** (bulldozer)
+  - **camion** (truck) · sin: autocarro
+    - **autoarticolato** (semi truck) · sin: tir, bilico
+    - **camion dei pompieri** (fire truck) · sin: autopompa, vigili del fuoco
+  - **camper** (motorhome) · sin: autocaravan
+  - **carrello elevatore** (forklift) · sin: muletto
+  - **carretto** (cart)
+  - **carro** (wagon) · sin: carrozza, calesse
+  - **escavatore** (backhoe) · sin: ruspa
+  - **funivia** (cable car) · sin: cabinovia
+  - **furgone** (van) · sin: furgoni, furgoncino
+  - **imbarcazione** (watercraft) · sin: imbarcazioni, natante, nave, navi
+    - **albero maestro** (mast) · sin: albero della nave
+    - **barca** (boat) · sin: barche
+    - **barca a remi** (rowboat)
+    - **barca a vela** (sailboat) · sin: veliero, vela
+    - **canoa** (canoe) · sin: canoe
+    - **casa galleggiante** (houseboat)
+    - **chiatta** (barge)
+    - **kayak** (kayak)
+    - **moto d'acqua** (jet ski) · sin: acquascooter
+    - **motoscafo** (speedboat)
+    - **nave da crociera** (cruise ship)
+    - **nave da guerra** (warship) · sin: nave militare
+    - **oblò** (porthole)
+    - **remo** (oar) · sin: remi
+    - **sottomarino** (submarine)
+    - **yacht** (yacht)
+  - **moto** (motorcycle) · sin: motocicletta
+  - **motoslitta** (snowmobile)
+  - **quad** (ATV)
+  - **razzo** (rocket)
+  - **risciò** (rickshaw)
+  - **scooter** (scooter) · sin: vespa, motorino, monopattino
+  - **seggiovia** (chairlift)
+  - **trattore** (tractor) · sin: trattori
+  - **treno** (train) · Vision: train, train_real · sin: treni
+    - **ferrovia** (railway) · Vision: railroad, track_rail · sin: binari, rotaie
+    - **monorotaia** (monorail)
+    - **tram** (tram) · Vision: streetcar, tramway · sin: tranvia
+  - **velivolo** (aircraft) · sin: aeromobile
+    - **aereo** (airplane) · sin: aeroplano, aerei
+    - **deltaplano** (hang glider)
+    - **drone** (drone) · sin: droni
+    - **elica** (propeller) · sin: eliche
+    - **elicottero** (helicopter)
+    - **esibizione aerea** (air show) · sin: airshow
+    - **mongolfiera** (hot air balloon) · sin: mongolfiere

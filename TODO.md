@@ -1,0 +1,28 @@
+## Consegna 2026-12-12 (thread «Far imparare ad Archivista il gusto dell'utente») · IN CORSO
+- Stato: passata delle parole mie costruita nell'app di prova (`prova/tappa0`), commit locale; l'autore la prova sulle sue foto (D116).
+- Checklist:
+  - [x] D112-D116, SPEC §4.12, criteri 22-25, mockup docs/mockup/passata.html
+  - [x] Nucleo: `gusto.rs` (ordine delle proposte, registro con sync e .bak), impronte in cache, sidecar nostri riscrivibili e fallback exFAT; 4 test
+  - [x] App: passata, giudizi salvati a ogni clic, «Scrivi nei sidecar» a pulsante (salta i sidecar di altri programmi)
+  - [x] Review in contesto pulito: 6 rilievi, tutti corretti
+  - [x] Scorrimento della griglia misurato il 12/12: 1.000 foto, mediana 17 ms, nessun fotogramma oltre 33 ms (rapporto tappa 0 §1 da aggiornare)
+  - [ ] l'autore prova su sue cartelle; criterio 23 dal registro
+  - [ ] In attesa: risposta a/b sulla scrittura nei sidecar (oggi a: solo col pulsante)
+- Limiti noti: solo JPG, cartella non ricorsiva, rotazione EXIF ignorata, ramo `Mie|` fisso, «Forse» in Cerca non c'è (manca Cerca), foto riconosciuta dal percorso.
+- Prossimo passo: leggere il registro (`~/Library/Application Support/org.archivista.tappa0/gusto.json`) dopo la prova dell'autore.
+
+## Consegna 2026-12-09 (thread «Archivista in Rust: tappa 0») · IN ATTESA DEL SÌ
+- Stato: git locale, nessun remoto (D110). Tappa 0 fatta in parte: rapporto `docs/tappa0-rapporto.md`.
+- Nasce da: «Ripartire con lo sviluppo di Archivista»
+- Checklist:
+  - [x] Repository, documenti da FotoTagMac, D106-D111, SPEC §1 → commit 4ffb493
+  - [x] SigLIP 2 384 con ort e CoreML: 0,146 s a foto, ricerca sensata, vettori = Python → rapporto §2
+  - [x] EXIF e sidecar `.xmp`: exiftool e darktable li leggono; review fatta, 4 rilievi corretti → rapporto §3
+  - [~] Griglia Tauri: prima apertura 13,1 s, seconda 5 ms; **scorrimento da misurare a schermo sbloccato** (comando nel rapporto §1)
+  - [~] Workflow `.github/workflows/build.yml` scritto, **mai girato**: serve il repository su GitHub
+- Già verificato (non rileggere): `onnx-community/siglip2-base-patch16-384-ONNX` funziona con ort 2.0.0-rc.15; la vista va resa a forma fissa (`strumenti/modelli/fissa_siglip.py`) per CoreML MLProgram; darktable ignora `dc:subject` se c'è `lr:hierarchicalSubject`
+- Proposte aperte (in attesa del sì dell'autore):
+  - creare il repository su GitHub per far girare il workflow (D110 dice solo git locale)
+  - parole anche in `lr:hierarchicalSubject` perché darktable le veda (SPEC §6, D99)
+  - SPEC §6 parla ancora di Vision: da riscrivere secondo D109
+- Prossimo passo: misura dello scorrimento con l'autore, poi tappa 1 (riconoscimento senza Vision, in Python)

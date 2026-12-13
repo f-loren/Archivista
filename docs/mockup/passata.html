@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Passata: parole mie in Archivista</title>
+<style>
+/* Mockup di decisione, non di aspetto: stessi colori di trova-simili.html; l'aspetto si decide col DESIGN.md */
+:root{--pagina:#ecebe8;--testo:#1d1d1f;--secondario:#5a5a5f;--finestra:#f5f5f4;--barra:#e7e6e3;--gruppo:#fff;--linea:#d9d8d4;
+--accento:#0a63d1;--accento-fondo:#dce9fb;--nota:#fff7d6;--nota-bordo:#e7d27a;--ok:#1f7a3a;--no:#b3261e;--miniatura:#cfcdc8;
+--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--pagina:#161616;--testo:#f2f2f2;--secondario:#a1a1a6;--finestra:#262626;--barra:#2f2f2f;--gruppo:#323232;
+--linea:#444;--accento:#3d8bfd;--accento-fondo:#1e3658;--nota:#3a3420;--nota-bordo:#7a6a2a;--ok:#5ac17a;--no:#f2726a;--miniatura:#3a3a3a;color-scheme:dark}}
+body{background:var(--pagina);color:var(--testo);font:13px/1.4 var(--sans);margin:0;padding:32px 16px 64px}
+.pagina{max-width:1080px;margin:0 auto;display:grid;gap:40px}
+h1{font-size:26px;font-weight:650;margin:0}h2{font-size:18px;font-weight:620;margin:0 0 4px}
+p{max-width:68ch;margin:6px 0;color:var(--secondario)}
+.fianco{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:28px;align-items:start;margin-top:14px}
+@media (max-width:900px){.fianco{grid-template-columns:1fr}}
+.scena{background:var(--finestra);border-radius:11px;box-shadow:0 12px 32px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.25);overflow:hidden}
+.titolo{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--barra);border-bottom:1px solid var(--linea)}
+.titolo b{flex:1}.titolo .passo{color:var(--secondario)}
+.corpo{padding:16px;display:grid;gap:14px}
+.etichetta{font-size:12px;font-weight:600;color:var(--secondario);text-transform:none}
+.registro{background:var(--gruppo);border:1px solid var(--linea);border-radius:8px}
+.registro div{display:grid;grid-template-columns:1fr auto auto;gap:14px;padding:6px 10px;border-top:1px solid var(--linea)}
+.registro div:first-child{border-top:0}.registro span{color:var(--secondario);font-variant-numeric:tabular-nums}
+.parole{display:flex;flex-wrap:wrap;gap:6px}
+.gettone{background:var(--accento-fondo);border-radius:12px;padding:3px 10px}
+.gettone.vuoto{background:none;border:1px dashed var(--linea);color:var(--secondario)}
+.pulsanti{display:flex;justify-content:flex-end;gap:8px}
+button{font:inherit;border-radius:6px;border:1px solid var(--linea);background:var(--gruppo);color:var(--testo);padding:4px 12px}
+button.primo{background:var(--accento);border-color:var(--accento);color:#fff}
+.griglia{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.f{aspect-ratio:3/2;border-radius:3px;background:var(--miniatura);position:relative}
+.f.si{box-shadow:0 0 0 3px var(--ok)}.f.no{opacity:.35}
+.f.pr{outline:2px dashed var(--accento);outline-offset:2px}
+.f::after{position:absolute;right:3px;bottom:2px;font-size:12px;font-weight:700}
+.f.si::after{content:"sì";color:var(--ok)}.f.no::after{content:"no";color:var(--no)}
+.divisorio{display:flex;align-items:center;gap:8px;color:var(--secondario);font-size:12px}
+.divisorio::after{content:"";flex:1;height:1px;background:var(--linea)}
+.stato{display:flex;gap:16px;color:var(--secondario);font-variant-numeric:tabular-nums}
+.note{background:var(--nota);border:1px solid var(--nota-bordo);border-radius:8px;padding:12px 14px}
+.note ol{margin:0;padding-left:18px;display:grid;gap:6px}
+.note b{font-weight:620}
+</style></head><body><div class="pagina">
+
+<div><h1>Passata: le parole mie</h1>
+<p>D112-D114, SPEC §4.12. Riferimento per le decisioni, non per l'aspetto: colori e misure li deciderà il <code>DESIGN.md</code>. Dati d'esempio: il rullino «2025-11-16 Casentino», 36 foto.</p></div>
+
+<section><h2>1. Inizio della passata</h2>
+<div class="fianco">
+ <div class="scena">
+  <div class="titolo"><b>Passata su «2025-11-16 Casentino»</b><span class="passo">36 foto</span></div>
+  <div class="corpo">
+   <div><div class="etichetta">Già passate qui</div>
+    <div class="registro">
+     <div>calma<span>3/12/2026</span><span>14 foto</span></div>
+     <div>mio stile<span>3/12/2026</span><span>6 foto</span></div>
+     <div>da stampare<span>3/12/2026 · interrotta</span><span>2 foto</span></div>
+    </div></div>
+   <div><div class="etichetta">Parole di questa passata (fino a 7)</div>
+    <div class="parole"><span class="gettone">equilibrio</span><span class="gettone">da stampare</span><span class="gettone">nebbia che mi piace</span><span class="gettone vuoto">+ parola</span></div></div>
+   <div class="pulsanti"><button>Annulla</button><button class="primo">Comincia</button></div>
+  </div></div>
+ <div class="note"><ol>
+  <li><b>Il registro</b> è la nota del post, tenuta dall'app: parola, data, quante foto hanno il sì.</li>
+  <li><b>«da stampare»</b> era interrotta: la si riprende scrivendola di nuovo.</li>
+  <li><b>Parole nuove o già tue</b>: scrivendo, l'app completa con le parole mie che esistono già.</li>
+ </ol></div>
+</div></section>
+
+<section><h2>2. Una parola alla volta</h2>
+<div class="fianco">
+ <div class="scena">
+  <div class="titolo"><b>equilibrio</b><span class="passo">1 di 3</span><button>Fine passata</button><button class="primo">Parola dopo</button></div>
+  <div class="corpo">
+   <div class="stato"><span>4 sì</span><span>2 no</span><span>30 non decise</span></div>
+   <div class="divisorio">Proposte: somigliano alle tue 4</div>
+   <div class="griglia"><i class="f pr"></i><i class="f pr"></i><i class="f pr"></i><i class="f pr"></i><i class="f pr"></i><i class="f pr"></i></div>
+   <div class="divisorio">Le altre</div>
+   <div class="griglia"><i class="f si"></i><i class="f"></i><i class="f no"></i><i class="f si"></i><i class="f"></i><i class="f"></i>
+    <i class="f"></i><i class="f si"></i><i class="f"></i><i class="f no"></i><i class="f"></i><i class="f si"></i>
+    <i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></div>
+  </div></div>
+ <div class="note"><ol>
+  <li><b>Clic o Spazio</b>: sì. <b>⌥clic</b>: no. Senza segno: non decisa, non si scrive niente.</li>
+  <li><b>Da 3 sì</b> le proposte salgono in cima con il bordo tratteggiato; ogni sì o no rifà l'ordine. <i>Proposta.</i></li>
+  <li><b>Nel file solo i sì</b> (D113): «Parola dopo» scrive <code>Mie|equilibrio</code> nel sidecar delle 4 foto.</li>
+  <li><b>Fine passata</b> in ogni momento: ciò che è confermato resta.</li>
+ </ol></div>
+</div></section>
+
+<section><h2>3. Con l'uso: in Cerca</h2>
+<div class="fianco">
+ <div class="scena">
+  <div class="titolo"><b>Cerca: equilibrio</b><span class="passo">11 foto in 4 sessioni</span></div>
+  <div class="corpo">
+   <div class="griglia"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></div>
+   <div class="divisorio">Forse (24): somigliano ai tuoi esempi, in tutto l'archivio</div>
+   <div class="griglia"><i class="f pr"></i><i class="f pr"></i><i class="f pr"></i><i class="f pr"></i><i class="f pr"></i><i class="f pr"></i></div>
+  </div></div>
+ <div class="note"><ol>
+  <li><b>Sopra</b> le foto confermate; <b>sotto «Forse»</b> le proposte da tutto l'archivio, con sì e no come nella passata. <i>Proposta.</i></li>
+  <li>Così la parola impara anche fuori dalla cartella dove è nata, senza nuove passate.</li>
+ </ol></div>
+</div></section>
+
+</div></body></html>

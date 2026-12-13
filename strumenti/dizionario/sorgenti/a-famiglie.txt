@@ -1,0 +1,56 @@
+# Voci che non vengono da una classe di Vision: famiglie, parole fotografiche, parole del profilo dell'autore.
+# classe|it|padre|opzioni   (opzioni: en=..; sin=a,b; sinen=a,b; frase=..  frase=- vuol dire nessuna regola siglip)
++nature|natura||en=nature;frase=a photo of nature, trees, grass or plants
++architecture|architettura||en=architecture;frase=a photo of architecture
++places|luoghi||en=places;frase=-
++objects|oggetti||en=objects;sin=oggetto,cose;frase=-
++weather|meteo|nature|en=weather;sin=tempo atmosferico;frase=-
++photography|fotografia||en=photography;frase=-
++utility|foto di servizio||en=utility photo;sin=documento fotografato;frase=a screenshot or a photo of a document
++black_and_white|bianco e nero|photography|en=black and white;sin=b/n,bn,monocromatica,monocromo;sinen=b&w,monochrome;frase=-
++portrait|ritratto|photography|en=portrait;sin=ritratti;frase=a portrait photo of a person
++backlight|controluce|photography|en=backlight;frase=a backlit photo, shot against the light
++silhouette|silhouette|photography|en=silhouette;sin=siluetta,sagoma;frase=a dark silhouette against a bright background
++night|notte|photography|en=night;sin=notturna,di notte;frase=a photo taken at night
++reflection|riflesso|photography|en=reflection;sin=riflessi,specchiato;frase=a photo with reflections in water or glass
++shadow|ombra|photography|en=shadow;sin=ombre;frase=a photo with strong shadows
++long_exposure|lunga esposizione|photography|en=long exposure;frase=a long exposure photo with light trails or silky water
++closeup|primo piano|photography|en=close-up;sin=macro,da vicino;sinen=macro;frase=a close-up photo
++panorama|panorama|photography|en=panorama;sin=veduta,vista;frase=a wide panoramic view
++blurry|sfocata|photography|en=blurry;sin=mossa,fuori fuoco;frase=-
++overexposed|sovraesposta|photography|en=overexposed;sin=bruciata;frase=-
++underexposed|sottoesposta|photography|en=underexposed;sin=scura;frase=-
++film_grain|grana|photography|en=film grain;sin=granulosa;frase=-
++rain|pioggia|weather|en=rain;sin=piovoso;frase=a photo taken in the rain
++snowfall|nevicata|weather|en=snowfall;sin=nevicando,nevicato;frase=snow falling
++winter|inverno|weather|en=winter;sin=invernale;frase=a winter scene
++autumn|autunno|weather|en=autumn;sin=autunnale;sinen=fall;frase=an autumn scene with colorful leaves
++group|gruppo|people|en=group of people;sin=gruppo di persone;frase=a photo of a group of people
++couple|coppia|people|en=couple;frase=a photo of a couple
++woman|donna|people|en=woman;sin=donne;frase=a photo of a woman
++man|uomo|people|en=man;sin=uomini;frase=a photo of a man
++passersby|passanti|people|en=passersby;sin=pedoni;sinen=pedestrians;frase=pedestrians walking in the street
++photographer|fotografo|people|en=photographer;sin=fotografi;frase=a photographer holding a camera
++customer|cliente|people|en=customer;sin=clienti;frase=a customer in a shop
++hand|mano|people|en=hand;sin=mani;sinen=hands;frase=a close-up of hands
++field|campo|land|en=field;sin=campi,prato coltivato;frase=a photo of a field
++column|colonna|architecture|en=column;sin=colonne;frase=a photo of columns
++pillar|pilastro|architecture|en=pillar;sin=pilastri;frase=a photo of a pillar
++wall|parete|architecture|en=wall;sin=pareti,muro,muri;frase=a photo of a wall
++shutters|persiana|architecture|en=shutters;sin=persiane,scuri;frase=window shutters
++canopy|tettoia|architecture|en=canopy;sin=tettoie,pensilina;frase=a canopy roof
++entrance|ingresso|architecture|en=entrance;sin=entrata;frase=the entrance of a building
++antenna|antenna|objects|en=antenna;sin=antenne;frase=an antenna on a roof
++handle|maniglia|objects|en=handle;sin=maniglie;frase=a door handle
++mannequin|manichino|objects|en=mannequin;sin=manichini;frase=a mannequin in a shop window
++label|etichetta|objects|en=label;sin=etichette;frase=a label with text
++walking_stick|bastone|objects|en=walking stick;sin=bastoni;frase=a walking stick
++rug|tappeto|furniture|en=rug;sin=tappeti;frase=a rug on the floor
++beach_umbrella|ombrellone|objects|en=beach umbrella;sin=ombrelloni;frase=beach umbrellas
++ring|anello|jewelry|en=ring;sin=anelli;frase=a ring on a finger
++bracelet|braccialetto|jewelry|en=bracelet;sin=braccialetti,bracciale;frase=a bracelet on a wrist
++earring|orecchino|jewelry|en=earring;sin=orecchini;frase=earrings
++tshirt|maglietta|clothing|en=t-shirt;sin=t-shirt;frase=a person wearing a t-shirt
++trunk|tronco|tree|en=tree trunk;sin=tronchi;frase=a tree trunk
++olive_grove|uliveto|land|en=olive grove;sin=oliveto,ulivi,olivi;frase=an olive grove
++sculpture|scultura|art|en=sculpture;sin=sculture;frase=a sculpture

@@ -1,0 +1,170 @@
+abacus|abaco|objects|
+accordion|fisarmonica|musical_instrument|
+acorn|ghianda|plant|sin=ghiande
+acrobat|acrobata|performance|sin=acrobati
+adult|adulto|people|sin=adulti
+adult_cat|=cat||
+agriculture|agricoltura|land|sin=coltivazione
+aircraft|velivolo|vehicle|sin=aeromobile
+airplane|aereo|aircraft|sin=aeroplano,aerei
+airport|aeroporto|places|
+airshow|esibizione aerea|aircraft|en=air show;sin=airshow
+alley|vicolo|cityscape|sin=vicoli,viuzza
+alligator_crocodile|coccodrillo|reptile|en=crocodile;sin=alligatore;sinen=alligator
+almond|mandorla|nut|sin=mandorle
+ambulance|ambulanza|vehicle|
+amusement_park|luna park|places|en=amusement park;sin=parco divertimenti,lunapark
+anchovy|acciuga|seafood|sin=acciughe,alice,alici
+angelfish|pesce angelo|fish|
+animal|animale||sin=animali
+ant|formica|insect|sin=formiche
+antipasti|antipasto|food|sin=antipasti,stuzzichini
+anvil|incudine|tool|
+apartment|condominio|building|en=apartment building;sin=appartamenti,condomini
+apple|mela|fruit|sin=mele
+appliance|elettrodomestico|objects|sin=elettrodomestici
+apricot|albicocca|fruit|sin=albicocche
+apron|grembiule|clothing|
+aquarium|acquario|places|
+arachnid|aracnide|animal|sin=aracnidi
+arch|arco|architecture|sin=archi
+archery|tiro con l'arco|sport|
+arena|arena|places|
+armchair|poltrona|furniture|sin=poltrone
+art|arte||
+arthropods|artropode|animal|en=arthropod;sin=artropodi
+artichoke|carciofo|vegetable|sin=carciofi
+arugula|rucola|vegetable|sin=rughetta
+asparagus|asparago|vegetable|sin=asparagi
+athletics|atletica|sport|sin=atletica leggera
+atm|bancomat|objects|en=ATM;sin=sportello automatico
+atv|quad|vehicle|en=ATV
+auditorium|auditorium|places|
+aurora|aurora boreale|sky|en=aurora;sin=aurora,aurora polare
+australian_shepherd|pastore australiano|dog|en=australian shepherd
+automobile|=car||
+avocado|avocado|fruit|
+axe|ascia|tool|sin=accetta
+baby|neonato|people|sin=bebè,neonati
+backgammon|backgammon|games|
+backhoe|escavatore|vehicle|sin=ruspa
+backpack|zaino|bag|sin=zaini
+bacon|pancetta|meat|sin=bacon
+badminton|badminton|sport|sin=volano
+bag|borsa|clothing|sin=borse,borsetta,borsette
+bagel|bagel|baked_goods|
+baked_goods|prodotti da forno|food|en=baked goods;sin=panetteria
+baklava|baklava|dessert|
+balcony|balcone|architecture|sin=balconi,terrazzo
+ball|palla|sports_equipment|sin=pallone,palle
+ballet|balletto|dancing|sin=danza classica
+ballet_dancer|ballerina|dancing|en=ballet dancer;sin=ballerino,ballerine
+ballgames|giochi con la palla|sport|en=ball games
+balloon|palloncino|decoration|sin=palloncini
+balloon_hotair|mongolfiera|aircraft|en=hot air balloon;sin=mongolfiere
+banana|banana|fruit|sin=banane
+banner|striscione|objects|sin=stendardo,striscioni
+bar|bar|places|sin=pub
+barbell|bilanciere|sports_equipment|
+barge|chiatta|watercraft|
+barn|fienile|building|sin=stalla
+barnacle|balano|shellfish|sin=balani
+barracuda|barracuda|fish|
+barrel|botte|container|sin=barile
+baseball|baseball|ballgames|
+baseball_bat|mazza da baseball|sports_equipment|en=baseball bat
+baseball_hat|cappellino|headgear|en=baseball cap;sin=berretto con visiera
+basenji|basenji|dog|
+basket_container|cesto|container|en=basket;sin=cesta,cestino
+basketball|pallacanestro|ballgames|sin=basket
+basset|bassotto francese|dog|en=basset hound;sin=basset hound
+bath|vasca da bagno|bathroom|en=bathtub;sin=vasca
+bathrobe|accappatoio|clothing|
+bathroom|bagno|interior_room|sin=bagni
+bathroom_faucet|rubinetto|bathroom|en=faucet;sin=rubinetti
+bathroom_room|=bathroom||
+beach|spiaggia|water|sin=spiagge,lido
+beagle|beagle|dog|
+bean|fagiolo|vegetable|sin=fagioli
+beanie|berretto di lana|headgear|en=beanie;sin=cuffia
+bear|orso|animal|sin=orsi
+bed|letto|furniture|sin=letti
+bedding|biancheria da letto|housewares|sin=lenzuola,coperte
+bedroom|camera da letto|interior_room|sin=stanza da letto
+bee|ape|insect|sin=api
+beef|manzo|meat|sin=carne di manzo
+beehive|alveare|beekeeping|sin=arnia
+beekeeping|apicoltura|agriculture|
+beer|birra|drink|
+beet|barbabietola|vegetable|
+begonia|begonia|flower|
+bell|campana|objects|sin=campane
+bell_pepper|peperone|vegetable|en=bell pepper;sin=peperoni
+belltower|campanile|tower|en=bell tower
+bellydance|danza del ventre|dancing|en=belly dance
+bench|panca|furniture|sin=panche,panchina,panchine
+bernese_mountain|bovaro del bernese|dog|en=bernese mountain dog
+berry|bacca|fruit|sin=bacche,frutti di bosco
+bib|bavaglino|clothing|
+bichon|bichon|dog|en=bichon frisé
+bicycle|bicicletta|vehicle|sin=bici,biciclette
+billboards|cartellone|cityscape|en=billboard;sin=cartelloni,manifesto pubblicitario
+billiards|biliardo|games|
+binoculars|binocolo|optical_equipment|
+bird|uccello|animal|sin=uccelli
+birdhouse|casetta per uccelli|objects|
+birthday_cake|torta di compleanno|cake|en=birthday cake;sin=compleanno
+biryani|biryani|food|
+biscotti|cantucci|baked_goods|en=biscotti;sin=biscotti di prato
+biscuit|biscotto|baked_goods|en=cookie;sin=biscotti
+bison|bisonte|animal|
+blackberry|mora|fruit|sin=more
+bleachers|tribuna|places|sin=spalti,gradinate
+blender|frullatore|appliance|
+blizzard|bufera di neve|weather|sin=tormenta
+blocks|costruzioni|toy|en=toy blocks;sin=mattoncini
+blossom|fioritura|plant|sin=fiori sugli alberi
+blue_sky|cielo azzurro|sky|en=blue sky;sin=cielo sereno
+blueberry|mirtillo|fruit|sin=mirtilli
+boar|cinghiale|animal|sin=cinghiali
+board_game|gioco da tavolo|games|en=board game
+boat|barca|watercraft|sin=barche
+boathouse|rimessa per barche|building|en=boathouse
+bobcat|lince rossa|feline|en=bobcat
+bodyboard|bodyboard|watersport|
+bongo_drum|bonghi|drum|en=bongo drums
+bonsai|bonsai|plant|
+book|libro|objects|sin=libri
+bookshelf|libreria|furniture|sin=scaffale,scaffali
+boot|stivale|footwear|sin=stivali,scarponi
+bottle|bottiglia|container|sin=bottiglie
+bouquet|bouquet|flower|sin=mazzo di fiori
+bowl|ciotola|tableware|sin=scodella
+bowling|bowling|sport|
+bowtie|papillon|clothing|en=bow tie;sin=farfallino
+boxing|pugilato|martial_arts|sin=boxe
+branch|ramo|tree|sin=rami
+brass_music|ottoni|musical_instrument|en=brass instrument
+bread|pane|baked_goods|
+breakdancing|breakdance|dancing|
+brick|mattone|material|sin=mattoni
+brick_oven|forno a legna|kitchen_oven|en=brick oven
+bride|sposa|wedding|
+bridesmaid|damigella|wedding|sin=damigella d'onore,damigelle
+bridge|ponte|architecture|sin=ponti
+briefcase|valigetta|bag|sin=ventiquattrore
+broccoli|broccolo|vegetable|sin=broccoli
+broom|scopa|housewares|
+brownie|brownie|dessert|
+bruschetta|bruschetta|food|
+bubble_tea|bubble tea|drink|
+bucket|secchio|container|sin=secchiello
+building|edificio|architecture|sin=edifici,palazzo,palazzi
+bulldog|bulldog|dog|
+bulldozer|bulldozer|vehicle|
+bullfighting|corrida|performance|
+bungee|bungee jumping|sport|
+burrito|burrito|food|
+bus|autobus|vehicle|sin=pullman,bus
+butter|burro|food|
+butterfly|farfalla|insect|sin=farfalle

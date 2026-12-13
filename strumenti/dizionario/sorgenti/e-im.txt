@@ -1,0 +1,176 @@
+ice|ghiaccio|water|
+ice_cream|gelato|dessert|en=ice cream;sin=gelati,cono gelato,semifreddo,sorbetto
+ice_skates|pattini da ghiaccio|sports_equipment|en=ice skates
+ice_skating|pattinaggio su ghiaccio|winter_sport|en=ice skating
+iceberg|iceberg|water|
+igloo|igloo|building|
+iguana|iguana|reptile|
+illustrations|illustrazione|art|en=illustration;sin=illustrazioni,disegno,disegni
+insect|insetto|animal|sin=insetti
+interior_room|interno||en=interior;sin=interni,interna,al chiuso,stanza
+interior_shop|negozio|places|en=shop;sin=negozi,bottega,vetrina
+irish_wolfhound|levriero irlandese|dog|en=irish wolfhound
+iron_clothing|ferro da stiro|appliance|en=iron
+island|isola|land|sin=isole,isolotto
+ivy|edera|plant|
+jack_o_lantern|zucca di halloween|celebration|en=jack-o'-lantern;sin=halloween
+jack_russell_terrier|jack russell|dog|en=jack russell terrier
+jacket|giacca|clothing|sin=giacche,giubbotto,giaccone
+jacuzzi|idromassaggio|pool|en=hot tub;sin=vasca idromassaggio,jacuzzi
+jalapeno|=habanero||
+jar|barattolo|container|sin=barattoli,vasetto
+jeans|jeans|clothing|
+jeep|fuoristrada|car|en=jeep;sin=jeep
+jello|gelatina|dessert|en=jello
+jelly|marmellata|food|en=jelly;sin=confettura
+jellyfish|medusa|animal|sin=meduse
+jetski|moto d'acqua|watercraft|en=jet ski;sin=acquascooter
+jewelry|gioielli|clothing|sin=gioiello,bigiotteria
+jigsaw|=puzzles||
+jockey_horse|fantino|equestrian|en=jockey
+jug|brocca|tableware|sin=brocche
+joystick|=gamepad||
+juggling|giocoleria|performance|sin=giocoliere
+juice|succo|drink|sin=spremuta,succo di frutta
+juicer|spremiagrumi|appliance|sin=centrifuga
+jungle|giungla|land|sin=foresta tropicale
+kangaroo|canguro|marsupial|
+karaoke|karaoke|music|
+kayak|kayak|watercraft|
+kebab|kebab|food|
+keg|fusto|container|en=keg;sin=fusto di birra
+kettle|bollitore|appliance|
+keypad|tastierino|objects|en=keypad;sin=tastierino numerico
+kickboxing|kickboxing|martial_arts|
+kilt|kilt|clothing|
+kimono|kimono|clothing|
+kitchen|cucina|interior_room|sin=cucine
+kitchen_countertop|piano di lavoro|kitchen|en=countertop;sin=piano cucina,bancone
+kitchen_faucet|=bathroom_faucet||
+kitchen_oven|forno|appliance|en=oven;sin=forni
+kitchen_room|=kitchen||
+kitchen_sink|lavello|kitchen|en=kitchen sink;sin=acquaio
+kite|aquilone|toy|sin=aquiloni
+kiteboarding|kitesurf|watersport|en=kiteboarding;sin=kiteboarding
+kitten|gattino|cat|sin=gattini,micio
+kiwi|kiwi|fruit|
+knife|coltello|utensil|sin=coltelli
+koala|koala|marsupial|
+kohlrabi|cavolo rapa|vegetable|
+koi|carpa koi|fish|sin=koi
+lab_coat|camice|clothing|en=lab coat;sin=camice bianco
+ladle|mestolo|utensil|
+ladybug|coccinella|insect|sin=coccinelle
+lake|lago|water|sin=laghi,laghetto
+lamp|lampada|light|sin=lampade,abat-jour
+lamppost|lampione|cityscape|en=street lamp;sin=lampioni
+land|paesaggio|nature|en=landscape;sin=paesaggi,territorio,campagna;frase=a landscape photo
+lantern|lanterna|light|sin=lanterne
+laptop|computer portatile|computer|en=laptop;sin=laptop,portatile
+laundry_machine|lavatrice|appliance|en=washing machine
+lava|lava|land|
+leash|guinzaglio|objects|
+leek|porro|vegetable|sin=porri
+lemon|limone|citrus_fruit|sin=limoni
+lemongrass|citronella|herb|sin=lemongrass
+lemur|lemure|animal|
+leopard|leopardo|feline|
+leotard|body|clothing|en=leotard
+lettuce|lattuga|vegetable|sin=insalata
+library|biblioteca|places|sin=biblioteche
+license_plate|targa|car|en=license plate
+lifejacket|giubbotto di salvataggio|objects|en=life jacket;sin=giubbotto salvagente
+lifesaver|salvagente|objects|en=life buoy
+light|luce|objects|en=light;sin=luci,illuminazione
+light_bulb|lampadina|light|en=light bulb;sin=lampadine
+lighter|accendino|smoking_item|sin=accendini
+lighthouse|faro|building|sin=fari
+lightning|fulmine|weather|sin=fulmini,saetta
+lily|giglio|flower|sin=gigli
+lime|lime|citrus_fruit|
+limousine|limousine|car|
+lion|leone|feline|sin=leoni
+lionfish|pesce leone|fish|
+liquid|liquido|material|sin=liquidi
+liquor|liquore|drink|sin=superalcolico,grappa,whisky
+living_room|salotto|interior_room|en=living room;sin=soggiorno
+lizard|lucertola|reptile|sin=lucertole
+llama|lama|animal|sin=alpaca
+loafer|mocassino|footwear|en=loafer;sin=mocassini
+lobster|aragosta|shellfish|sin=astice
+lollipop|lecca-lecca|candy|
+luggage|bagagli|bag|en=luggage;sin=bagaglio
+lychee|litchi|fruit|
+lynx|lince|feline|
+macadamia|macadamia|nut|
+machine|macchinario|objects|en=machine;sin=macchinari
+mackerel|sgombro|fish|
+magazine|rivista|objects|sin=riviste
+mailbox|cassetta delle lettere|objects|sin=buca delle lettere
+malamute|malamute|dog|en=alaskan malamute
+malinois|pastore belga|dog|en=belgian malinois;sin=malinois
+mallet|mazzuolo|tool|
+mammal|=animal||
+mandarine|mandarino|citrus_fruit|en=mandarin;sin=mandarini,clementina
+mango|mango|fruit|
+mangosteen|mangostano|fruit|
+mangrove|mangrovia|land|sin=mangrovie
+manhole|tombino|cityscape|sin=chiusino
+map|mappa|objects|sin=cartina,carta geografica
+maple_tree|acero|tree|en=maple;sin=aceri
+margarita|margarita|drink|
+marigold|calendula|flower|sin=tagete
+marshmallow|marshmallow|candy|
+marsupial|marsupiale|animal|
+martial_arts|arti marziali|sport|en=martial arts;sin=karate,judo
+martini|martini|drink|
+mask|maschera|clothing|sin=maschere,mascherina
+mast|albero maestro|watercraft|en=mast;sin=albero della nave
+mastiff|mastino|dog|
+matches|fiammiferi|smoking_item|sin=fiammifero
+material|materiale|objects|sin=materiali
+matzo|pane azzimo|baked_goods|en=matzo
+measuring_tape|metro a nastro|tool|en=measuring tape;sin=metro
+meat|carne|food|
+meatball|polpetta|meat|sin=polpette
+medal|medaglia|objects|sin=medaglie
+media|supporti|objects|en=media;sin=supporti audio e video
+medicine|medicinale|objects|en=medicine;sin=medicine,farmaci,pillole
+megalith|megalite|monument|sin=menhir,dolmen
+megaphone|megafono|objects|
+melon|melone|fruit|sin=meloni,cantalupo
+microphone|microfono|music|sin=microfoni
+microscope|microscopio|optical_equipment|
+microwave|microonde|appliance|en=microwave;sin=forno a microonde
+military_uniform|divisa militare|clothing|en=military uniform;sin=militare,soldato
+milkshake|frappè|drink|en=milkshake;sin=milkshake
+millipede|millepiedi|arthropods|
+mistletoe|vischio|plant|
+mitten|muffola|clothing|sin=muffole
+moccasin|=loafer||
+mojito|mojito|drink|
+mollusk|mollusco|animal|sin=molluschi
+money|denaro|objects|en=money;sin=soldi,banconote,contanti
+monitor_lizard|varano|reptile|en=monitor lizard
+monorail|monorotaia|train|
+monument|monumento|architecture|sin=monumenti
+moon|luna|sky|
+moose|alce|animal|sin=alci
+mop|mocio|housewares|
+moss|muschio|plant|
+moth|falena|insect|sin=falene
+motocross|motocross|motorsport|
+motorcycle|moto|vehicle|en=motorcycle;sin=motocicletta
+motorhome|camper|vehicle|en=motorhome;sin=autocaravan
+motorsport|motorsport|sport|sin=automobilismo,corse
+mountain|montagna|land|sin=montagne,monti,vetta,cime
+mousetrap|trappola per topi|objects|
+mower|tagliaerba|tool|en=lawn mower;sin=tosaerba
+muffin|muffin|baked_goods|
+mug|=cup||
+museum|museo|places|sin=musei,mostra
+mushroom|fungo|plant|sin=funghi
+music|musica||
+musical_instrument|strumento musicale|music|en=musical instrument;sin=strumenti musicali
+mussel|cozza|seafood|sin=cozze
+mustard|senape|condiment|

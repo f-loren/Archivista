@@ -1,0 +1,307 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Trova simili in FotoTag</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+
+/* Mockup: menu nativi di macOS sopra una griglia sfocata, note a fianco. Stessi colori di profili.html */
+:root{
+  --pagina:#ecebe8; --testo:#1d1d1f; --secondario:#5a5a5f; --finestra:#f5f5f4; --barra:#e7e6e3;
+  --gruppo:#ffffff; --linea:#d9d8d4; --accento:#0a63d1; --accento-fondo:#dce9fb; --gettone:#e9e8e4;
+  --nota:#fff7d6; --nota-bordo:#e7d27a; --ok:#1f7a3a; --menu:rgba(246,246,245,.96); --pieno:#0a63d1; --miniatura:#cfcdc8;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --pagina:#161616; --testo:#f2f2f2; --secondario:#a1a1a6; --finestra:#262626; --barra:#2f2f2f;
+  --gruppo:#323232; --linea:#444; --accento:#3d8bfd; --accento-fondo:#1e3658; --gettone:#444;
+  --nota:#3a3420; --nota-bordo:#7a6a2a; --ok:#5ac17a; --menu:rgba(44,44,44,.97); --pieno:#2563c9; --miniatura:#3a3a3a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --pagina:#161616; --testo:#f2f2f2; --secondario:#a1a1a6; --finestra:#262626; --barra:#2f2f2f;
+  --gruppo:#323232; --linea:#444; --accento:#3d8bfd; --accento-fondo:#1e3658; --gettone:#444;
+  --nota:#3a3420; --nota-bordo:#7a6a2a; --ok:#5ac17a; --menu:rgba(44,44,44,.97); --pieno:#2563c9; --miniatura:#3a3a3a; color-scheme:dark}
+body{background:var(--pagina);color:var(--testo);font-family:var(--sans);font-size:13px;line-height:1.4;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.pagina{max-width:1080px;margin:0 auto;display:grid;gap:40px}
+h1{font-size:26px;font-weight:650;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:18px;font-weight:620;margin:0 0 4px;text-wrap:balance}
+.intro p,.blocco>p{max-width:68ch;margin:6px 0;color:var(--secondario)}
+.intro p strong{color:var(--testo)}
+.fianco{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:28px;align-items:start;margin-top:14px}
+@media (max-width:900px){.fianco{grid-template-columns:minmax(0,1fr)}}
+
+/* scena: barra dei menu e griglia */
+.scena{background:var(--finestra);border-radius:11px;box-shadow:0 12px 32px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.25);overflow:hidden;min-width:0;position:relative}
+.barramenu{display:flex;gap:16px;padding:4px 12px;background:var(--barra);border-bottom:1px solid var(--linea);font-size:13px;overflow:hidden;white-space:nowrap}
+.barramenu b{font-weight:700}
+.barramenu .aperto{background:var(--pieno);color:#fff;border-radius:4px;padding:0 6px;margin:0 -6px}
+.griglia{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:14px;opacity:.55}
+.griglia i{aspect-ratio:3/2;max-width:100%;border-radius:3px;background:var(--miniatura)}
+.griglia i.sel{box-shadow:0 0 0 3px var(--accento)}
+.menus{position:absolute;top:26px;left:58px;display:flex;align-items:flex-start;max-width:calc(100% - 64px)}
+.menus.basso{top:78px;left:120px}
+
+/* menu nativo */
+.menu{background:var(--menu);backdrop-filter:blur(20px);border-radius:7px;box-shadow:0 8px 24px rgba(0,0,0,.22),0 0 0 .5px rgba(0,0,0,.28);
+  padding:5px;min-width:0;width:220px;font-size:13px;flex:none}
+.menu+.menu{margin-left:-6px;margin-top:var(--giu,0)}
+.voce{display:flex;align-items:center;gap:6px;padding:2px 8px 2px 4px;border-radius:4px;white-space:nowrap}
+.voce .segno-voce{width:14px;flex:none;text-align:center;font-size:12px}
+.voce .testo{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.voce kbd{font-family:var(--sans);color:var(--secondario);font-size:12px;letter-spacing:.04em}
+.voce.su{background:var(--pieno);color:#fff}
+.voce.su kbd{color:rgba(255,255,255,.85)}
+.voce.spenta{color:var(--secondario)}
+.voce .freccia::after{content:"›";font-size:15px;line-height:1;color:var(--secondario)}
+.voce.su .freccia::after{color:#fff}
+.sep{height:1px;background:var(--linea);margin:5px 6px}
+.intestazione{padding:2px 8px 2px 24px;color:var(--secondario);font-size:11px;font-weight:600}
+
+/* foglio */
+.foglio{background:var(--finestra);border-radius:11px;box-shadow:0 12px 32px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.25);padding:18px 20px;display:grid;gap:12px;max-width:380px}
+.foglio h3{margin:0;font-size:13px;font-weight:650}
+.foglio .aiuto{color:var(--secondario);font-size:11px;margin:-6px 0 0}
+.campo{background:var(--gruppo);border-radius:5px;padding:3px 7px;box-shadow:inset 0 0 0 1px var(--linea),0 0 0 3px var(--accento-fondo)}
+.campo u{text-decoration:none;background:var(--accento-fondo)}
+.elenco{background:var(--gruppo);border-radius:6px;box-shadow:0 0 0 .5px var(--linea);overflow:hidden}
+.elenco div{padding:3px 10px;display:flex;justify-content:space-between;gap:8px}
+.elenco div span{color:var(--secondario);font-variant-numeric:tabular-nums}
+.elenco .sel{background:var(--pieno);color:#fff}
+.elenco .sel span{color:rgba(255,255,255,.85)}
+.pulsanti{display:flex;justify-content:flex-end;gap:8px}
+.pulsante{display:inline-block;background:var(--gruppo);border-radius:5px;padding:2px 12px;box-shadow:0 0 0 .5px var(--linea),0 1px 1px rgba(0,0,0,.06)}
+.pulsante.primo{background:var(--pieno);color:#fff;box-shadow:none}
+
+/* pannello di revisione */
+.pannello{background:var(--finestra);border-radius:11px;box-shadow:0 12px 32px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.25);padding:14px 16px;display:grid;gap:10px;max-width:340px}
+.pannello .titolo-p{font-weight:600}
+.pannello .riga{display:grid;gap:4px}
+.pannello .etichetta{color:var(--secondario);font-size:11px;font-weight:600}
+.tag{display:flex;gap:4px;flex-wrap:wrap}
+.tag b{font-weight:400;background:var(--gettone);border-radius:10px;padding:1px 8px;font-size:12px}
+.tag b.serie{background:var(--accento-fondo)}
+.tag em{font-style:normal;color:var(--accento);font-size:12px;padding:1px 2px}
+.popup{display:inline-flex;align-items:center;gap:6px;background:var(--gruppo);border-radius:5px;padding:2px 6px 2px 9px;width:max-content;
+  box-shadow:0 0 0 .5px var(--linea),0 1px 1px rgba(0,0,0,.06)}
+.popup::after{content:"";width:14px;height:14px;border-radius:4px;background:var(--accento) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4.5 5.5 7 3l2.5 2.5M4.5 8.5 7 11l2.5-2.5' fill='none' stroke='white' stroke-width='1.4'/%3E%3C/svg%3E")}
+
+/* note */
+.note{display:grid;gap:10px;min-width:0}
+.note ol,.note ul{margin:0;padding-left:20px;display:grid;gap:8px;max-width:60ch}
+.note li::marker{color:var(--secondario);font-variant-numeric:tabular-nums}
+.decidere{background:var(--nota);box-shadow:inset 0 0 0 1px var(--nota-bordo);border-radius:8px;padding:10px 12px}
+.decidere p{margin:4px 0 0}
+.segno{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--nota-bordo);color:var(--testo);font-size:10px;font-weight:700;vertical-align:1px}
+.consiglio{color:var(--ok);font-weight:600}
+code{font-family:var(--mono);font-size:12px}
+.tabella{width:100%;border-collapse:collapse;font-size:12px}
+.tabella td{padding:4px 6px;border-top:1px solid var(--linea);vertical-align:top}
+.tabella td:first-child{white-space:nowrap;font-weight:600}
+.scorre{overflow-x:auto}
+@media (max-width:560px){.menus,.menus.basso{position:static;flex-direction:column;padding:10px;max-width:none}.menu+.menu{margin:6px 0 0 24px}.griglia{display:none}}
+
+/* Aggiunte per Trova simili: barra degli strumenti, striscia dei risultati, gettoni dei tag, completamento */
+.griglia.viva{opacity:1}
+.griglia i:nth-child(3n){filter:brightness(.82)}
+.griglia i:nth-child(4n+1){filter:brightness(1.08)}
+.griglia i:nth-child(5n+2){filter:brightness(.7)}
+.strumenti{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--barra);border-bottom:1px solid var(--linea)}
+.semafori{display:flex;gap:7px;flex:none}
+.semafori i{width:11px;height:11px;border-radius:50%;background:var(--linea)}
+.strumenti .nome{font-weight:650;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cerca{display:flex;align-items:center;gap:6px;background:var(--gruppo);border-radius:6px;padding:3px 8px;color:var(--secondario);box-shadow:0 0 0 .5px var(--linea);min-width:0;width:200px}
+.cerca svg{flex:none}
+.striscia{display:grid;gap:8px;padding:9px 14px;background:var(--barra);border-bottom:1px solid var(--linea)}
+.striscia .fila{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.striscia .et{color:var(--secondario)}
+.striscia .destra{margin-left:auto;color:var(--secondario)}
+.partenza{display:flex;gap:3px}
+.partenza i{width:30px;height:20px;border-radius:2px;background:var(--miniatura);box-shadow:0 0 0 1px var(--accento)}
+.partenza i:nth-child(2n){filter:brightness(.8)}
+.gettone{display:inline-flex;align-items:center;gap:5px;background:var(--accento-fondo);border-radius:10px;padding:1px 4px 1px 9px;font-size:12px;white-space:nowrap}
+.gettone span{color:var(--secondario);font-variant-numeric:tabular-nums}
+.gettone .via{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;color:var(--secondario)}
+.gettone .via svg{display:block}
+.campo-tag{background:var(--gruppo);border-radius:5px;padding:2px 7px;color:var(--secondario);box-shadow:inset 0 0 0 1px var(--linea);width:150px}
+.campo-tag.attivo{color:var(--testo);box-shadow:inset 0 0 0 1px var(--linea),0 0 0 3px var(--accento-fondo)}
+.interruttore{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.interruttore b{width:26px;height:15px;border-radius:8px;background:var(--linea);position:relative;flex:none}
+.interruttore b::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--gruppo);box-shadow:0 1px 1px rgba(0,0,0,.2)}
+.gruppo-r{padding:10px 14px 0}
+.gruppo-r h4{margin:0 0 6px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px}
+.gruppo-r h4 span{color:var(--secondario);font-weight:400;font-variant-numeric:tabular-nums}
+.gruppo-r h4::after{content:"";flex:1;height:1px;background:var(--linea)}
+.gruppo-r .griglia{padding:0 0 4px;opacity:1}
+.completa{position:relative;width:max-content;max-width:100%}
+.tendina{margin-top:4px;width:250px;max-width:100%;background:var(--gruppo);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.18),0 0 0 .5px var(--linea);padding:4px;font-size:13px}
+.tendina .r{display:flex;justify-content:space-between;gap:8px;padding:3px 8px;border-radius:4px}
+.tendina .r span{color:var(--secondario);font-variant-numeric:tabular-nums}
+.tendina .r.sel{background:var(--accento-fondo)}
+.tendina .piede{color:var(--secondario);font-size:11px;padding:5px 8px 2px;border-top:1px solid var(--linea);margin-top:4px}
+.tendina .vuoto{color:var(--secondario);padding:4px 8px}
+.stati{display:grid;gap:12px}
+.stato-v{background:var(--finestra);border-radius:9px;box-shadow:0 0 0 .5px var(--linea);padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.stato-v .t{flex:1;min-width:0}
+.stato-v .t small{display:block;color:var(--secondario);font-size:11px}
+:focus-visible{outline:2px solid var(--accento);outline-offset:2px}
+::selection{background:var(--accento-fondo)}
+@media (max-width:560px){.cerca{display:none}.campo-tag{width:120px}}
+</style>
+<div class="pagina">
+<header class="intro">
+  <h1>Trova simili in FotoTag</h1>
+  <p>Mockup per la funzione chiesta dall'autore il 17 novembre: partire da alcune foto, per esempio una serie del sito, e vedere le foto della biblioteca che <strong>si somigliano</strong>. Il confronto usa l'impronta visiva già calcolata per la ricerca (SigLIP 2, decisione 65), la stessa della prova dell'8 novembre sulle 19 foto del sito.</p>
+  <p>Sopra i risultati, i <strong>tag proposti</strong> dalle foto di partenza: si tolgono con la ×, se ne aggiungono scrivendo, e il completamento offre solo i tag che esistono già nell'archivio. È un disegno in HTML che imita macOS, non l'app; i numeri sono d'esempio. Le tre scelte aperte le ha decise l'autore il 17 novembre.</p>
+</header>
+
+<section class="blocco">
+  <h2>Foto ▸ Trova simili</h2>
+  <p>Una voce nuova nel menu Foto, la stessa in cima al clic destro. Parte dalle foto selezionate, oppure da una serie intera.</p>
+  <div class="fianco">
+    <div class="scena">
+      <div class="barramenu"><b>FotoTag</b><span>Archivio</span><span>Modifica</span><span class="aperto">Foto</span><span>Vista</span><span>Finestra</span></div>
+      <div class="griglia"><i></i><i class="sel"></i><i class="sel"></i><i></i><i class="sel"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="menus">
+        <div class="menu">
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Analizza</span></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Rianalizza</span></div>
+          <div class="sep"></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Conferma tag</span><kbd>⌘↩</kbd></div>
+          <div class="sep"></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Serie</span><span class="freccia"></span></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Stato</span><span class="freccia"></span></div>
+          <div class="voce su"><span class="segno-voce"></span><span class="testo">Trova simili</span><span class="freccia"></span></div>
+          <div class="sep"></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Scrivi nei file…</span><kbd>⌘S</kbd></div>
+        </div>
+        <div class="menu" style="--giu:96px">
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Alle 3 foto selezionate</span><kbd>⌥⌘F</kbd></div>
+          <div class="sep"></div>
+          <div class="intestazione">Alla serie</div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Forme e ombre</span></div>
+          <div class="voce su"><span class="segno-voce"></span><span class="testo">Natura</span></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Ritratti</span></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Strada</span></div>
+        </div>
+      </div>
+      <div style="height:150px"></div>
+    </div>
+    <div class="note">
+      <ol>
+        <li>Con le foto selezionate la voce dice quante sono; senza selezione è spenta.</li>
+        <li>«Alla serie» elenca le serie già usate nell'archivio (decisione 71), in ordine alfabetico. Una serie vale tutte le sue foto, anche quelle in altre cartelle.</li>
+        <li><kbd>⌥⌘F</kbd> oggi è libera in FotoTag: <kbd>⌘F</kbd> resta «Cerca».</li>
+      </ol>
+      <p style="margin:0;max-width:60ch"><span class="consiglio">Deciso dall'autore il 17/11</span>: si parte dalle foto selezionate oppure da una serie intera. È il caso del sito: ogni foto del sito ha la sua serie, e si chiedono le simili a «Natura» senza doverle ritrovare.</p>
+    </div>
+  </div>
+</section>
+
+<section class="blocco">
+  <h2>I risultati</h2>
+  <p>Prendono il posto della griglia, come quelli della ricerca: stesso pannello, stesse scorciatoie, Esc torna alla cartella di prima. Sopra, una striscia in due righe.</p>
+  <div class="fianco">
+    <div class="scena">
+      <div class="strumenti">
+        <div class="semafori" aria-hidden="true"><i></i><i></i><i></i></div>
+        <span class="nome">FotoTag</span>
+        <span class="cerca"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="5" cy="5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7.7 7.7 10.6 10.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Cerca in tutte le foto</span>
+      </div>
+      <div class="striscia">
+        <div class="fila">
+          <span class="et">Simili a</span>
+          <span class="partenza" aria-label="6 foto della serie Natura"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span>serie «Natura», 6 foto</span>
+          <span class="destra">Esc torna a «2025 › marzo»</span>
+        </div>
+        <div class="fila">
+          <span class="et">Con almeno uno di:</span>
+          <span class="gettone">albero <span>66</span><span class="via" role="button" aria-label="Togli albero"><svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true"><path d="M2 2 7 7M7 2 2 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span></span>
+          <span class="gettone">foglia <span>41</span><span class="via" role="button" aria-label="Togli foglia"><svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true"><path d="M2 2 7 7M7 2 2 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span></span>
+          <span class="gettone">ramo <span>33</span><span class="via" role="button" aria-label="Togli ramo"><svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true"><path d="M2 2 7 7M7 2 2 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span></span>
+          <span class="gettone">bosco <span>28</span><span class="via" role="button" aria-label="Togli bosco"><svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true"><path d="M2 2 7 7M7 2 2 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span></span>
+          <span class="campo-tag">Aggiungi un tag</span>
+        </div>
+        <div class="fila">
+          <span>96 foto su 212 simili</span>
+          <span class="interruttore destra"><b aria-hidden="true"></b>Mostra lo stesso servizio (14)</span>
+        </div>
+      </div>
+      <div class="gruppo-r fascia"><h4>Tutti e 4 i tag <span>· 5 foto</span></h4><div class="griglia viva"><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="gruppo-r fascia"><h4>3 tag in comune <span>· 14 foto</span></h4><div class="griglia viva"><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="gruppo-r fascia"><h4>2 tag in comune <span>· 29 foto</span></h4><div class="griglia viva"><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="gruppo-r fascia" style="padding-bottom:14px"><h4>1 tag in comune <span>· 48 foto</span></h4><div class="griglia viva"><i></i><i></i><i></i><i></i><i></i></div></div>
+      </div>
+    <div class="note">
+      <ol>
+        <li>Prima riga: le foto di partenza in piccolo, e da dove vengono.</li>
+        <li>Seconda riga: i tag proposti, già attivi. Il numero dice quante foto simili hanno quel tag. La × toglie il tag dal filtro; nella foto resta.</li>
+        <li>Terza riga: quante foto restano e quante sono simili in tutto. L'interruttore mostra anche gli altri fotogrammi delle cartelle di partenza, che di base sono nascosti.</li>
+        <li>Risultati divisi in fasce per numero di tag in comune: prima le foto che li hanno tutti, poi 3, 2 e 1. Dentro ogni fascia vengono prima le foto più simili. La cartella di ogni foto si legge nel pannello.</li>
+        <li>Togliendo tutti i tag si vedono tutte le foto simili.</li>
+      </ol>
+      <p style="margin:0;max-width:60ch"><span class="consiglio">Deciso dall'autore il 17/11</span>: restano le foto con almeno uno dei tag scelti, divise in fasce da un divisorio leggero (4 tag in comune, 3, 2, 1) con il numero di foto.</p>
+      <p style="margin:0;max-width:60ch"><span class="consiglio">Deciso dall'autore il 17/11</span>: gli altri fotogrammi delle cartelle di partenza sono nascosti di base, con l'interruttore per vederli. Nella prova, sopra 0,9 c'erano quasi solo quelli.</p>
+    </div>
+  </div>
+</section>
+
+<section class="blocco">
+  <h2>Aggiungere un tag</h2>
+  <p>Il campo è quello di «Aggiungi un tag» del pannello, con una differenza: si sceglie solo fra i tag che esistono già nell'archivio, perché un tag che nessuna foto ha non troverebbe niente.</p>
+  <div class="fianco">
+    <div class="foglio" style="max-width:300px">
+      <div class="completa">
+        <div class="campo-tag attivo">fi</div>
+        <div class="tendina" role="listbox" aria-label="Tag dell'archivio">
+          <div class="r sel" role="option" aria-selected="true"><b><b>fi</b>nestra</b><span>184 foto</span></div>
+          <div class="r" role="option"><span style="color:var(--testo)"><b>fi</b>ore</span><span>87 foto</span></div>
+          <div class="r" role="option"><span style="color:var(--testo)"><b>fi</b>ume</span><span>34 foto</span></div>
+          <div class="r" role="option"><span style="color:var(--testo)"><b>fi</b>eno</span><span>5 foto</span></div>
+          <div class="r" role="option"><span style="color:var(--testo)">graf<b>fi</b>to</span><span>2 foto</span></div>
+          <div class="piede">Solo tag già nell'archivio · ↑ ↓ scegli, ↩ aggiungi, Esc chiudi</div>
+        </div>
+      </div>
+      <div class="completa">
+        <div class="campo-tag attivo">fogliame</div>
+        <div class="tendina"><div class="vuoto">Nessun tag «fogliame» nell'archivio.</div></div>
+      </div>
+    </div>
+    <div class="note">
+      <ol>
+        <li>Prima i tag che cominciano con le lettere scritte, poi quelli che le contengono, ognuno con il numero di foto dell'archivio. È lo stesso ordine del pannello di oggi.</li>
+        <li>Manca la riga «Aggiungi … come nuovo tag», e <kbd>⌥↩</kbd> non fa nulla.</li>
+        <li>I tag già attivi nella striscia e le parole escluse non compaiono, e una parola scritta in un'altra forma porta alla sua forma unica: «alberi» propone «albero» (decisioni 76 e 78).</li>
+        <li>Il campo cerca fra i tag del contenuto. Bianco e nero, pellicola e anno restano fuori da questa versione.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="blocco">
+  <h2>Casi da prevedere</h2>
+  <div class="stati" style="margin-top:12px">
+    <div class="stato-v"><div class="t">Nessuna delle 212 foto simili ha questi tag.<small>Con i tag di oggi: «geometria» e «griglia». Togline uno per vedere di più.</small></div><span class="gettone">griglia <span>0</span><span class="via" role="button" aria-label="Togli griglia"><svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true"><path d="M2 2 7 7M7 2 2 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span></span></div>
+    <div class="stato-v"><div class="t">Calcolo l'impronta di 2 foto di partenza…<small>Non erano ancora nell'indice di ricerca: ci vogliono pochi secondi a foto. Se una è solo nel disco in cloud senza anteprima, la scarico e poi la libero.</small></div></div>
+    <div class="stato-v"><div class="t">Cerco fra 7.332 foto con l'impronta. Le altre si aggiungono mentre preparo la ricerca.<small>Come nella ricerca di oggi: i risultati non cambiano da soli.</small></div><span class="pulsante">Aggiorna</span></div>
+    <div class="stato-v"><div class="t">Il modello di ricerca non è ancora sul Mac.<small>«Trova simili» usa lo stesso modello di «Cerca»: 0,75 GB da scaricare una volta.</small></div><span class="pulsante primo">Scarica</span></div>
+  </div>
+</section>
+
+<section class="blocco">
+  <h2>Come funziona (proposta)</h2>
+  <div class="note" style="margin-top:10px">
+    <div class="scorre">
+      <table class="tabella">
+        <tr><td>Somiglianza</td><td>Per ogni foto conta la foto di partenza più vicina, così una serie con soggetti diversi li tiene tutti. Con la media, un uomo al lago e una donna nella neve darebbero una via di mezzo che non somiglia a nessuno dei due.</td></tr>
+        <tr><td>Quante</td><td>Dalla più simile in giù, fino a 300 foto; sotto 0,80 non esce nulla. Nella prova dell'8 novembre fra 0,80 e 0,85 c'erano le candidate buone per Ritratti e Strada.</td></tr>
+        <tr><td>Tag proposti</td><td>Fino a 5 tag del contenuto: quelli che compaiono in più foto di partenza, senza le parole escluse e nella forma unica. Con una foto sola, i suoi primi 5.</td></tr>
+        <tr><td>Nei risultati</td><td>Tutto come nella ricerca: pannello, Conferma tag, Serie (<kbd>⌘L</kbd>), Stato, Scrivi nei file, <kbd>⌘Z</kbd>.</td></tr>
+        <tr><td>Decisione 49</td><td>Diceva «l'app non confronta le foto tra loro» per le copie su un altro disco. Resta vera per le copie; Trova simili confronta le foto solo quando l'utente lo chiede.</td></tr>
+        <tr><td>Fuori</td><td>Tag da escludere («senza persona»), filtro per bianco e nero o pellicola, ricerche salvate (Sfoglia, decisioni 46 e 47), esportazione verso il sito (decisione 74).</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+</div>
+
+</body></html>

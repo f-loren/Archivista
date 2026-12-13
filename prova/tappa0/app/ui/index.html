@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Archivista · tappa 0</title>
+<style>
+  body { margin: 0; font: 14px/1.4 -apple-system, "Segoe UI", sans-serif; background: #1e1e1e; color: #ddd; }
+  header, .barra { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; align-items: center; padding: 8px; background: #2a2a2a; }
+  .barra { top: 46px; z-index: 1; background: #252525; border-bottom: 1px solid #3a3a3a; }
+  header input { flex: 1; padding: 4px 6px; }
+  button { font: inherit; }
+  .spinta { margin-left: auto; }
+  #pannello { padding: 12px 16px; display: grid; gap: 10px; max-width: 760px; }
+  #pannello[hidden], .barra[hidden], section[hidden] { display: none; }
+  .registro { border: 1px solid #3a3a3a; border-radius: 6px; }
+  .registro div { display: grid; grid-template-columns: 1fr auto auto auto; gap: 16px; padding: 4px 10px; border-top: 1px solid #333; font-variant-numeric: tabular-nums; }
+  .registro div:first-child { border-top: 0; }
+  .secondario { color: #9a9a9a; }
+  h2 { font-size: 13px; font-weight: 600; color: #9a9a9a; margin: 12px 8px 4px; }
+  .griglia { display: grid; grid-template-columns: repeat(auto-fill, 168px); gap: 6px; padding: 4px 8px; }
+  .griglia img { width: 168px; height: 168px; object-fit: contain; background: #111; display: block; }
+  .f { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 3px; }
+  .f:focus-visible { outline: 2px solid #3d8bfd; outline-offset: 2px; }
+  .f.si { box-shadow: 0 0 0 3px #5ac17a; }
+  .f.no img { opacity: .3; }
+  .f.pr { outline: 2px dashed #3d8bfd; outline-offset: 2px; }
+  .f::after { position: absolute; right: 4px; bottom: 3px; font-size: 13px; font-weight: 700; text-shadow: 0 0 3px #000; }
+  .f.si::after { content: "sì"; color: #5ac17a; }
+  .f.no::after { content: "no"; color: #f2726a; }
+</style>
+</head>
+<body>
+<header>
+  <label for="cartella">Cartella</label>
+  <input id="cartella" placeholder="/percorso/delle/foto">
+  <button id="apri">Apri</button>
+  <button id="prova">Prova scorrimento</button>
+  <span id="stato" aria-live="polite"></span>
+</header>
+
+<div id="pannello" hidden>
+  <div><strong>Passata</strong> <span id="impronte" class="secondario" aria-live="polite"></span></div>
+  <div id="giaPassate"></div>
+  <label for="parole">Parole di questa passata, separate da virgole (fino a 7)</label>
+  <input id="parole" list="mie" placeholder="calma, equilibrio, da stampare">
+  <datalist id="mie"></datalist>
+  <div><button id="comincia" disabled>Comincia</button> <button id="scrivi">Scrivi nei sidecar</button> <span id="esito" aria-live="polite"></span></div>
+</div>
+
+<div class="barra" id="barra" hidden>
+  <strong id="parola"></strong><span id="passo" class="secondario"></span>
+  <span id="conti" class="secondario"></span>
+  <span class="secondario">clic: sì · ⌥clic o N: no</span>
+  <button id="fine" class="spinta">Fine passata</button><button id="dopo">Parola dopo</button>
+</div>
+<section id="sezProposte" hidden><h2>Proposte: somigliano ai tuoi sì</h2><div id="proposte" class="griglia"></div></section>
+<section><h2 id="titoloTutte" hidden>Le altre</h2><main id="griglia" class="griglia"></main></section>
+
+<script>
+const { invoke, convertFileSrc } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+const $ = (id) => document.getElementById(id);
+const MAX_PAROLE = 7, PROPOSTE = 12;
+
+let foto = [];          // { percorso, mini }
+let cartellaAperta = '';
+let impronteFatte = false;
+let passata = null;     // { parole, i, giudizi: Map percorso→true/false, proposteOra: Set, giudicate, giuste }
+
+async function apri() {
+  if (passata) await finePassata(true); // riaprire a metà parola la chiude come interrotta
+  $('stato').textContent = 'Preparo le miniature…';
+  cartellaAperta = $('cartella').value.trim();
+  const e = await invoke('apri', { cartella: cartellaAperta });
+  foto = e.foto;
+  passata = null;
+  disegnaGriglia();
+  $('stato').textContent = `${foto.length} foto in ${e.millisecondi} ms` + (e.errori.length ? `, ${e.errori.length} errori` : '');
+  $('pannello').hidden = false;
+  await mostraRegistro();
+  calcolaImpronte();
+  return e;
+}
+
+async function calcolaImpronte() {
+  impronteFatte = false;
+  $('comincia').disabled = true;
+  $('impronte').textContent = 'Calcolo le impronte delle foto…';
+  try {
+    const errori = await invoke('impronte', { foto: foto.map((f) => f.percorso) });
+    impronteFatte = true;
+    $('comincia').disabled = false;
+    $('impronte').textContent = errori.length ? `${errori.length} foto senza impronta: non verranno proposte` : '';
+  } catch (err) {
+    $('impronte').textContent = `Impronte non calcolate: ${err}`;
+  }
+}
+
+async function mostraRegistro() {
+  const r = await invoke('registro');
+  $('mie').replaceChildren(...Object.keys(r.esempi).map((p) => new Option(p)));
+  const righe = r.passate.filter((p) => p.cartella === cartellaAperta);
+  const giaPassate = $('giaPassate');
+  if (!righe.length) { giaPassate.textContent = 'Nessuna passata in questa cartella.'; return r; }
+  const box = document.createElement('div');
+  box.className = 'registro';
+  for (const p of righe) {
+    const d = document.createElement('div');
+    const proposte = p.proposte_giudicate ? `proposte giuste ${p.proposte_si} su ${p.proposte_giudicate}` : '';
+    d.append(p.parola, celle(p.data + (p.interrotta ? ' · interrotta' : '')), celle(`${p.si} sì, ${p.no} no`), celle(proposte));
+    box.append(d);
+  }
+  giaPassate.replaceChildren('Già passate qui:', box);
+  return r;
+}
+function celle(t) { const s = document.createElement('span'); s.className = 'secondario'; s.textContent = t; return s; }
+
+function tessera(f) {
+  const b = document.createElement('button');
+  b.className = 'f';
+  b.dataset.p = f.percorso;
+  b.title = f.percorso.split('/').pop();
+  const img = new Image(168, 168);
+  img.loading = 'lazy'; img.decoding = 'async';
+  img.alt = b.title;
+  img.src = convertFileSrc(f.mini, 'mini');
+  b.append(img);
+  return b;
+}
+
+function disegnaGriglia() {
+  const fr = document.createDocumentFragment();
+  for (const f of foto) fr.append(tessera(f));
+  $('griglia').replaceChildren(fr);
+}
+
+// ——— passata ———
+async function comincia() {
+  const parole = [...new Set($('parole').value.split(',').map((p) => p.trim()).filter(Boolean))];
+  if (!parole.length) return;
+  if (parole.length > MAX_PAROLE) { $('esito').textContent = `Al massimo ${MAX_PAROLE} parole per passata.`; return; }
+  if (parole.some((p) => p.includes('|'))) { $('esito').textContent = 'Le parole non possono contenere «|».'; return; }
+  passata = { parole, i: -1 };
+  $('pannello').hidden = true;
+  await parolaDopo(false);
+}
+
+async function apriParola() {
+  const r = await invoke('registro');
+  const parola = passata.parole[passata.i];
+  const vecchi = r.esempi[parola] || {};
+  passata.giudizi = new Map(foto.filter((f) => f.percorso in vecchi).map((f) => [f.percorso, vecchi[f.percorso]]));
+  passata.giudicate = 0; passata.giuste = 0;
+  $('parola').textContent = parola;
+  $('passo').textContent = `${passata.i + 1} di ${passata.parole.length}`;
+  $('barra').hidden = false;
+  $('titoloTutte').hidden = false;
+  scrollTo(0, 0);
+  await aggiorna();
+}
+
+async function aggiorna() {
+  const g = passata.giudizi;
+  const si = [...g].filter(([, v]) => v).map(([k]) => k), no = [...g].filter(([, v]) => !v).map(([k]) => k);
+  const candidate = foto.map((f) => f.percorso).filter((p) => !g.has(p));
+  const ordine = impronteFatte ? await invoke('proposte', { candidate, si, no }) : [];
+  passata.proposteOra = new Set(ordine.slice(0, PROPOSTE));
+  const perPercorso = new Map(foto.map((f) => [f.percorso, f]));
+  $('proposte').replaceChildren(...ordine.slice(0, PROPOSTE).map((p) => segna(tessera(perPercorso.get(p)))));
+  $('sezProposte').hidden = !passata.proposteOra.size;
+  for (const b of $('griglia').children) segna(b);
+  $('conti').textContent = `${si.length} sì · ${no.length} no · ${candidate.length} da decidere` + (si.length < 3 ? ` · le proposte partono da 3 sì` : '');
+}
+
+function segna(b) {
+  const v = passata.giudizi.get(b.dataset.p);
+  b.classList.toggle('si', v === true);
+  b.classList.toggle('no', v === false);
+  b.classList.toggle('pr', passata.proposteOra.has(b.dataset.p) && b.closest('#griglia') !== null);
+  return b;
+}
+
+async function giudica(p, valore) {
+  const g = passata.giudizi;
+  const nuovo = g.get(p) === valore ? null : valore; // lo stesso clic di nuovo toglie il giudizio
+  try {
+    await invoke('giudica', { parola: passata.parole[passata.i], foto: p, valore: nuovo });
+  } catch (err) { $('conti').textContent = `Non salvato: ${err}`; return; }
+  if (nuovo === null) g.delete(p);
+  else {
+    if (!g.has(p) && passata.proposteOra.has(p)) { passata.giudicate++; if (nuovo) passata.giuste++; }
+    g.set(p, nuovo);
+  }
+  await aggiorna();
+}
+
+async function chiudiParola(interrotta) {
+  const parola = passata.parole[passata.i];
+  const g = passata.giudizi;
+  await invoke('chiudi_parola', { passata: {
+    cartella: cartellaAperta, parola, data: new Date().toLocaleDateString('sv'), viste: foto.length,
+    si: [...g.values()].filter((v) => v).length, no: [...g.values()].filter((v) => !v).length,
+    proposte_giudicate: passata.giudicate, proposte_si: passata.giuste, interrotta } });
+}
+
+async function parolaDopo(chiudi = true) {
+  if (chiudi) await chiudiParola(false);
+  passata.i++;
+  if (passata.i < passata.parole.length) return apriParola();
+  await finePassata(false);
+}
+
+async function finePassata(interrotta = true) {
+  if (interrotta && passata && passata.i >= 0 && passata.i < passata.parole.length) await chiudiParola(true);
+  passata = null;
+  $('barra').hidden = true; $('sezProposte').hidden = true; $('titoloTutte').hidden = true;
+  for (const b of $('griglia').children) b.classList.remove('si', 'no', 'pr');
+  $('pannello').hidden = false;
+  $('esito').textContent = 'Passata finita. I sì e i no sono salvati nell\'app; nei file non è scritto niente.';
+  await mostraRegistro();
+}
+
+async function scriviSidecar() {
+  $('esito').textContent = 'Scrivo…';
+  try {
+    const e = await invoke('scrivi_sidecar');
+    $('esito').textContent = `Sidecar creati ${e.creati}, aggiornati ${e.aggiornati}` +
+      (e.saltati.length ? `, saltati ${e.saltati.length} (hanno già un sidecar di un altro programma)` : '') +
+      (e.errori.length ? `, errori ${e.errori.length}: ${e.errori[0]}` : '');
+  } catch (err) { $('esito').textContent = `Errore: ${err}`; }
+}
+
+function suTessera(ev) {
+  const b = ev.target.closest('.f');
+  if (!b || !passata || passata.i < 0) return null;
+  return b;
+}
+document.addEventListener('click', (ev) => { const b = suTessera(ev); if (b && !occupato) giudica(b.dataset.p, !ev.altKey); });
+document.addEventListener('keydown', (ev) => {
+  const b = suTessera(ev);
+  if (b && (ev.key === 'n' || ev.key === 'N')) { ev.preventDefault(); giudica(b.dataset.p, false); }
+});
+
+$('apri').onclick = apri;
+$('comincia').onclick = comincia;
+// un'azione alla volta: un doppio clic non chiude due volte la stessa parola né ne salta una
+let occupato = false;
+const unaVolta = (f) => async () => {
+  if (occupato) return;
+  occupato = true;
+  $('dopo').disabled = $('fine').disabled = true;
+  try { await f(); } catch (err) { $('conti').textContent = `Errore: ${err}`; }
+  finally { occupato = false; $('dopo').disabled = $('fine').disabled = false; }
+};
+$('dopo').onclick = unaVolta(() => parolaDopo(true));
+$('fine').onclick = unaVolta(() => finePassata(true));
+$('scrivi').onclick = scriviSidecar;
+listen('impronte', (ev) => { const [n, tot] = ev.payload; $('impronte').textContent = `Calcolo le impronte delle foto: ${n} di ${tot}`; });
+
+// ——— misura dello scorrimento (tappa 0) ———
+// Scorre tutta la griglia in 6 s e misura i fotogrammi: fluido = quasi nessun fotogramma oltre 33 ms.
+function provaScorrimento(durata = 6000) {
+  return new Promise((fine) => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const tempi = [];
+    let inizio, prima;
+    function passo(t) {
+      if (inizio === undefined) { inizio = prima = t; }
+      tempi.push(t - prima); prima = t;
+      const f = Math.min(1, (t - inizio) / durata);
+      scrollTo(0, max * f);
+      if (f < 1) requestAnimationFrame(passo);
+      else {
+        const d = tempi.slice(1).sort((a, b) => a - b);
+        const p = (q) => d[Math.floor(q * (d.length - 1))].toFixed(1);
+        fine(`fotogrammi ${d.length}, mediana ${p(0.5)} ms, 95° ${p(0.95)} ms, massimo ${p(1)} ms, oltre 33 ms: ${d.filter((x) => x > 33).length}`);
+      }
+    }
+    scrollTo(0, 0);
+    requestAnimationFrame(passo);
+  });
+}
+$('prova').onclick = async () => { $('stato').textContent = await provaScorrimento(); };
+
+invoke('avvio').then(async (a) => {
+  if (a.cartella) $('cartella').value = a.cartella;
+  if (!a.misura) return;
+  try {
+    const e = await apri();
+    const prova = new Image(); // controlla che il protocollo mini:// serva le miniature, anche a finestra nascosta
+    const caricata = await new Promise((r) => { prova.onload = () => r(`${prova.naturalWidth}×${prova.naturalHeight}`); prova.onerror = () => r('errore'); prova.src = convertFileSrc(e.foto[0].mini, 'mini'); });
+    await invoke('registra', { testo: `aperta: ${e.millisecondi} ms, prima miniatura: ${caricata}, visibile: ${document.visibilityState}`, esci: false });
+    if (document.visibilityState === 'hidden') { // schermo bloccato o finestra nascosta: il browser ferma i fotogrammi
+      await invoke('registra', { testo: 'finestra non visibile: scorrimento non misurato', esci: true });
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+    const s = await provaScorrimento();
+    const s2 = await provaScorrimento(); // seconda passata: miniature già decodificate
+    await invoke('registra', { testo: `apertura ${e.millisecondi} ms, ${e.foto.length} foto, ${e.errori.length} errori\nscorrimento 1: ${s}\nscorrimento 2: ${s2}`, esci: true });
+  } catch (err) {
+    await invoke('registra', { testo: `errore: ${err}`, esci: true });
+  }
+});
+</script>
+</body>
+</html>

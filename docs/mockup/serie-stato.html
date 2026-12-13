@@ -1,0 +1,287 @@
+<title>Serie e Stato in FotoTag</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Mockup: menu nativi di macOS sopra una griglia sfocata, note a fianco. Stessi colori di profili.html */
+:root{
+  --pagina:#ecebe8; --testo:#1d1d1f; --secondario:#5a5a5f; --finestra:#f5f5f4; --barra:#e7e6e3;
+  --gruppo:#ffffff; --linea:#d9d8d4; --accento:#0a63d1; --accento-fondo:#dce9fb; --gettone:#e9e8e4;
+  --nota:#fff7d6; --nota-bordo:#e7d27a; --ok:#1f7a3a; --menu:rgba(246,246,245,.96); --pieno:#0a63d1; --miniatura:#cfcdc8;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --pagina:#161616; --testo:#f2f2f2; --secondario:#a1a1a6; --finestra:#262626; --barra:#2f2f2f;
+  --gruppo:#323232; --linea:#444; --accento:#3d8bfd; --accento-fondo:#1e3658; --gettone:#444;
+  --nota:#3a3420; --nota-bordo:#7a6a2a; --ok:#5ac17a; --menu:rgba(44,44,44,.97); --pieno:#2563c9; --miniatura:#3a3a3a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --pagina:#161616; --testo:#f2f2f2; --secondario:#a1a1a6; --finestra:#262626; --barra:#2f2f2f;
+  --gruppo:#323232; --linea:#444; --accento:#3d8bfd; --accento-fondo:#1e3658; --gettone:#444;
+  --nota:#3a3420; --nota-bordo:#7a6a2a; --ok:#5ac17a; --menu:rgba(44,44,44,.97); --pieno:#2563c9; --miniatura:#3a3a3a; color-scheme:dark}
+body{background:var(--pagina);color:var(--testo);font-family:var(--sans);font-size:13px;line-height:1.4;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.pagina{max-width:1080px;margin:0 auto;display:grid;gap:40px}
+h1{font-size:26px;font-weight:650;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:18px;font-weight:620;margin:0 0 4px;text-wrap:balance}
+.intro p,.blocco>p{max-width:68ch;margin:6px 0;color:var(--secondario)}
+.intro p strong{color:var(--testo)}
+.fianco{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:28px;align-items:start;margin-top:14px}
+@media (max-width:900px){.fianco{grid-template-columns:minmax(0,1fr)}}
+
+/* scena: barra dei menu e griglia */
+.scena{background:var(--finestra);border-radius:11px;box-shadow:0 12px 32px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.25);overflow:hidden;min-width:0;position:relative}
+.barramenu{display:flex;gap:16px;padding:4px 12px;background:var(--barra);border-bottom:1px solid var(--linea);font-size:13px;overflow:hidden;white-space:nowrap}
+.barramenu b{font-weight:700}
+.barramenu .aperto{background:var(--pieno);color:#fff;border-radius:4px;padding:0 6px;margin:0 -6px}
+.griglia{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:14px;opacity:.55}
+.griglia i{aspect-ratio:3/2;max-width:100%;border-radius:3px;background:var(--miniatura)}
+.griglia i.sel{box-shadow:0 0 0 3px var(--accento)}
+.menus{position:absolute;top:26px;left:58px;display:flex;align-items:flex-start;max-width:calc(100% - 64px)}
+.menus.basso{top:78px;left:120px}
+
+/* menu nativo */
+.menu{background:var(--menu);backdrop-filter:blur(20px);border-radius:7px;box-shadow:0 8px 24px rgba(0,0,0,.22),0 0 0 .5px rgba(0,0,0,.28);
+  padding:5px;min-width:0;width:220px;font-size:13px;flex:none}
+.menu+.menu{margin-left:-6px;margin-top:var(--giu,0)}
+.voce{display:flex;align-items:center;gap:6px;padding:2px 8px 2px 4px;border-radius:4px;white-space:nowrap}
+.voce .segno-voce{width:14px;flex:none;text-align:center;font-size:12px}
+.voce .testo{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.voce kbd{font-family:var(--sans);color:var(--secondario);font-size:12px;letter-spacing:.04em}
+.voce.su{background:var(--pieno);color:#fff}
+.voce.su kbd{color:rgba(255,255,255,.85)}
+.voce.spenta{color:var(--secondario)}
+.voce .freccia::after{content:"›";font-size:15px;line-height:1;color:var(--secondario)}
+.voce.su .freccia::after{color:#fff}
+.sep{height:1px;background:var(--linea);margin:5px 6px}
+.intestazione{padding:2px 8px 2px 24px;color:var(--secondario);font-size:11px;font-weight:600}
+
+/* foglio */
+.foglio{background:var(--finestra);border-radius:11px;box-shadow:0 12px 32px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.25);padding:18px 20px;display:grid;gap:12px;max-width:380px}
+.foglio h3{margin:0;font-size:13px;font-weight:650}
+.foglio .aiuto{color:var(--secondario);font-size:11px;margin:-6px 0 0}
+.campo{background:var(--gruppo);border-radius:5px;padding:3px 7px;box-shadow:inset 0 0 0 1px var(--linea),0 0 0 3px var(--accento-fondo)}
+.campo u{text-decoration:none;background:var(--accento-fondo)}
+.elenco{background:var(--gruppo);border-radius:6px;box-shadow:0 0 0 .5px var(--linea);overflow:hidden}
+.elenco div{padding:3px 10px;display:flex;justify-content:space-between;gap:8px}
+.elenco div span{color:var(--secondario);font-variant-numeric:tabular-nums}
+.elenco .sel{background:var(--pieno);color:#fff}
+.elenco .sel span{color:rgba(255,255,255,.85)}
+.pulsanti{display:flex;justify-content:flex-end;gap:8px}
+.pulsante{display:inline-block;background:var(--gruppo);border-radius:5px;padding:2px 12px;box-shadow:0 0 0 .5px var(--linea),0 1px 1px rgba(0,0,0,.06)}
+.pulsante.primo{background:var(--pieno);color:#fff;box-shadow:none}
+
+/* pannello di revisione */
+.pannello{background:var(--finestra);border-radius:11px;box-shadow:0 12px 32px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.25);padding:14px 16px;display:grid;gap:10px;max-width:340px}
+.pannello .titolo-p{font-weight:600}
+.pannello .riga{display:grid;gap:4px}
+.pannello .etichetta{color:var(--secondario);font-size:11px;font-weight:600}
+.tag{display:flex;gap:4px;flex-wrap:wrap}
+.tag b{font-weight:400;background:var(--gettone);border-radius:10px;padding:1px 8px;font-size:12px}
+.tag b.serie{background:var(--accento-fondo)}
+.tag em{font-style:normal;color:var(--accento);font-size:12px;padding:1px 2px}
+.popup{display:inline-flex;align-items:center;gap:6px;background:var(--gruppo);border-radius:5px;padding:2px 6px 2px 9px;width:max-content;
+  box-shadow:0 0 0 .5px var(--linea),0 1px 1px rgba(0,0,0,.06)}
+.popup::after{content:"";width:14px;height:14px;border-radius:4px;background:var(--accento) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4.5 5.5 7 3l2.5 2.5M4.5 8.5 7 11l2.5-2.5' fill='none' stroke='white' stroke-width='1.4'/%3E%3C/svg%3E")}
+
+/* note */
+.note{display:grid;gap:10px;min-width:0}
+.note ol,.note ul{margin:0;padding-left:20px;display:grid;gap:8px;max-width:60ch}
+.note li::marker{color:var(--secondario);font-variant-numeric:tabular-nums}
+.decidere{background:var(--nota);box-shadow:inset 0 0 0 1px var(--nota-bordo);border-radius:8px;padding:10px 12px}
+.decidere p{margin:4px 0 0}
+.segno{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--nota-bordo);color:var(--testo);font-size:10px;font-weight:700;vertical-align:1px}
+.consiglio{color:var(--ok);font-weight:600}
+code{font-family:var(--mono);font-size:12px}
+.tabella{width:100%;border-collapse:collapse;font-size:12px}
+.tabella td{padding:4px 6px;border-top:1px solid var(--linea);vertical-align:top}
+.tabella td:first-child{white-space:nowrap;font-weight:600}
+.scorre{overflow-x:auto}
+@media (max-width:560px){.menus,.menus.basso{position:static;flex-direction:column;padding:10px;max-width:none}.menu+.menu{margin:6px 0 0 24px}.griglia{display:none}}
+</style>
+<div class="pagina">
+<header class="intro">
+  <h1>Serie e Stato in FotoTag</h1>
+  <p>Mockup per le decisioni 71 e 72: dare a una o più foto della griglia una <strong>Serie</strong> (anche più d'una, nome libero) e uno <strong>Stato</strong> (uno solo: selezionata, da pubblicare, pubblicata in un luogo). Nessuna schermata nuova: due voci nel menu Foto, le stesse nel clic destro, una riga nel pannello di revisione.</p>
+  <p>Nei file diventano <code>Serie|Mare d'inverno</code> e <code>Stato|pubblicata|sito</code> nella gerarchia delle parole chiave. È un disegno in HTML che imita i menu di macOS, non l'app. Le pastiglie gialle <span class="segno">?</span> sono le scelte aperte.</p>
+</header>
+
+<section class="blocco">
+  <h2>1. Foto ▸ Serie</h2>
+  <p>Tre foto selezionate nella griglia. Il sottomenu elenca le serie già usate nell'archivio.</p>
+  <div class="fianco">
+    <div class="scena">
+      <div class="barramenu"><b>FotoTag</b><span>Archivio</span><span>Modifica</span><span class="aperto">Foto</span><span>Vista</span><span>Finestra</span></div>
+      <div class="griglia"><i></i><i class="sel"></i><i class="sel"></i><i></i><i class="sel"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="menus">
+        <div class="menu">
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Analizza</span></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Rianalizza</span></div>
+          <div class="sep"></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Conferma tag</span><kbd>⌘↩</kbd></div>
+          <div class="voce spenta"><span class="segno-voce"></span><span class="testo">Riapri</span></div>
+          <div class="sep"></div>
+          <div class="voce su"><span class="segno-voce"></span><span class="testo">Serie</span><span class="freccia"></span></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Stato</span><span class="freccia"></span></div>
+          <div class="sep"></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Scrivi nei file…</span><kbd>⌘S</kbd></div>
+          <div class="sep"></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Foto grande</span></div>
+        </div>
+        <div class="menu" style="--giu:118px">
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Aggiungi a una serie…</span><kbd>⌘L</kbd></div>
+          <div class="sep"></div>
+          <div class="voce"><span class="segno-voce">–</span><span class="testo">Cantieri</span></div>
+          <div class="voce su"><span class="segno-voce">✓</span><span class="testo">Mare d'inverno</span></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Ritratti di famiglia</span></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Vigneti</span></div>
+          <div class="sep"></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Togli da tutte le serie</span></div>
+        </div>
+      </div>
+      <div style="height:170px"></div>
+    </div>
+    <div class="note">
+      <ol>
+        <li><strong>✓</strong> vuol dire che tutte le foto selezionate sono in quella serie, <strong>–</strong> che lo sono solo alcune. Scegliere una serie la aggiunge a tutte; se avevano tutte la ✓, la toglie a tutte. È il comportamento dei menu di macOS con selezioni miste.</li>
+        <li>Le serie sono in ordine alfabetico. Oltre le 12 il sottomenu mostra le 12 usate più di recente, e le altre si trovano con «Aggiungi a una serie…» (sotto, al punto 3).</li>
+        <li>«Togli da tutte le serie» toglie solo le parole <code>Serie|…</code>: gli altri tag restano.</li>
+        <li>Con una foto sola vale la foto grande o quella scelta, come già fa «Rianalizza».</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="blocco">
+  <h2>2. Foto ▸ Stato</h2>
+  <p>Uno stato solo per foto: sceglierne un altro sostituisce quello di prima.</p>
+  <div class="fianco">
+    <div class="scena">
+      <div class="barramenu"><b>FotoTag</b><span>Archivio</span><span>Modifica</span><span class="aperto">Foto</span><span>Vista</span><span>Finestra</span></div>
+      <div class="griglia"><i></i><i class="sel"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="menus">
+        <div class="menu">
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Conferma tag</span><kbd>⌘↩</kbd></div>
+          <div class="sep"></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Serie</span><span class="freccia"></span></div>
+          <div class="voce su"><span class="segno-voce"></span><span class="testo">Stato</span><span class="freccia"></span></div>
+          <div class="sep"></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Scrivi nei file…</span><kbd>⌘S</kbd></div>
+        </div>
+        <div class="menu" style="--giu:42px">
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Nessuno</span><kbd>⌃0</kbd></div>
+          <div class="sep"></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Selezionata</span><kbd>⌃1</kbd></div>
+          <div class="voce"><span class="segno-voce">●</span><span class="testo">Da pubblicare</span><kbd>⌃2</kbd></div>
+          <div class="voce su"><span class="segno-voce"></span><span class="testo">Pubblicata</span><span class="freccia"></span></div>
+        </div>
+        <div class="menu" style="--giu:110px;width:190px">
+          <div class="voce"><span class="segno-voce"></span><span class="testo">sito</span><kbd>⌃3</kbd></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">instagram</span></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">stampa</span></div>
+          <div class="sep"></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Altro luogo…</span></div>
+        </div>
+      </div>
+      <div style="height:130px"></div>
+    </div>
+    <div class="note">
+      <ol>
+        <li>Il pallino segna lo stato attuale. Con stati diversi fra le foto selezionate, il pallino compare come <strong>–</strong> su ciascuno di quelli presenti.</li>
+        <li>I luoghi sono quelli già usati, più i tre di partenza (sito, instagram, stampa). «Altro luogo…» apre lo stesso foglio del punto 3, con un campo solo.</li>
+        <li><strong>⌃3</strong> segna «pubblicata» nell'ultimo luogo usato. Il menu mostra la scorciatoia accanto a quel luogo.</li>
+        <li>Stato e serie non cambiano lo stato di revisione (da rivedere, confermata) e non toccano gli altri tag.</li>
+      </ol>
+      <div class="decidere"><span class="segno">?</span> <strong>Scorciatoie.</strong>
+        <p>⌃0, ⌃1, ⌃2, ⌃3 per lo stato e ⌘L per «Aggiungi a una serie…». Oggi in FotoTag sono libere e non rubano lettere ai campi di testo. <span class="consiglio">Proposta</span>: tenerle così.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="blocco">
+  <h2>3. Aggiungi a una serie… (⌘L)</h2>
+  <p>Un foglio piccolo sulla finestra, per creare una serie nuova o trovarne una fra tante.</p>
+  <div class="fianco">
+    <div class="foglio">
+      <h3>Aggiungi 3 foto a una serie</h3>
+      <div class="campo">Ma<u>re d'inverno</u></div>
+      <div class="elenco">
+        <div class="sel">Mare d'inverno <span>41 foto</span></div>
+        <div>Marzo a Lisbona <span>12 foto</span></div>
+        <div>Crea la serie «Ma» <span></span></div>
+      </div>
+      <div class="pulsanti"><span class="pulsante">Annulla</span><span class="pulsante primo">Aggiungi</span></div>
+    </div>
+    <div class="note">
+      <ol>
+        <li>Il campo completa con le serie esistenti, senza badare a maiuscole e accenti, così «mare d'inverno» non diventa una seconda serie.</li>
+        <li>↩ aggiunge alla serie evidenziata; ↓ e ↑ si muovono nell'elenco; Esc chiude.</li>
+        <li>Una barra verticale <code>|</code> nel nome non è ammessa, perché nei file separa i livelli: il campo la sostituisce con un trattino e lo dice sotto.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="blocco">
+  <h2>4. Dove si vede: il pannello di revisione</h2>
+  <p>Sotto i tag, due righe nuove. Nella griglia niente segni nuovi: sfogliare per serie è il lavoro di FotoOrdina (decisione 73).</p>
+  <div class="fianco">
+    <div class="pannello">
+      <div class="titolo-p">IMG_0412.jpg</div>
+      <div class="riga"><span class="etichetta">Tag</span><div class="tag"><b>spiaggia</b><b>inverno</b><b>pontile</b><b>nebbia</b><em>+ Aggiungi</em></div></div>
+      <div class="riga"><span class="etichetta">Serie</span><div class="tag"><b class="serie">Mare d'inverno</b><b class="serie">Vigneti</b><em>+ Serie</em></div></div>
+      <div class="riga"><span class="etichetta">Stato</span><span class="popup">Pubblicata · sito</span></div>
+    </div>
+    <div class="note">
+      <ol>
+        <li>Le serie sono gettoni come i tag, con un colore diverso; la × su un gettone toglie la foto dalla serie.</li>
+        <li>Lo stato è un menu a comparsa con le stesse voci del punto 2.</li>
+        <li>Con più foto selezionate (revisione multipla) le righe mostrano le serie in comune e lo stato, o «Stati diversi».</li>
+      </ol>
+      <div class="decidere"><span class="segno">?</span> <strong>Un segno sulle miniature?</strong>
+        <p>Per esempio un pallino per «da pubblicare». <span class="consiglio">Proposta</span>: niente, per non aggiungere una vista per stato che la 73 assegna a FotoOrdina.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="blocco">
+  <h2>5. Clic destro sulla griglia</h2>
+  <p>Le stesse due voci in cima al menu contestuale, sopra quelle di oggi.</p>
+  <div class="fianco">
+    <div class="scena">
+      <div class="griglia"><i></i><i class="sel"></i><i class="sel"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="menus basso" style="top:44px">
+        <div class="menu">
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Serie</span><span class="freccia"></span></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Stato</span><span class="freccia"></span></div>
+          <div class="sep"></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Rianalizza</span></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Mostra nel Finder</span></div>
+          <div class="voce"><span class="segno-voce"></span><span class="testo">Apri con Quick Look</span></div>
+        </div>
+      </div>
+      <div style="height:80px"></div>
+    </div>
+    <div class="note"><p style="margin:0;color:var(--secondario);max-width:60ch">Il menu contestuale vale per le foto selezionate, o per quella sotto il puntatore se non è selezionata, come oggi.</p></div>
+  </div>
+</section>
+
+<section class="blocco">
+  <h2>Da decidere prima del codice</h2>
+  <div class="note" style="margin-top:10px">
+    <div class="decidere"><span class="segno">?</span> <strong>Quando si scrivono nei file.</strong>
+      <p><span class="consiglio">Proposta</span>: come gli altri tag, con «Scrivi nei file…» (⌘S) e il foglio di conferma, mai da soli (decisione 4). Una foto già scritta a cui cambi serie o stato torna fra quelle da scrivere. L'alternativa è scrivere subito, ma toccherebbe i file senza conferma.</p>
+    </div>
+    <div class="decidere"><span class="segno">?</span> <strong>Foto non ancora confermate.</strong>
+      <p>Oggi «Scrivi nei file…» scrive solo le foto confermate. <span class="consiglio">Proposta</span>: serie e stato si danno a qualsiasi foto, ma finiscono nei file solo con i tag confermati, così una foto da rivedere non si porta dietro tag mai controllati.</p>
+    </div>
+    <div class="scorre">
+      <table class="tabella">
+        <tr><td>Nei file</td><td><code>lr:hierarchicalSubject</code>: <code>Serie|&lt;nome&gt;</code> (anche più righe), <code>Stato|selezionata</code>, <code>Stato|da pubblicare</code>, <code>Stato|pubblicata|&lt;luogo&gt;</code>. Decisione 71.</td></tr>
+        <tr><td>Chi scrive</td><td>Solo FotoTag. FotoOrdina legge e conserva (decisioni 71 e 73).</td></tr>
+        <tr><td>Fuori</td><td>Filtro per serie o stato in FotoTag, esportazione (decisione 74, riga di comando), stelle XMP.</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+</div>
