@@ -114,11 +114,35 @@ pub fn impronta(s: &mut Siglip, foto: &Path, cache: &Path) -> R<Vec<f32>> {
             return Ok(b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect());
         }
     }
-    let img = image::open(foto).map_err(|x| format!("{}: {x}", foto.display()))?;
+    let img = crate::apri(foto).map_err(|x| format!("{}: {x}", foto.display()))?;
     let v = s.immagine(&img)?;
     std::fs::create_dir_all(cache).map_err(e)?;
     let tmp = dest.with_extension("vectmp");
     std::fs::write(&tmp, v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>()).map_err(e)?;
     std::fs::rename(&tmp, &dest).map_err(e)?;
     Ok(v)
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn l_impronta_segue_l_orientamento_exif() {
+        let modello = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../_build/archivista-modelli/siglip2-384"));
+        // shortcut: senza il modello sul disco la prova non dice niente; nella CI andrà scaricato o la prova resta saltata.
+        if !modello.join("vision_model_fisso.onnx").exists() {
+            eprintln!("modello SigLIP assente in {}: prova saltata", modello.display());
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("archivista-impronta-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let foto = dir.join("girata.jpg");
+        std::fs::write(&foto, crate::miniature::test::jpeg_girato(6)).unwrap();
+        let mut s = Siglip::solo_vista(modello).unwrap();
+        let v = impronta(&mut s, &foto, &dir).unwrap();
+        assert!(v == s.immagine(&crate::apri(&foto).unwrap()).unwrap(), "l'impronta non è quella della foto raddrizzata");
+        assert!(v != s.immagine(&image::open(&foto).unwrap()).unwrap(), "foto di prova non girata");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

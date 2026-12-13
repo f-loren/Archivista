@@ -13,7 +13,7 @@ fn main() -> Result<(), String> {
     if a[1] == "--vettori" {
         let mut out = vec![];
         for f in &a[2..] {
-            let img = image::open(f).map_err(|e| e.to_string())?;
+            let img = nucleo::apri(f.as_ref()).map_err(|e| e.to_string())?;
             out.push(format!("{:?}", s.immagine(&img)?));
         }
         println!("[{}]", out.join(","));
@@ -24,7 +24,7 @@ fn main() -> Result<(), String> {
     let (mut t_apri, mut t_modello, mut vettori) = (vec![], vec![], vec![]);
     for f in &foto {
         let t = Instant::now();
-        let img = match image::open(f) { Ok(i) => i, Err(e) => { eprintln!("{}: {e}", f.display()); continue } };
+        let img = match nucleo::apri(f) { Ok(i) => i, Err(e) => { eprintln!("{}: {e}", f.display()); continue } };
         let t1 = Instant::now();
         vettori.push((f, s.immagine(&img)?));
         t_apri.push((t1 - t).as_secs_f32());
