@@ -1,3 +1,8 @@
+## Consegna 2026-12-13 (thread «Pubblicare Archivista su GitHub»)
+- Stato: repository pubblico f-loren/Archivista, ramo `main` (versione anonimizzata, D117). Prova automatica su Windows, Linux (Ubuntu 24.04) e macOS passata.
+- Rami aperti: le notti `notte/*` sono sulla storia privata (`master`): si portano su `main` come differenza (`git diff master notte/2026-12-13 | git apply`), mai con merge né push di `master`.
+- Proposte aperte: spostare la cartella di lavoro `AppFotoTag/Archivista` sul ramo `main`; un LEGGIMI per la pagina GitHub.
+
 ## Consegna 2026-12-12 (thread «Far imparare ad Archivista il gusto dell'utente») · IN CORSO
 - Stato: passata delle parole mie costruita nell'app di prova (`prova/tappa0`), commit locale; l'autore la prova sulle sue foto (D116).
 - Checklist:
