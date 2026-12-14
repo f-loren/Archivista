@@ -3,7 +3,7 @@
 - Come si fa una versione: alzare `version` in `prova/tappa0/app/tauri.conf.json`, commit, `git tag vX.Y.Z` e push del tag: la Release col .dmg la crea il workflow. Se il Mac resta in coda e viene annullato da GitHub, rilanciare il job.
 
 ## Consegna 2026-12-14 (thread «Chiusura della notte del 14/12»)
-- Stato: `main` 55cb988 (unione fast-forward di `notte/2026-12-14`) più il commit di questa consegna; non inviato a GitHub.
+- Stato: `main` 55cb988 (unione fast-forward di `notte/2026-12-14`) più il commit di questa consegna; inviato a GitHub il 14/12 con la v0.0.1.
 - Checklist:
   - [x] Test: `cargo test --workspace` 12 passate, 1 ignorata; anche `tiff_grande_si_apre` (45 MP, 16 bit) passa
   - [x] TIFF veri scritti dal codificatore di macOS (8 bit LZW, 8 bit non compresso, 16 bit LZW Adobe RGB) elencati e aperti da `nucleo`
