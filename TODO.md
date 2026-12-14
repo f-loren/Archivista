@@ -1,3 +1,7 @@
+## Consegna 2026-12-14 (thread «Pubblicare Archivista su GitHub») · versione v0.0.1
+- Stato: v0.0.1 pubblicata (tag su e8ce111): https://github.com/f-loren/Archivista/releases/tag/v0.0.1 con il .dmg per Mac Apple (firma ad-hoc completa, verificata con codesign). Windows e Linux restano artifact delle Actions.
+- Come si fa una versione: alzare `version` in `prova/tappa0/app/tauri.conf.json`, commit, `git tag vX.Y.Z` e push del tag: la Release col .dmg la crea il workflow. Se il Mac resta in coda e viene annullato da GitHub, rilanciare il job.
+
 ## Consegna 2026-12-14 (thread «Chiusura della notte del 14/12»)
 - Stato: `main` 55cb988 (unione fast-forward di `notte/2026-12-14`) più il commit di questa consegna; non inviato a GitHub.
 - Checklist:

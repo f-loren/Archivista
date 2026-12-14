@@ -1,6 +1,6 @@
 # Archivista
 
-App per fotografi: importa le foto dalla scheda e le fa ritrovare con parole. Mac, Windows e Linux (D106), in Rust con Tauri 2 (D107, D108). Nasce da FotoTagMac e FotoOrdinaMac, che restano come riferimento (`../FotoTagMac`, i loro test dicono come si devono comportare le parti).
+App per fotografi: importa le foto dalla scheda e le fa ritrovare con parole. Mac, Windows e Linux (D106), in Rust con Tauri 2 (D107, D108). Nasce da FotoTagMac, che resta come riferimento (`../FotoTagMac`, i suoi test dicono come si devono comportare le parti), e da FotoOrdinaMac, cancellata il 14/12/2026: per la parte Importa fa fede docs/SPEC.md.
 
 ## Progetto
 - Skill: secondo la carta (plugin carta-skill) · Stato e consegna: TODO.md · Decisioni: tabella «Decisioni» in docs/INTENZIONI.md · Archivio: ../_archivio/

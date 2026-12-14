@@ -2,7 +2,7 @@
 
 > **Approvata dall'autore il 9/12/2026** (card «Approvo, mettila nel repo»). Prende il posto della SPEC di FotoTag del 31/10, ora in `docs/archivio/SPEC-fototag-2026-11.md`, ed è la SPEC anche della parte Importa che era di FotoOrdina. Le righe con **proposta** erano scelte fatte al posto dell'autore: approvate con la SPEC il 9/12; il segno resta per sapere da dove vengono. Aggiunta dopo l'approvazione: «Non importare» (D104, l'autore 9/12).
 
-Le decisioni non si ricopiano: «D88» rimanda alla tabella Decisioni di `docs/INTENZIONI.md`, «N53» a quella di `docs/INTENZIONI.md` di FotoOrdina (repository non pubblico), che vale per la parte Importa (D97). Il percorso passo per passo, con le parole dell'autore, è in `docs/PERCORSO.md`: questa specifica dice che cosa c'è in ogni schermata, come si comporta e come si prova. L'aspetto (colori, caratteri, spaziature) sta in `DESIGN.md`.
+Le decisioni non si ricopiano: «D88» rimanda alla tabella Decisioni di `docs/INTENZIONI.md`, «N53» è una decisione di FotoOrdina per la parte Importa (D97): FotoOrdina è stata cancellata il 14/12/2026 con la sua tabella, e per quelle regole fa fede il testo di questa specifica. Il percorso passo per passo, con le parole dell'autore, è in `docs/PERCORSO.md`: questa specifica dice che cosa c'è in ogni schermata, come si comporta e come si prova. L'aspetto (colori, caratteri, spaziature) sta in `DESIGN.md`.
 
 ## 1. Obiettivo e perimetro
 
@@ -182,7 +182,7 @@ Tutto in `~/Library/Application Support/Archivista/` *(proposta: alla prima aper
 
 ## 8. Architettura
 
-**La decisione che conta: un'app sola sul codice di FotoTag** (D97). `FotoTagCore` diventa `ArchivistaCore`; `Importazione`, `Giornale`, `Criterio` e `ProfiloOrdina` di FotoOrdinaCore entrano come modulo `Importa` *(nomi: proposta)*. Tutto gira nel processo dell'app, con i modelli sul Mac (D13).
+**La decisione che conta: un'app sola sul codice di FotoTag** (D97). `FotoTagCore` diventa `ArchivistaCore`; `Importazione`, `Giornale`, `Criterio` e `ProfiloOrdina` di FotoOrdinaCore entrano come modulo `Importa` *(nomi: proposta)*. *14/12/2026: FotoOrdinaCore è stato cancellato con FotoOrdina; il modulo Importa si scrive dalle sezioni 4 e 5.* Tutto gira nel processo dell'app, con i modelli sul Mac (D13).
 
 ```
 Archivista (SwiftUI): Inizio · Importa · Cerca · Raccolta · Impostazioni
