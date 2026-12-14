@@ -6,3 +6,4 @@ Una riga per compito chiuso: `AAAA-MM-GG · compito · livello proposto → usat
 2026-12-09 · orientamento EXIF in miniature e SigLIP (notte) · 1 Sonnet → 1 Sonnet, review Sonnet in contesto pulito · nessuna scalata · 3 test verdi, 1 rilievo corretto · non misurato
 2026-12-10 · dizionario e parole della ricerca per tema (notte) · 1 Sonnet → 1 Sonnet, review Sonnet in contesto pulito · nessuna scalata · 7 test verdi, 1 rilievo corretto · non misurato
 2026-12-13 · unione delle notti 9-10/12 sopra la passata e impronte SigLIP raddrizzate (notte) · 1 Sonnet → Opus (modello dell'attività) · nessuna scalata · 11 test verdi, review in contesto pulito senza rilievi · non misurato
+2026-12-14 · TIFF nella prova tappa 0 (notte) · 1 Sonnet → Opus (modello dell'attività) · nessuna scalata · 12 test verdi, 1 rilievo della review non riprodotto · non misurato

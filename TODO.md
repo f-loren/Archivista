@@ -4,6 +4,17 @@
 - Regola: `master` e `notte/*` fino al 13/12 sono storia privata, mai inviati. Le notti nuove partono da `main`.
 - Proposte aperte: un LEGGIMI per la pagina GitHub.
 
+## Consegna 2026-12-14 notte (attività programmata, Mac mini)
+- Stato: ramo `notte/2026-12-14` da `main` 3e4e09b, commit 52c438b e consegna; non unito, non inviato.
+- Checklist:
+  - [x] La prova legge anche i TIFF (.tif/.tiff, anche a 16 bit): feature `tiff` di image, filtro in `foto_in` → `prova/tappa0/nucleo/src/lib.rs`
+  - [x] Test rosso prima, verde dopo; `cargo test -p nucleo`: 12 passate; `cargo build --workspace --release`: riuscita senza avvisi
+  - [x] Review in contesto pulito: 1 rilievo (TIFF 16 bit da 45 MP oltre il tetto del decoder), non riprodotto: la prova ignorata `tiff_grande_si_apre` passa
+  - [ ] Non provato: una cartella di TIFF veri nell'app a schermo
+- Già verificato (non rileggere): orientamento, CMYK, alpha e grigi dei TIFF arrivano a `to_rgb8()`; sidecar `foto.tif.xmp` e cache non collidono con `foto.jpg`
+- Limiti noti che restano: HEIC no (image non lo legge), cartella non ricorsiva
+- Prossimo passo: unire in `main` con `git merge --ff-only notte/2026-12-14`, se l'autore è d'accordo
+
 ## Consegna 2026-12-13 notte (attività programmata, Mac mini)
 - Contenuto: orientamento EXIF in miniature e impronte SigLIP (le impronte vecchie si ricalcolano da sole, VERSIONE=2), dizionario per «Cerca per tema».
 - [x] `cargo test -p nucleo`: 11 passate; review in contesto pulito: nessun rilievo
