@@ -19,16 +19,50 @@ pub fn apri(foto: &Path) -> image::ImageResult<image::DynamicImage> {
     Ok(img)
 }
 
-/// Le foto JPG di una cartella (non ricorsiva), in ordine di nome. Salta i file «._» del Mac.
+/// Le foto JPG e TIFF di una cartella (non ricorsiva), in ordine di nome. Salta i file «._» del Mac.
 pub fn foto_in(cartella: &Path) -> std::io::Result<Vec<PathBuf>> {
     let mut v: Vec<PathBuf> = std::fs::read_dir(cartella)?
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| {
             let nome = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
             !nome.starts_with("._")
-                && matches!(p.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref(), Some("jpg" | "jpeg"))
+                && matches!(p.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref(), Some("jpg" | "jpeg" | "tif" | "tiff"))
         })
         .collect();
     v.sort();
     Ok(v)
+}
+
+#[cfg(test)]
+mod test {
+    /// Le esportazioni in `sviluppate/` sono spesso TIFF a 16 bit (SPEC §6): si elencano e si aprono come i JPG.
+    #[test]
+    fn tiff_elencati_e_aperti() {
+        let dir = std::env::temp_dir().join(format!("archivista-tiff-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let img = image::DynamicImage::ImageRgb16(image::ImageBuffer::from_pixel(8, 4, image::Rgb([65535u16, 0, 0])));
+        img.save(dir.join("b.tif")).unwrap();
+        img.save(dir.join("c.TIFF")).unwrap();
+        std::fs::write(dir.join("a.jpg"), crate::miniature::test::jpeg_girato(1)).unwrap();
+        std::fs::write(dir.join("d.txt"), "no").unwrap();
+        let v = super::foto_in(&dir).unwrap();
+        let nomi: Vec<_> = v.iter().map(|p| p.file_name().unwrap().to_str().unwrap()).collect();
+        assert_eq!(nomi, ["a.jpg", "b.tif", "c.TIFF"]);
+        let t = super::apri(&dir.join("b.tif")).unwrap();
+        assert_eq!((t.width(), t.height()), (8, 4));
+        assert_eq!(t.to_rgb8().get_pixel(0, 0).0, [255, 0, 0]);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// Un TIFF a 16 bit da 45 MP (circa 270 MB) si apre: il tetto di 512 MiB vale anche dentro il decoder TIFF.
+    /// Ignorata di solito perché scrive 270 MB nella cartella temporanea: `cargo test -p nucleo -- --ignored`.
+    #[test]
+    #[ignore]
+    fn tiff_grande_si_apre() {
+        let f = std::env::temp_dir().join(format!("archivista-tiff-grande-{}.tif", std::process::id()));
+        image::DynamicImage::ImageRgb16(image::ImageBuffer::new(8256, 5504)).save(&f).unwrap();
+        let r = super::apri(&f).map(|i| (i.width(), i.height()));
+        std::fs::remove_file(&f).ok();
+        assert_eq!(r.unwrap(), (8256, 5504));
+    }
 }
