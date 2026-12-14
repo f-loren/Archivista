@@ -140,6 +140,8 @@ Confermata dall'autore il 31/10 (D42). Lo stato attuale è la **v0.1**. La desti
 | 115 | 2026-12-12 | Parole mie | Approvate le proposte di Aperta 15: ramo `Mie|parola` nel sidecar (nome cambiabile), proposte da 3 sì, ordine per somiglianza alle foto col sì meno quelle col no, in Cerca il divisorio «Forse». | L'autore 12/12: «ok procedi». Chiude Aperta 15 tranne la prova (D116) |
 | 116 | 2026-12-12 | Parole mie | Niente prova separata prima del codice: si costruisce subito la passata e la si prova usandola sulle foto dell'autore. L'app conta da sola quante proposte ricevono il sì e lo scrive nel registro (criterio 23). | L'autore 12/12: «la prova la facciamo già con l'app pronta dentro le mie foto, ovvero iniziamo a lavorare». Cambia il criterio 23 della SPEC |
 | 117 | 2026-12-13 | Repository | Archivista è pubblico su GitHub (`f-loren/Archivista`, ramo `main`), anonimizzato: un solo commit iniziale con l'email noreply, la storia di prima resta solo in locale (ramo `master` e copia in `_archivio`). Le prove su Windows, Linux e macOS le fa GitHub Actions. | L'autore 13/12: «facciamolo pubblico (anonimizzando il codice e le informazioni)». Supera D110 per il remoto |
+| 118 | 2026-12-14 | Cerca | Una parola incompleta trova le voci che cominciano così («pesc» trova pesca) e gli accenti non contano («citta» trova città). | Risposta dell'autore 14/12 alla domanda 4 della notte del 10/12. Precisa SPEC §4.6 Per tema |
+| 119 | 2026-12-14 | Formati | I file HEIC entrano nella v0.1. La libreria immagini di oggi (image) non li legge: va scelta una via. | Risposta dell'autore 14/12 alla domanda 5 della notte del 14/12. SPEC §6 |
 
 ## Aperte
 

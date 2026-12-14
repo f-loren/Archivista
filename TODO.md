@@ -1,3 +1,17 @@
+## Consegna 2026-12-14 (thread «Chiusura della notte del 14/12»)
+- Stato: `main` 55cb988 (unione fast-forward di `notte/2026-12-14`) più il commit di questa consegna; non inviato a GitHub.
+- Checklist:
+  - [x] Test: `cargo test --workspace` 12 passate, 1 ignorata; anche `tiff_grande_si_apre` (45 MP, 16 bit) passa
+  - [x] TIFF veri scritti dal codificatore di macOS (8 bit LZW, 8 bit non compresso, 16 bit LZW Adobe RGB) elencati e aperti da `nucleo`
+  - [x] Copie di lavoro delle notti 9, 10 e 13/12 tolte; i rami restano
+  - [x] D118 (Cerca: parole incomplete, accenti) e D119 (HEIC nella v0.1), SPEC §4.6 e §6
+  - [ ] Cerca: una parola incompleta trova le voci che cominciano così, accenti ignorati (D118)
+  - [ ] HEIC: scegliere come leggerli, la libreria image non li legge (D119)
+  - [ ] Non provato: una cartella di TIFF veri nell'app a schermo
+- Da sapere per l'interprete: nel dizionario ci sono due tipi di regola solo per il server, `scena` e `oggetti` (commit 65741e5 di FotoTagMac, SPEC §6 bis); secondo il promemoria del 14/12 l'interprete sul Mac li salta e resta valida D105. Da chiarire prima del codice: D109 mette Places365 e il rilevatore di oggetti fra i modelli di serie e supera D105 nella parte Vision. Valutazioni in `prova-server-v3/VALUTAZIONE.md` (fuori dal repo).
+- Limiti noti: i TIFF in Adobe RGB si leggono senza convertire il profilo (colori un po' spenti nelle miniature).
+- Prossimo passo: togliere la copia `Archivista-notte-2026-12-14` quando l'autore lo dice; poi D118.
+
 ## Consegna 2026-12-13 (thread «Pubblicare Archivista su GitHub»)
 - Stato: repository pubblico f-loren/Archivista, ramo `main` (versione anonimizzata, D117). Prova automatica su Windows, Linux (Ubuntu 24.04) e macOS passata. La cartella `AppFotoTag/Archivista` lavora su `main`.
 - Il lavoro della notte del 13/12 (con le notti del 9 e 10/12) è portato su `main` come differenza, con il sì dell'autore del 13/12.
@@ -5,7 +19,7 @@
 - Proposte aperte: un LEGGIMI per la pagina GitHub.
 
 ## Consegna 2026-12-14 notte (attività programmata, Mac mini)
-- Stato: ramo `notte/2026-12-14` da `main` 3e4e09b, commit 52c438b e consegna; non unito, non inviato.
+- Stato: ramo `notte/2026-12-14` da `main` 3e4e09b, commit 52c438b e consegna; unito in `main` il 14/12.
 - Checklist:
   - [x] La prova legge anche i TIFF (.tif/.tiff, anche a 16 bit): feature `tiff` di image, filtro in `foto_in` → `prova/tappa0/nucleo/src/lib.rs`
   - [x] Test rosso prima, verde dopo; `cargo test -p nucleo`: 12 passate; `cargo build --workspace --release`: riuscita senza avvisi
