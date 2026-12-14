@@ -142,6 +142,7 @@ Confermata dall'autore il 31/10 (D42). Lo stato attuale è la **v0.1**. La desti
 | 117 | 2026-12-13 | Repository | Archivista è pubblico su GitHub (`f-loren/Archivista`, ramo `main`), anonimizzato: un solo commit iniziale con l'email noreply, la storia di prima resta solo in locale (ramo `master` e copia in `_archivio`). Le prove su Windows, Linux e macOS le fa GitHub Actions. | L'autore 13/12: «facciamolo pubblico (anonimizzando il codice e le informazioni)». Supera D110 per il remoto |
 | 118 | 2026-12-14 | Cerca | Una parola incompleta trova le voci che cominciano così («pesc» trova pesca) e gli accenti non contano («citta» trova città). | Risposta dell'autore 14/12 alla domanda 4 della notte del 10/12. Precisa SPEC §4.6 Per tema |
 | 119 | 2026-12-14 | Formati | I file HEIC entrano nella v0.1. La libreria immagini di oggi (image) non li legge: va scelta una via. | Risposta dell'autore 14/12 alla domanda 5 della notte del 14/12. SPEC §6 |
+| 120 | 2026-12-14 | Riconoscimento | Sul Mac l'interprete usa anche le regole `scena` e `oggetti` del dizionario (Places365 e rilevatore di oggetti), come sul server. | Scelta dell'autore 14/12; conferma D109, chiude il dubbio col promemoria del server |
 
 ## Aperte
 

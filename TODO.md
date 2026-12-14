@@ -8,7 +8,7 @@
   - [ ] Cerca: una parola incompleta trova le voci che cominciano così, accenti ignorati (D118)
   - [ ] HEIC: scegliere come leggerli, la libreria image non li legge (D119)
   - [ ] Non provato: una cartella di TIFF veri nell'app a schermo
-- Da sapere per l'interprete: nel dizionario ci sono due tipi di regola solo per il server, `scena` e `oggetti` (commit 65741e5 di FotoTagMac, SPEC §6 bis); secondo il promemoria del 14/12 l'interprete sul Mac li salta e resta valida D105. Da chiarire prima del codice: D109 mette Places365 e il rilevatore di oggetti fra i modelli di serie e supera D105 nella parte Vision. Valutazioni in `prova-server-v3/VALUTAZIONE.md` (fuori dal repo).
+- Da sapere per l'interprete: nel dizionario ci sono due tipi di regola, `scena` e `oggetti` (Places365 e rilevatore di oggetti; commit 65741e5 di FotoTagMac, SPEC §6 bis): l'interprete li usa anche sul Mac, come sul server (D120, conferma D109). Valutazioni in `prova-server-v3/VALUTAZIONE.md` (fuori dal repo).
 - Limiti noti: i TIFF in Adobe RGB si leggono senza convertire il profilo (colori un po' spenti nelle miniature).
 - Prossimo passo: togliere la copia `Archivista-notte-2026-12-14` quando l'autore lo dice; poi D118.
 
