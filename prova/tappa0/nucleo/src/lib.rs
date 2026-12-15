@@ -5,6 +5,8 @@ pub mod exif_data;
 pub mod sidecar;
 pub mod gusto;
 pub mod dizionario;
+pub mod interprete;
+pub mod specialisti;
 
 use std::path::{Path, PathBuf};
 
