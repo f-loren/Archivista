@@ -44,9 +44,9 @@ impl Siglip {
 
     fn carica_con(cartella: &Path, con_testo: bool) -> R<Self> {
         // privacy (D2): niente telemetria di ONNX Runtime
-        let env = ort::init().with_telemetry(false).build().map_err(e)?;
+        let env = crate::specialisti::ambiente()?; // un solo ambiente ONNX Runtime per processo
         let sessione = |nome: &str, _mlprogram: bool| -> R<Session> {
-            let b = Session::builder(&env).map_err(e)?;
+            let b = Session::builder(env).map_err(e)?;
             // ARCHIVISTA_EP=cpu per confrontare: solo la CPU, senza CoreML
             #[cfg(target_os = "macos")]
             let b = if std::env::var("ARCHIVISTA_EP").as_deref() == Ok("cpu") { b } else { b
@@ -57,6 +57,10 @@ impl Siglip {
                     .build()])
                 .map_err(e)? };
             let mut b = b;
+            // ARCHIVISTA_THREAD: tetto ai thread di ONNX Runtime (server); senza, decide ONNX Runtime
+            if let Some(n) = std::env::var("ARCHIVISTA_THREAD").ok().and_then(|n| n.parse().ok()) {
+                b = b.with_intra_threads(n).map_err(e)?;
+            }
             b.commit_from_file(cartella.join(nome)).map_err(e)
         };
         Ok(Siglip {
