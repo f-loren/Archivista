@@ -353,30 +353,52 @@ pub const SOGLIA_VOLTI: f32 = 0.8;
 const NMS_VOLTI: f32 = 0.3;
 const MAX_CANDIDATI: usize = 5000;
 const LATO_YUNET: usize = 640; // il modello ONNX ha la forma fissa 1×3×640×640 (OpenCV invece la adatta)
+const LATO_MAX_VOLTI: f64 = 1280.0; // come misura.py: l'immagine si riduce a 1280 px sul lato lungo
+/// Margine fra il bordo di un riquadro e le celle che se ne tengono: la rete vede intorno a una cella per circa 190 px, e con 192
+/// le uscite coincidono con quelle dell'immagine intera a meno di 1e-4 (misurato contro OpenCV).
+const MARGINE: usize = 192;
+const PASSI: [usize; 3] = [8, 16, 32];
 
 type Casella = [f32; 4]; // x, y, larghezza, altezza
 
+/// Uscite di YuNet di un passo sull'immagine intera (completata a multiplo di 32): `cols`×`righe` celle.
+struct Griglia {
+    cols: usize,
+    cls: Vec<f32>,
+    obj: Vec<f32>,
+    bbox: Vec<f32>,
+}
+
+/// Origini dei riquadri da 640 lungo un asse lungo `p` (multiplo di 32) e i tagli fra le celle che ognuno si tiene
+/// (`tagli[i]..tagli[i+1]`). I riquadri si sovrappongono almeno di 2·`MARGINE`; l'ultimo finisce esattamente sul bordo.
+/// Con `p` ≤ 640 un riquadro solo, completato con zeri: vicino al bordo lungo (circa 190 px) le uscite differiscono un poco da OpenCV.
+fn riquadri(p: usize) -> (Vec<usize>, Vec<usize>) {
+    if p <= LATO_YUNET {
+        return (vec![0], vec![0, p]);
+    }
+    let n = (p - LATO_YUNET).div_ceil(LATO_YUNET - 2 * MARGINE - 32) + 1; // il 32 copre l'arrotondamento delle origini
+    let origini: Vec<usize> = (0..n).map(|k| ((k * (p - LATO_YUNET)) as f64 / (n - 1) as f64 / 32.0).round() as usize * 32).collect();
+    let mut tagli = vec![0];
+    tagli.extend(origini.windows(2).map(|o| (o[0] + o[1] + LATO_YUNET) / 2 / 32 * 32));
+    tagli.push(p);
+    (origini, tagli)
+}
+
 /// Decodifica le uscite di YuNet (passi 8, 16, 32) come `FaceDetectorYN::postProcess` di OpenCV: punteggio √(cls·obj),
 /// caselle (c + dx)·passo, e^dw·passo; poi soglia, al massimo `MAX_CANDIDATI` e NMS.
-fn decodifica_yunet(out: &ort::session::SessionOutputs, soglia: f32) -> R<Vec<(Casella, f32)>> {
+fn decodifica_yunet(griglie: &[Griglia; 3], soglia: f32) -> Vec<(Casella, f32)> {
     let mut candidati = vec![];
-    for passo in [8usize, 16, 32] {
-        let dato = |nome: &str| -> R<&[f32]> { Ok(out[format!("{nome}_{passo}").as_str()].try_extract_tensor::<f32>().map_err(e)?.1) };
-        let (cls, obj, bbox) = (dato("cls")?, dato("obj")?, dato("bbox")?);
-        let celle = LATO_YUNET / passo;
-        if cls.len() != celle * celle || obj.len() != cls.len() || bbox.len() != cls.len() * 4 {
-            return Err(format!("YuNet: uscite di forma inattesa al passo {passo}"));
-        }
-        for i in 0..celle * celle {
-            let punteggio = (cls[i].clamp(0.0, 1.0) * obj[i].clamp(0.0, 1.0)).sqrt();
+    for (g, passo) in griglie.iter().zip(PASSI) {
+        for i in 0..g.cls.len() {
+            let punteggio = (g.cls[i].clamp(0.0, 1.0) * g.obj[i].clamp(0.0, 1.0)).sqrt();
             if punteggio > soglia {
-                let (c, r, b, p) = ((i % celle) as f32, (i / celle) as f32, &bbox[i * 4..i * 4 + 4], passo as f32);
+                let (c, r, b, p) = ((i % g.cols) as f32, (i / g.cols) as f32, &g.bbox[i * 4..i * 4 + 4], passo as f32);
                 let (w, h) = (b[2].exp() * p, b[3].exp() * p);
                 candidati.push(([(c + b[0]) * p - w / 2.0, (r + b[1]) * p - h / 2.0, w, h], punteggio));
             }
         }
     }
-    Ok(nms(candidati, NMS_VOLTI, MAX_CANDIDATI))
+    nms(candidati, NMS_VOLTI, MAX_CANDIDATI)
 }
 
 fn iou(a: &Casella, b: &Casella) -> f32 {
@@ -503,22 +525,53 @@ impl Specialisti {
         (Misure { pixel: pixel_, volti, persone, places365, oiv7 }, t)
     }
 
-    /// YuNet: conteggio e area del volto più grande. L'immagine si riduce a 640 px sul lato lungo (OpenCV ne usa 1280) e si
-    /// completa a 640×640 con zeri in basso e a destra, perché il modello ONNX ha la forma fissa.
-    // shortcut: a 640 px i volti piccoli (sotto circa 20 px) si perdono; per i gruppi servirebbero riquadri sovrapposti.
+    /// YuNet come `cv2.FaceDetectorYN` a 1280 px sul lato lungo (misura.py): conteggio e area del volto più grande sull'area
+    /// dell'immagine ridotta. Il modello ONNX ha la forma fissa 640×640 (OpenCV la adatta): la rete è tutta a convoluzioni,
+    /// quindi si passa a riquadri 640×640 sovrapposti, di ognuno si tengono le celle lontane dal bordo (`MARGINE`) e si ricompongono
+    /// le griglie di punteggi e caselle dell'immagine intera, poi decodifica e NMS come OpenCV. Il costo è un riquadro per ogni
+    /// 288×288 px circa, circa 20 ms l'uno.
     pub fn volti(&mut self, img: &RgbImage) -> R<Volti> {
         let (w, h) = img.dimensions();
-        let k = (LATO_YUNET as f64 / w.max(h) as f64).min(1.0);
+        let k = (LATO_MAX_VOLTI / w.max(h) as f64).min(1.0);
         let (dw, dh) = (((w as f64 * k) as u32).max(1), ((h as f64 * k) as u32).max(1));
         let im = riduci(img, dw, dh);
-        let mut dati = vec![0f32; 3 * LATO_YUNET * LATO_YUNET]; // BGR, 0-255, senza normalizzare
-        for (x, y, p) in im.enumerate_pixels() {
-            for c in 0..3 {
-                dati[c * LATO_YUNET * LATO_YUNET + y as usize * LATO_YUNET + x as usize] = p[2 - c] as f32;
+        let (wp, hp) = ((dw as usize).div_ceil(32) * 32, (dh as usize).div_ceil(32) * 32); // OpenCV completa a multipli di 32 con zeri
+        let ((ox, cx), (oy, cy)) = (riquadri(wp), riquadri(hp));
+        let mut griglie = PASSI.map(|p| {
+            let n = (wp / p) * (hp / p);
+            Griglia { cols: wp / p, cls: vec![0.0; n], obj: vec![0.0; n], bbox: vec![0.0; n * 4] }
+        });
+        for (j, &y0) in oy.iter().enumerate() {
+            for (i, &x0) in ox.iter().enumerate() {
+                let mut dati = vec![0f32; 3 * LATO_YUNET * LATO_YUNET]; // BGR, 0-255, senza normalizzare; zeri fuori dall'immagine
+                for y in 0..LATO_YUNET.min(dh as usize - y0.min(dh as usize)) {
+                    for x in 0..LATO_YUNET.min(dw as usize - x0.min(dw as usize)) {
+                        let p = im.get_pixel((x0 + x) as u32, (y0 + y) as u32);
+                        for c in 0..3 {
+                            dati[c * LATO_YUNET * LATO_YUNET + y * LATO_YUNET + x] = p[2 - c] as f32;
+                        }
+                    }
+                }
+                let out = esegui(&mut self.yunet, [1, 3, LATO_YUNET, LATO_YUNET], dati)?;
+                for (g, passo) in griglie.iter_mut().zip(PASSI) {
+                    let lato = LATO_YUNET / passo;
+                    let dato = |nome: &str, n: usize| -> R<&[f32]> {
+                        let v = out[format!("{nome}_{passo}").as_str()].try_extract_tensor::<f32>().map_err(e)?.1;
+                        if v.len() == lato * lato * n { Ok(v) } else { Err(format!("YuNet: uscite di forma inattesa al passo {passo}")) }
+                    };
+                    let (cls, obj, bbox) = (dato("cls", 1)?, dato("obj", 1)?, dato("bbox", 4)?);
+                    for r in (0..lato).filter(|r| (cy[j]..cy[j + 1]).contains(&(y0 + r * passo))) {
+                        for c in (0..lato).filter(|c| (cx[i]..cx[i + 1]).contains(&(x0 + c * passo))) {
+                            let (da, a) = (r * lato + c, (y0 / passo + r) * g.cols + x0 / passo + c);
+                            g.cls[a] = cls[da];
+                            g.obj[a] = obj[da];
+                            g.bbox[a * 4..a * 4 + 4].copy_from_slice(&bbox[da * 4..da * 4 + 4]);
+                        }
+                    }
+                }
             }
         }
-        let out = esegui(&mut self.yunet, [1, 3, LATO_YUNET, LATO_YUNET], dati)?;
-        let facce = decodifica_yunet(&out, SOGLIA_VOLTI)?;
+        let facce = decodifica_yunet(&griglie, SOGLIA_VOLTI);
         let area = facce.iter().map(|f| f.0[2] * f.0[3]).fold(0.0, f32::max) as f64 / (dw as f64 * dh as f64);
         Ok(Volti { numero: facce.len(), area })
     }
@@ -646,6 +699,21 @@ mod test {
         assert!((v - (quad as f64 - (somma as f64).powi(2) / 16.0) / 16.0).abs() < 1e-9, "{v}");
         // tinta unita: scarto 0; un riquadro con la metà dei pixel diversi di 1 dal fondo sfocato dà mediana 0 o 0,5
         assert_eq!(mediana_scarto_gaussiana(&[7u8; 16], 4), 0.0);
+    }
+
+    #[test]
+    fn riquadri_coprono_l_asse_con_margine() {
+        assert_eq!(riquadri(480), (vec![0], vec![0, 480]));
+        for p in [672, 864, 1280, 1920, 4000] {
+            let (o, t) = riquadri(p);
+            assert_eq!((o[0], *o.last().unwrap() + LATO_YUNET), (0, p), "primo e ultimo riquadro sui bordi");
+            assert_eq!((t.len(), t[0], *t.last().unwrap()), (o.len() + 1, 0, p));
+            for i in 0..o.len() {
+                // le celle tenute da un riquadro stanno dentro di lui, a MARGINE dai bordi che non sono quelli dell'immagine
+                let (da, a) = (t[i], t[i + 1]);
+                assert!(da < a && da >= o[i] + if i == 0 { 0 } else { MARGINE - 31 } && a <= o[i] + LATO_YUNET - if i + 1 == o.len() { 0 } else { MARGINE }, "{p} {o:?} {t:?}");
+            }
+        }
     }
 
     #[test]
