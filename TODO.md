@@ -1,12 +1,15 @@
-## Consegna 2026-12-14 (thread «Riordinare consegne e stato di Archivista»)
+## Consegna 2026-12-15 (thread «Riordinare consegne e stato di Archivista»)
 - Stato: ramo `main` allineato con GitHub (ultimo commit 03e9f6b: decisione D121); v0.0.1 pubblicata con il .dmg per Mac. Repository, misura dello scorrimento e decisione su `lr:hierarchicalSubject` (D121) sono fatti. Consegne vecchie: docs/log-consegne.md
 - Checklist:
   - [ ] Codice di D118 (Cerca: parola incompleta trova le voci che cominciano così, accenti ignorati)
   - [ ] Codice di D121: scrivere le parole (anche le parole mie) pure in `lr:hierarchicalSubject`
   - [ ] D119 (HEIC nella v0.1): scegliere la via, la libreria image non li legge
   - [ ] Prove a schermo dell'autore: passata con foto verticali; una cartella di TIFF veri; prova del gusto sulle sue cartelle, poi leggere il registro `gusto.json` (criterio 23)
+  - [x] Tagliando del 14/12: proposte P1-P21 applicate il 15/12 → docs/tagliando-2026-12-14.md (SPEC senza Vision e Swift, decisioni D1-D96 in docs/archivio/decisioni-fototag.md, D122)
+  - [ ] Prova senza Vision sulle 200 foto (criterio 13, D109), prima del codice del riconoscimento
+  - [ ] Audit del codice prima della v0.1
   - [ ] Togliere la copia di lavoro `Archivista-notte-2026-12-14` quando l'autore lo dice
 - Già verificato (non rileggere): darktable ignora `dc:subject` se c'è `lr:hierarchicalSubject`; TIFF veri (8 e 16 bit, LZW) si aprono in `nucleo`
-- Decisioni nuove: nessuna in questo thread; tagliando con proposte in docs/tagliando-2026-12-14.md
-- Proposte aperte (in attesa del sì): un LEGGIMI/README per la pagina GitHub; le proposte del tagliando
+- Decisioni nuove: D122 (versioni come Release su GitHub; supera D56 e D64)
+- Proposte aperte (in attesa del sì): un LEGGIMI/README per la pagina GitHub
 - Prossimo passo: codice di D118
