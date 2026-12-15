@@ -1,6 +1,4 @@
 //! Scarica i modelli da Hugging Face a una revisione fissa, con sha256 fissato: file temporaneo, controllo, rinomina.
-use sha2::{Digest, Sha256};
-use std::io::{Read, Write};
 use std::path::Path;
 
 const REPO: &str = "onnx-community/siglip2-base-patch16-384-ONNX";
@@ -28,31 +26,11 @@ pub fn assicura(cartella: &Path) -> Result<(), String> {
         let url = format!("https://huggingface.co/{REPO}/resolve/{REVISIONE}/{remoto}");
         eprintln!("scarico {remoto}");
         let tmp = dest.with_extension("part");
-        let r = scarica(&agente, &url, &tmp, sha).and_then(|_| std::fs::rename(&tmp, &dest).map_err(|e| e.to_string()));
+        let r = agente.get(&url).call().map_err(|e| e.to_string()).and_then(|r| nucleo::specialisti::salva_verificato(r.into_reader(), &tmp, sha)).and_then(|_| std::fs::rename(&tmp, &dest).map_err(|e| e.to_string()));
         if let Err(e) = r {
             std::fs::remove_file(&tmp).ok();
             return Err(format!("{remoto}: {e}"));
         }
-    }
-    Ok(())
-}
-
-fn scarica(agente: &ureq::Agent, url: &str, tmp: &Path, sha: &str) -> Result<(), String> {
-    let mut corpo = agente.get(url).call().map_err(|e| e.to_string())?.into_reader();
-    let mut f = std::fs::File::create(tmp).map_err(|e| e.to_string())?;
-    let (mut h, mut buf) = (Sha256::new(), vec![0u8; 1 << 20]);
-    loop {
-        let n = corpo.read(&mut buf).map_err(|e| e.to_string())?;
-        if n == 0 {
-            break;
-        }
-        h.update(&buf[..n]);
-        f.write_all(&buf[..n]).map_err(|e| e.to_string())?;
-    }
-    f.sync_all().map_err(|e| e.to_string())?;
-    let trovato: String = h.finalize().iter().map(|b| format!("{b:02x}")).collect();
-    if trovato != sha {
-        return Err(format!("sha256 diverso: atteso {sha}, trovato {trovato}"));
     }
     Ok(())
 }

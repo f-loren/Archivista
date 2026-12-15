@@ -67,7 +67,7 @@ pub fn scarica_modelli(cartella: &Path) -> R<()> {
     Ok(())
 }
 
-fn salva_verificato(mut corpo: impl Read, tmp: &Path, sha: &str) -> R<()> {
+pub fn salva_verificato(mut corpo: impl Read, tmp: &Path, sha: &str) -> R<()> {
     let mut f = std::fs::File::create(tmp).map_err(e)?;
     let (mut h, mut buf) = (Sha256::new(), vec![0u8; 1 << 20]);
     loop {

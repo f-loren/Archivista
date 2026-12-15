@@ -24,18 +24,35 @@ pub fn frasi(d: &Dizionario) -> Vec<(&str, &str)> {
 }
 
 /// `frasi` = (id, vettore della frase), `impronta` = vettore della foto. Una voce vale quanto la sua regola migliore.
-/// Restituisce (id, probabilità) con probabilità ≥ `soglia`, dalla più alta, al massimo `MASSIMO_PAROLE`.
-pub fn scegli(frasi: &[(&str, &[f32])], impronta: &[f32], soglia: f32) -> Vec<(String, f32)> {
-    let mut migliori: HashMap<&str, f32> = HashMap::new();
+pub fn probabilita_per_voce(frasi: &[(&str, &[f32])], impronta: &[f32]) -> HashMap<String, f32> {
+    let mut m: HashMap<String, f32> = HashMap::new();
     for (id, v) in frasi {
         let p = probabilita(nucleo::siglip::coseno(v, impronta));
-        let m = migliori.entry(id).or_insert(p);
-        *m = m.max(p);
+        let e = m.entry(id.to_string()).or_insert(p);
+        *e = e.max(p);
     }
-    let mut r: Vec<(String, f32)> = migliori.into_iter().filter(|&(_, p)| p >= soglia).map(|(i, p)| (i.to_string(), p)).collect();
+    m
+}
+
+/// Le voci con probabilità ≥ `soglia`, dalla più alta, al massimo `MASSIMO_PAROLE`.
+pub fn scegli(prob: &HashMap<String, f32>, soglia: f32) -> Vec<(String, f32)> {
+    let mut r: Vec<(String, f32)> = prob.iter().filter(|&(_, &p)| p >= soglia).map(|(i, &p)| (i.clone(), p)).collect();
     r.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     r.truncate(MASSIMO_PAROLE);
     r
+}
+
+/// Aggiunge alle scelte di SigLIP le voci accese dagli specialisti (`accese`, nell'ordine del dizionario) che non ci sono già:
+/// il limite di 8 vale solo per SigLIP. Il punteggio è la probabilità SigLIP se la voce l'ha sopra soglia, altrimenti 1.0
+/// (uno specialista non dà un punteggio, e il contratto vuole un numero). `visibile` esclude le voci con `scrivi: false`.
+pub fn componi(mut scelte: Vec<(String, f32)>, accese: &[String], prob: &HashMap<String, f32>, soglia: f32, visibile: impl Fn(&str) -> bool) -> Vec<(String, f32)> {
+    for id in accese {
+        if visibile(id) && !scelte.iter().any(|(s, _)| s == id) {
+            let p = prob.get(id).copied().filter(|&p| p >= soglia).unwrap_or(1.0);
+            scelte.push((id.clone(), p));
+        }
+    }
+    scelte
 }
 
 #[cfg(test)]
@@ -68,14 +85,25 @@ mod test {
             f.push((format!("x{i}"), v(coseno_min(0.1 + i as f32 * 0.01))));
         }
         let fr: Vec<(&str, &[f32])> = f.iter().map(|(i, v)| (i.as_str(), v.as_slice())).collect();
-        let r = scegli(&fr, &[1.0], s);
+        let prob = probabilita_per_voce(&fr, &[1.0]);
+        let r = scegli(&prob, s);
         assert_eq!(r.len(), MASSIMO_PAROLE, "al massimo 8");
         assert_eq!(r[0].0, "a", "la regola migliore conta e la più alta viene prima");
         assert!((r[0].1 - 0.5).abs() < 1e-3);
         assert_eq!(r[1].0, "c");
         assert!(r.windows(2).all(|w| w[0].1 >= w[1].1));
         assert!(!r.iter().any(|(i, _)| i == "sotto"));
-        assert_eq!(scegli(&fr[2..3], &[1.0], s), vec![], "sotto la soglia non esce niente");
+        assert_eq!(scegli(&probabilita_per_voce(&fr[2..3], &[1.0]), s), vec![], "sotto la soglia non esce niente");
+
+        // gli specialisti aggiungono, senza il limite di 8 e senza doppioni; le voci nascoste restano fuori
+        let accese: Vec<String> = ["a", "sotto", "x9", "bianco", "nascosta"].iter().map(|s| s.to_string()).collect();
+        let c = componi(r.clone(), &accese, &prob, s, |i| i != "nascosta");
+        let ids: Vec<&str> = c.iter().map(|(i, _)| i.as_str()).collect();
+        assert_eq!(c.len(), MASSIMO_PAROLE + 2, "{ids:?}"); // x9 e «a» c'erano già
+        assert_eq!(ids.iter().filter(|i| **i == "a").count(), 1);
+        assert_eq!(c.iter().find(|(i, _)| i == "bianco").unwrap().1, 1.0, "solo specialista: 1.0");
+        assert_eq!(c.iter().find(|(i, _)| i == "sotto").unwrap().1, 1.0, "SigLIP sotto soglia: 1.0");
+        assert!(!ids.contains(&"nascosta"));
     }
 
     #[test]

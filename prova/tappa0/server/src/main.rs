@@ -3,7 +3,7 @@
 mod parole;
 mod scarica;
 
-use nucleo::{dizionario::Dizionario, siglip::Siglip};
+use nucleo::{dizionario::Dizionario, interprete::Regole, siglip::Siglip, specialisti::{self, Specialisti}};
 use serde::{Deserialize, Serialize};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -16,8 +16,13 @@ const MAX_FRASE: usize = 200;
 const DIM: usize = 768;
 const SOGLIA_DEFAULT: f32 = 0.01;
 
+/// Dove l'immagine del server tiene YOLOv8s-OIV7 (non si scarica: lo esporta esporta_oiv7.sh durante la costruzione).
+const OIV7_NELL_IMMAGINE: &str = "/usr/local/share/archivista/yolov8s-oiv7.onnx";
+
 struct Pronto {
     siglip: Mutex<Siglip>, // una richiesta alla volta sul modello
+    specialisti: Mutex<Specialisti>,
+    regole: Regole,
     dizionario: Dizionario,
     frasi: Vec<(String, Vec<f32>)>,
 }
@@ -86,14 +91,22 @@ fn main() {
 fn prepara(modelli: &Path) -> Result<Pronto, String> {
     let t = Instant::now();
     scarica::assicura(modelli)?;
+    specialisti::scarica_modelli(modelli)?;
+    let oiv7 = modelli.join(specialisti::F_OIV7);
+    if !oiv7.exists() && Path::new(OIV7_NELL_IMMAGINE).exists() {
+        let tmp = oiv7.with_extension("part");
+        std::fs::copy(OIV7_NELL_IMMAGINE, &tmp).and_then(|_| std::fs::rename(&tmp, &oiv7)).map_err(|e| format!("{}: {e}", oiv7.display()))?;
+    }
     let siglip = Siglip::carica(modelli)?;
+    let specialisti = Specialisti::carica(modelli)?;
     eprintln!("modelli caricati in {:.1} s", t.elapsed().as_secs_f32());
-    let dizionario = Dizionario::leggi(include_str!("../../../../Risorse/dizionario.json"))?;
+    let json = include_str!("../../../../Risorse/dizionario.json");
+    let (dizionario, regole) = (Dizionario::leggi(json)?, Regole::leggi(json)?);
     let t = Instant::now();
     let siglip = Mutex::new(siglip);
     let frasi = codifica_frasi(&siglip, &dizionario, modelli)?;
     eprintln!("{} frasi del dizionario pronte in {:.1} s", frasi.len(), t.elapsed().as_secs_f32());
-    Ok(Pronto { siglip, dizionario, frasi })
+    Ok(Pronto { siglip, specialisti: Mutex::new(specialisti), regole, dizionario, frasi })
 }
 
 /// Le frasi `siglip` del dizionario si codificano una volta; il risultato resta su disco con la versione del dizionario nel nome.
@@ -178,12 +191,15 @@ fn foto(rq: &mut tiny_http::Request) -> Risposta {
         Err(e) => return errore(400, &format!("immagine illeggibile: {e}")),
     };
     drop(byte);
+    let misure = p.specialisti.lock().unwrap_or_else(|e| e.into_inner()).misura(&img); // uno specialista che fallisce lascia solo le sue regole spente
     let impronta = match p.siglip.lock().unwrap_or_else(|e| e.into_inner()).immagine(&img) {
         Ok(v) => v,
         Err(e) => return errore(500, &e),
     };
     let fr: Vec<(&str, &[f32])> = p.frasi.iter().map(|(i, v)| (i.as_str(), v.as_slice())).collect();
-    let scelte = parole::scegli(&fr, &impronta, soglia());
+    let prob = parole::probabilita_per_voce(&fr, &impronta);
+    let accese = p.regole.interprete(&misure, &prob, soglia());
+    let scelte = parole::componi(parole::scegli(&prob, soglia()), &accese, &prob, soglia(), |id| p.dizionario.voce(id).is_some_and(|v| v.scrivi));
     let parole: Vec<ParolaFoto> = scelte
         .iter()
         .filter_map(|(id, punteggio)| {
