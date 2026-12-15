@@ -10,8 +10,15 @@ use std::path::{Path, PathBuf};
 
 /// Apre una foto già raddrizzata secondo l'orientamento EXIF. Tutto ciò che guarda i pixel passa di qui.
 pub fn apri(foto: &Path) -> image::ImageResult<image::DynamicImage> {
-    use image::ImageDecoder;
-    let mut d = image::ImageReader::open(foto)?.into_decoder()?;
+    raddrizza(image::ImageReader::open(foto)?.into_decoder()?)
+}
+
+/// Come `apri`, ma da byte già in memoria (Archivista server); il formato si riconosce dal contenuto.
+pub fn apri_byte(byte: &[u8]) -> image::ImageResult<image::DynamicImage> {
+    raddrizza(image::ImageReader::new(std::io::Cursor::new(byte)).with_guessed_format()?.into_decoder()?)
+}
+
+fn raddrizza(mut d: impl image::ImageDecoder) -> image::ImageResult<image::DynamicImage> {
     let o = d.orientation().unwrap_or(image::metadata::Orientation::NoTransforms); // EXIF rotto: la foto si apre com'è
     image::Limits::default().reserve(d.total_bytes())?; // il tetto di 512 MiB di image::open, che from_decoder salta
     let mut img = image::DynamicImage::from_decoder(d)?;

@@ -8,6 +8,7 @@
   - [x] Tagliando del 14/12: proposte P1-P21 applicate il 15/12 → docs/tagliando-2026-12-14.md (SPEC senza Vision e Swift, decisioni D1-D96 in docs/archivio/decisioni-fototag.md, D122)
   - [ ] Prova senza Vision sulle 200 foto (criterio 13, D109), prima del codice del riconoscimento
   - [ ] Audit del codice prima della v0.1
+  - [x] Archivista server (ramo `claude/archivista-server`, crate `prova/tappa0/server`, Dockerfile accanto): tre rotte `/stato`, `/foto`, `/testo`, provato nel cloud con i modelli veri; da fare: costruire l'immagine sul server vero e misurare lì i secondi a foto
   - [ ] Togliere la copia di lavoro `Archivista-notte-2026-12-14` quando l'autore lo dice
 - Già verificato (non rileggere): darktable ignora `dc:subject` se c'è `lr:hierarchicalSubject`; TIFF veri (8 e 16 bit, LZW) si aprono in `nucleo`
 - Decisioni nuove: D122 (versioni come Release su GitHub; supera D56 e D64)

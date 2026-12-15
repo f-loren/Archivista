@@ -57,6 +57,10 @@ impl Siglip {
                     .build()])
                 .map_err(e)? };
             let mut b = b;
+            // ARCHIVISTA_THREAD: tetto ai thread di ONNX Runtime (server); senza, decide ONNX Runtime
+            if let Some(n) = std::env::var("ARCHIVISTA_THREAD").ok().and_then(|n| n.parse().ok()) {
+                b = b.with_intra_threads(n).map_err(e)?;
+            }
             b.commit_from_file(cartella.join(nome)).map_err(e)
         };
         Ok(Siglip {

@@ -4,7 +4,15 @@ use std::collections::{HashMap, HashSet};
 #[derive(serde::Deserialize)]
 struct File {
     versione_schema: u32,
+    #[serde(default)]
+    versione: String,
     voci: Vec<Voce>,
+}
+
+#[derive(serde::Deserialize)]
+struct Regola {
+    tipo: String,
+    frase: Option<String>,
 }
 
 #[derive(serde::Deserialize)]
@@ -18,6 +26,15 @@ pub struct Voce {
     /// false: segnale interno, non si scrive e non si cerca.
     #[serde(default = "vero")]
     pub scrivi: bool,
+    #[serde(default)]
+    regole: Vec<Regola>,
+}
+
+impl Voce {
+    /// Le frasi delle regole `siglip` (Archivista server le confronta con la foto).
+    pub fn frasi_siglip(&self) -> impl Iterator<Item = &str> {
+        self.regole.iter().filter(|r| r.tipo == "siglip").filter_map(|r| r.frase.as_deref())
+    }
 }
 
 fn vero() -> bool {
@@ -25,6 +42,8 @@ fn vero() -> bool {
 }
 
 pub struct Dizionario {
+    /// Data di revisione del file (campo «versione»); chi tiene una cache dei calcoli la mette nel nome.
+    pub versione: String,
     voci: Vec<Voce>,
     per_id: HashMap<String, usize>,
     /// Parola, inglese o sinonimo spezzato in parole → voce. Le voci nascoste non ci sono.
@@ -88,7 +107,11 @@ impl Dizionario {
             .flat_map(|(i, v)| [&v.it, &v.en].into_iter().chain(v.sinonimi.values().flatten()).map(move |n| (parole(n), i)))
             .filter(|(n, _)| !n.is_empty())
             .collect();
-        Ok(Dizionario { voci: f.voci, per_id, nomi })
+        Ok(Dizionario { versione: f.versione, voci: f.voci, per_id, nomi })
+    }
+
+    pub fn voci(&self) -> &[Voce] {
+        &self.voci
     }
 
     pub fn voce(&self, id: &str) -> Option<&Voce> {
