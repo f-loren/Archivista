@@ -5,6 +5,7 @@ mod scarica;
 
 use nucleo::{dizionario::Dizionario, interprete::Regole, siglip::Siglip, specialisti::{self, Specialisti}};
 use serde::{Deserialize, Serialize};
+use sha2::Digest;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -109,11 +110,13 @@ fn prepara(modelli: &Path) -> Result<Pronto, String> {
     Ok(Pronto { siglip, specialisti: Mutex::new(specialisti), regole, dizionario, frasi })
 }
 
-/// Le frasi `siglip` del dizionario si codificano una volta; il risultato resta su disco con la versione del dizionario nel nome.
+/// Le frasi `siglip` del dizionario si codificano una volta; il risultato resta su disco con versione e impronta delle frasi nel nome.
 // shortcut: la cache non sa se cambia il modello (revisione fissa nel codice); se cambia, cambiare il nome qui.
 fn codifica_frasi(siglip: &Mutex<Siglip>, d: &Dizionario, modelli: &Path) -> Result<Vec<(String, Vec<f32>)>, String> {
     let elenco = parole::frasi(d);
-    let cache = modelli.join(format!("frasi-{}-{}.bin", d.versione, elenco.len()));
+    // l'impronta delle frasi nel nome: una frase cambiata senza cambiare la versione del dizionario rifà la cache
+    let firma = sha2::Sha256::digest(elenco.iter().flat_map(|(id, f)| [*id, "\t", *f, "\n"]).collect::<String>());
+    let cache = modelli.join(format!("frasi-{}-{}-{:x}.bin", d.versione, elenco.len(), firma).replace(|c: char| c == '/', "_"));
     if let Ok(b) = std::fs::read(&cache) {
         if b.len() == elenco.len() * DIM * 4 {
             let f = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect::<Vec<_>>();
@@ -198,7 +201,8 @@ fn foto(rq: &mut tiny_http::Request) -> Risposta {
     };
     let fr: Vec<(&str, &[f32])> = p.frasi.iter().map(|(i, v)| (i.as_str(), v.as_slice())).collect();
     let prob = parole::probabilita_per_voce(&fr, &impronta);
-    let accese = p.regole.interprete(&misure, &prob, soglia());
+    // le regole siglip le sceglie già `scegli` (massimo 8): all'interprete vanno solo gli specialisti
+    let accese = p.regole.interprete(&misure, &std::collections::HashMap::new(), soglia());
     let scelte = parole::componi(parole::scegli(&prob, soglia()), &accese, &prob, soglia(), |id| p.dizionario.voce(id).is_some_and(|v| v.scrivi));
     let parole: Vec<ParolaFoto> = scelte
         .iter()
