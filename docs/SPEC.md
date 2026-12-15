@@ -1,20 +1,20 @@
 # Archivista: specifica
 
-> **Approvata dall'autore il 9/12/2026** (card «Approvo, mettila nel repo»). Prende il posto della SPEC di FotoTag del 31/10, ora in `docs/archivio/SPEC-fototag-2026-11.md`, ed è la SPEC anche della parte Importa che era di FotoOrdina. Le righe con **proposta** erano scelte fatte al posto dell'autore: approvate con la SPEC il 9/12; il segno resta per sapere da dove vengono. Aggiunta dopo l'approvazione: «Non importare» (D104, l'autore 9/12).
+> **Approvata dall'autore il 9/12/2026** (card «Approvo, mettila nel repo»). Prende il posto della SPEC di FotoTag del 31/10, ora nel repository di FotoTag (`docs/archivio/SPEC-fototag-2026-11.md`), ed è la SPEC anche della parte Importa che era di FotoOrdina. Le righe con **proposta** erano scelte fatte al posto dell'autore: approvate con la SPEC il 9/12; il segno resta per sapere da dove vengono. Aggiunta dopo l'approvazione: «Non importare» (D104, l'autore 9/12).
 
-Le decisioni non si ricopiano: «D88» rimanda alla tabella Decisioni di `docs/INTENZIONI.md`, «N53» è una decisione di FotoOrdina per la parte Importa (D97): FotoOrdina è stata cancellata il 14/12/2026 con la sua tabella, e per quelle regole fa fede il testo di questa specifica. Il percorso passo per passo, con le parole dell'autore, è in `docs/PERCORSO.md`: questa specifica dice che cosa c'è in ogni schermata, come si comporta e come si prova. L'aspetto (colori, caratteri, spaziature) sta in `DESIGN.md`.
+Le decisioni non si ricopiano: «D88» rimanda alla tabella Decisioni di `docs/INTENZIONI.md` (D1-D96, dell'epoca FotoTag, in `docs/archivio/decisioni-fototag.md`), «N53» è una decisione di FotoOrdina per la parte Importa (D97): FotoOrdina è stata cancellata il 14/12/2026 con la sua tabella, e per quelle regole fa fede il testo di questa specifica. Il percorso passo per passo, con le parole dell'autore, è in `docs/PERCORSO.md`: questa specifica dice che cosa c'è in ogni schermata, come si comporta e come si prova. L'aspetto (colori, caratteri, spaziature) non ha ancora un `DESIGN.md`: per ora fanno fede i mockup in `docs/mockup/`.
 
 ## 1. Obiettivo e perimetro
 
 **Cosa fa.** Dà un posto alle foto quando arrivano (**Importa**) e le fa ritrovare quando servono (**Cerca**), da una finestra sola. Nasce dall'unione di FotoOrdina e FotoTag, col codice di FotoTag come base (D97).
 
-**Chi la usa.** Un fotografo, digitale e pellicola, da solo sul suo Mac. App da pubblicare, per fotografi in generale (D94): il caso di partenza è l'autore, ma nulla dell'interfaccia dipende dal suo archivio (D38).
+**Chi la usa.** Un fotografo, digitale e pellicola, da solo sul suo computer. App da pubblicare, per fotografi in generale (D94): il caso di partenza è l'autore, ma nulla dell'interfaccia dipende dal suo archivio (D38).
 
 **Carico.** Mac, Windows e Linux su computer da scrivania, con la stessa interfaccia (D106; era «Mac con chip Apple e macOS 15»). Versioni minime dei tre sistemi da fissare con gli installatori (Aperta 12). Un'importazione è una scheda da qualche decina a qualche centinaio di file. L'archivio arriva a decine di migliaia di foto (riferimento: 87.791 foto in 3.557 cartelle). Un utente alla volta, nessun server.
 
 **Tre posti** (D94), scelti nelle Impostazioni:
 - l'**archivio**, una cartella su un disco o in rete, con la sua **copia di sicurezza** facoltativa su un altro disco;
-- il **Mac** dove si apre la scheda;
+- il **computer** dove si apre la scheda;
 - il **disco portatile** facoltativo, archivio parziale per lavorare fuori casa (N58).
 
 **Destinazione.** La v0.1 (§9): il filo completo sul Mac principale. L'Analisi dell'archivio esistente è nella v0.1 (l'autore, card dell'8/12, dopo la rilettura: Cerca deve servire dal primo giorno). Il portatile, la sincronizzazione e la scadenza delle foto di altri arrivano nella v0.2, la pubblicazione nella v0.3 (l'autore, card dell'8/12: «Il filo sul Mac principale»).
@@ -23,7 +23,7 @@ Le decisioni non si ricopiano: «D88» rimanda alla tabella Decisioni di `docs/I
 
 ## 2. Regole che ogni schermata rispetta
 
-1. **Nessun file si elimina** dall'app. Le foto di altri scadute si segnalano: eliminarle è una scelta dell'utente, nel Finder (N47).
+1. **Nessun file si elimina** dall'app. Le foto di altri scadute si segnalano: eliminarle è una scelta dell'utente, nel gestore dei file (N47).
 2. **Nessun file si rinomina** e nessun file esistente si sovrascrive (N45, N49). Unica eccezione: le esportazioni «nome.nef.jpg» diventano «nome.jpg» (N50). I sidecar restano accanto alla foto con lo stesso nome.
 3. **La scheda è in sola lettura** (E5 di FotoOrdina).
 4. **Tutto in locale** (D2): l'unico traffico di rete è il download dei modelli.
@@ -31,12 +31,12 @@ Le decisioni non si ricopiano: «D88» rimanda alla tabella Decisioni di `docs/I
 6. **Mai tutto insieme.** Ciò che lavora da solo si vede solo come una riga all'Inizio, che si apre a richiesta (D92). Ogni schermata ha un compito.
 7. **«Inizio» da ogni passo** riporta alla scelta, senza perdere ciò che si stava facendo: un'importazione a metà riprende da dove era (D93). Scorciatoia ⌘0 *(proposta)*.
 8. **Parole comuni** (D95), nessun nome di casa (D94), ogni testo nel catalogo delle traduzioni (D96).
-9. **Si comporta come un'app Mac**: selezione con clic, ⌘ e ⇧, rettangolo, frecce, ⌘A, Esc; ogni comando ha la sua voce di menu.
+9. **Si comporta come un'app del sistema su cui gira** (D106): selezione con clic, ⌘ e ⇧, rettangolo, frecce, ⌘A, Esc; ogni comando ha la sua voce di menu. Le scorciatoie scritte con ⌘ valgono con Ctrl su Windows e Linux.
 
 ## 3. Flusso
 
 ```
-Inizio ─┬─ Importa: Scheda inserita → Dividi → Dettagli (un blocco alla volta) → Copia ─┬─ Mostra nel Finder
+Inizio ─┬─ Importa: Scheda inserita → Dividi → Dettagli (un blocco alla volta) → Copia ─┬─ Mostra nella cartella
         │                                                                              └─ Cerca fra le foto importate ─┐
         └─ Cerca: Per tema | Per sessione → Risultati (Non è questo, Trova simili) → Raccolta → Zip | Al telefono   ◄──┘
 
@@ -82,7 +82,7 @@ Un blocco alla volta, «Rullino 2 di 3». Tutto facoltativo tranne quanto detto 
 - Due blocchi non condividono mai una cartella: il secondo dello stesso giorno e nome va in «2025-11-16 (2)». Due file con lo stesso nome nello stesso blocco (due fotocamere, contatore ripartito) fermano la Copia prima che parta, col motivo; un file già presente con lo stesso sha256 si salta *(proposta dalla rilettura)*.
 - Foto di altri: una copia sola, nella cartella scelta col pannello di macOS la prima volta che serve; restano fuori da Cerca.
 - Scheda tolta a metà: la copia si ferma col messaggio; ricollegata, riprende senza doppioni (giornale di FotoOrdina).
-- Alla fine: le cartelle pronte (§5), se ce ne sono «4 foto non importate restano solo sulla scheda» (D104), **Mostra nel Finder** e **Cerca fra le foto importate**, che apre i blocchi appena copiati come Per sessione (appena copiati sono RAW e scansioni, che non si riconoscono: le parole arrivano con le sviluppate).
+- Alla fine: le cartelle pronte (§5), se ce ne sono «4 foto non importate restano solo sulla scheda» (D104), **Mostra nella cartella** e **Cerca fra le foto importate**, che apre i blocchi appena copiati come Per sessione (appena copiati sono RAW e scansioni, che non si riconoscono: le parole arrivano con le sviluppate).
 
 ### 4.6 Cerca (D84)
 - Titolo «Che cosa cerchi?», un campo, la scelta **Per tema** | **Per sessione** (predefinito: Per tema).
@@ -114,7 +114,7 @@ Un blocco alla volta, «Rullino 2 di 3». Tutto facoltativo tranne quanto detto 
 - Aperta 13: se parte prima o dopo il riordino dell'archivio.
 
 ### 4.10 Schermate della v0.2
-- **Foto di altri** (N47): i blocchi di altri con il proprietario, la data e i giorni che mancano alla scadenza (predefinito 3, nelle Impostazioni). Mostra nel Finder; nessun pulsante elimina.
+- **Foto di altri** (N47): i blocchi di altri con il proprietario, la data e i giorni che mancano alla scadenza (predefinito 3, nelle Impostazioni). Mostra nella cartella; nessun pulsante elimina.
 - **Sincronizzazione** (D89, N49, N50): che cosa è arrivato in archivio dal portatile o dal disco portatile, esportazioni comprese, che cosa è stato corretto («.nef.jpg» → «.jpg») e che cosa è rimasto fuori (stesso nome, contenuto diverso: segnalato, non sovrascritto). Sempre la riga «Niente è stato cancellato o sovrascritto».
 
 ### 4.11 Impostazioni
@@ -146,11 +146,11 @@ Il riconoscimento dice che cosa c'è in una foto; le **parole mie** dicono che c
 - **Che cosa riconosce** (D82): bianco e nero o colore (saturazione media, come i tag fissi), i temi del contenuto (paesaggio, persone, natura, città…), più ciò che si sa dall'importazione senza chiederlo di nuovo: nome del blocco, data, lavoro o personale, cliente, pellicola.
 - **Su che cosa**: le foto sviluppate e le conversioni, non i RAW né le scansioni negative (D63). Parte quando compaiono foto nuove in `sviluppate/` o `conversione/` di un blocco importato, mentre l'app è aperta o alla sua apertura.
 - **Formati** (D48, D119): JPG, TIFF (anche a 16 bit) e HEIC nella v0.1; per gli HEIC la libreria immagini di oggi non basta, la via è da scegliere.
-- **Con che cosa** (D100, l'autore 8/12; supera la prima risposta «solo SigLIP» dello stesso giorno): specialisti per immagini più un nostro interprete. Gli specialisti sono SigLIP 2 base a 384 px (D105; D20, impronte già calcolate in sottofondo, D65) e il framework Vision di macOS: classificazione in 1.303 concetti (prima revisione) con la loro sicurezza, volti e persone (quanti, quanto spazio occupano), animali, orizzonte; da macOS 15 anche il punteggio estetico e se una foto è «di servizio» (schermate, documenti, ricevute). Il bianco e nero viene dalla saturazione media (sotto 12, come i tag fissi). Le scritte (regole `testo`) si leggono con Vision solo sulle foto di servizio o dove si vede del testo, perché leggerle costa più di tutto il resto *(proposta)*. Trova simili resta sulle impronte SigLIP: l'impronta di Vision risente del bianco e nero. L'**interprete** è codice nostro: legge le uscite degli specialisti e, con le regole del dizionario (§6 bis), le traduce sempre nello stesso modo in parole del dizionario, mai fuori lista.
-- **Prima del codice, una prova** (D100): su 200 foto dell'archivio dell'autore etichettate a mano, specialisti più interprete contro tre modelli che scrivono, vincolati al dizionario: Qwen3.5 2B, VisionPsy2-850M (Qwen3.5 0,8B migliorato, uscito il 3/12/2026) e MiniCPM-V 4.6 (circa un miliardo di parametri, SigLIP 2 più Qwen3.5 0,8B), tutti Apache 2.0 *(MiniCPM-V 4.6: proposta dalla ricerca dell'8/12)*; si misurano parole giuste e secondi a foto sul Mac mini, e se Vision trova anche le persone di spalle (se no, un rilevatore di persone in Core ML). Un'anteprima nel cloud dell'8/12 (50 foto pubbliche COCO, 25 parole, senza Vision; `prova-modelli-cloud/rapporto.md`) dà Qwen3.5 2B primo (F1 0,84), SigLIP 2 più interprete subito dietro (0,78-0,81) e circa 27 volte più veloce nella taglia base; VisionPsy2 0,70, Qwen3.5 0,8B 0,68, MiniCPM-V 4.6 0,63. Nel secondo giro (candidati della ricerca: EmbeddingGemma 2, CLIP di Friburgo, SigLIP 2 NaFlex, Qwen3-VL 2B, North-Micro-Vision, Granite Vision 3.3 e 4.0, Ovis2.5, SigLIP 2 a 384 e 512 px) nessuno ha battuto SigLIP 2 base né Qwen3.5 2B; il meglio è venuto dall'imbuto. **Esito della prova sul Mac** (9/12, `AppFotoTag/prova-D100/rapporto.md`, 200 foto casuali più 30 mirate): Vision + SigLIP 384 F1 0,913 a 0,28 s a foto, contro Qwen3.5 2B 0,956 a 1,55 s, VisionPsy2-850M 0,906 e MiniCPM-V 4.6 0,876; SigLIP a 512 px va peggio del 384 (0,900 con Vision). Vision trova 14 persone di spalle su 17 con le sagome, quindi il rilevatore in Core ML non serve. **«Tag dettagliati…»** (D105) dà a Qwen3.5 2B le voci generali del dizionario (quelle con almeno 5 voci sotto di sé *(proposta)*), le 10 candidate di SigLIP 384 con le loro famiglie e le voci fisse accese, mai tutto il dizionario: con le sole candidate Qwen non vede quasi mai albero, interno e fiore, perché SigLIP mette in testa le voci specifiche (F1 0,80); con le voci generali sale a 0,81 ma accende parole di troppo, quindi lista e richiesta vanno rifinite prima del codice. Qwen3-VL 8B non si scarica più da solo: «Tag dettagliati…» resta un comando a richiesta su foto scelte, col modello che esce dalla prova. Amazon Nova esiste solo nel cloud (D2). Per dopo: Xiaomi-Lens-0 (Apache 2.0, 4,6 miliardi di parametri, trova e ritaglia nella foto la cosa nominata) potrebbe evidenziare nella foto grande dove sta il soggetto cercato.
-- **Licenze dei modelli** (D58, l'app è GPL 3.0) *(proposta dalla ricerca dell'8/12)*: ogni modello che l'app scarica ha licenza Apache 2.0, MIT o BSD, libera anche per uso commerciale, verificata sulla pagina del modello prima di sceglierlo. Esclusi: licenze solo ricerca o non commerciali (FastVLM e MobileCLIP2 di Apple, MetaCLIP 2, i modelli di qualità della raccolta pyiqa); AGPL, che porterebbe obblighi in più alla versione server (YOLO di Ultralytics, Aesthetic Predictor v2.5); le taglie di RF-DETR con licenza PML; i pesi addestrati su Objects365, che l'autore di D-FINE non dà per liberi. Vision è una parte di macOS e non si scarica. Il modello di Apple sul dispositivo (Foundation Models) legge le foto solo da macOS 27 e ha condizioni d'uso proprie di Apple: resta fuori, al più facoltativo più avanti.
+- **Con che cosa** (D100, D109, D120): specialisti per immagini più un nostro interprete, tutti in ONNX e uguali su Mac, Windows e Linux (D106). Gli specialisti sono SigLIP 2 base a 384 px (D105; impronte calcolate in sottofondo, D65), Places365 per interno ed esterno (regole `scena`), un rilevatore di oggetti per albero e fiore (regole `oggetti`), YuNet per i volti (quanti, quanto spazio occupano), D-FINE crowd per le persone, anche di spalle, e la saturazione media per il bianco e nero (sotto 12, come i tag fissi). Le scritte (regole `testo`) non si leggono nella v0.1: manca uno specialista scelto *(proposta del tagliando del 14/12, approvata il 15/12)*. Trova simili resta sulle impronte SigLIP. L'**interprete** è codice nostro: legge le uscite degli specialisti e, con le regole del dizionario (§6 bis), le traduce sempre nello stesso modo in parole del dizionario, mai fuori lista.
+- **Prima del codice, una prova senza Vision** (D109): sulle stesse 200 foto dell'archivio dell'autore etichettate a mano (criterio 13), gli specialisti in ONNX più l'interprete; si misurano parole giuste e secondi a foto sul Mac mini. *Storia:* la prova del 9/12 con Vision (`AppFotoTag/prova-D100/rapporto.md`, fuori dal repository) dava Vision + SigLIP 384 F1 0,913 a 0,28 s a foto contro Qwen3.5 2B 0,956 a 1,55 s, con SigLIP a 512 px peggio del 384. «Tag dettagliati…» con un modello che scrive (D105) è fuori dalla v0.1 (D109; Aperta 14). Per dopo: Xiaomi-Lens-0 (Apache 2.0, 4,6 miliardi di parametri, trova e ritaglia nella foto la cosa nominata) potrebbe evidenziare nella foto grande dove sta il soggetto cercato.
+- **Licenze dei modelli** (D58, D111; l'app è GPL 3.0): l'app non contiene modelli, li scarica al primo avvio mostrando nome e licenza di ognuno. Ammessi Apache 2.0, MIT, BSD e anche AGPL o GPL, compatibili con un'app GPL 3.0 aperta (per esempio YOLOv8s Open Images V7); un modello con licenza non commerciale si può scaricare con l'avviso «solo per ricerca». La licenza si verifica sulla pagina del modello prima di sceglierlo; di D-FINE si usano i pesi crowd, non quelli addestrati su Objects365, che il suo autore non dà per liberi.
 - **Correzioni** (D83): «Non è questo» registra la combinazione di parole della ricerca; la × nella foto grande toglie una parola e la segna come rifiutata. Nel sidecar le parole rifiutate stanno in un campo di Archivista (spazio dei nomi XMP proprio, `archivista:rifiutate`), così il riconoscimento non le rimette; valgono anche dopo uno spostamento della foto (identità per impronta) *(campo: proposta dalla rilettura)*.
-- **Dove si scrivono** riconoscimento e correzioni (D99, l'autore 8/12): da soli nel sidecar `.xmp` accanto alla foto, per tutti, senza impostazione e senza via; la foto non si tocca mai. Il database dell'app ne tiene una copia per cercare in fretta. Scrivere dentro JPG, TIFF e HEIC resta un comando esplicito (D4, «Scrivi nei file»).
+- **Dove si scrivono** riconoscimento e correzioni (D99, l'autore 8/12): da soli nel sidecar `.xmp` accanto alla foto, per tutti, senza impostazione e senza via; la foto non si tocca mai. Ogni parola, anche le parole mie, si scrive sia in `dc:subject` sia in `lr:hierarchicalSubject` (con la famiglia, §6 bis), perché darktable legge solo la gerarchia quando ci sono tutti e due (D121). Il database dell'app ne tiene una copia per cercare in fretta. Scrivere dentro JPG, TIFF e HEIC resta un comando esplicito (D4, «Scrivi nei file»).
 - **Nome del sidecar** *(proposta)*: per i RAW `DSC_0412.xmp` come oggi (D18); per JPG, TIFF e HEIC `DSC_0412.jpg.xmp`, perché in una cartella con `DSC_0412.NEF` e `DSC_0412.jpg` lo stesso nome servirebbe a due foto. Un sidecar che esiste già (Lightroom, darktable, Capture One) si aggiorna toccando solo i campi di Archivista, come oggi (§6 della SPEC di FotoTag).
 - **Dati del rullino**: pellicola, ISO, sviluppo e diluizione si scrivono nel sidecar `.xmp` creato all'importazione accanto alla scansione. In quali campi: Aperta 13.
 
@@ -158,18 +158,18 @@ Il riconoscimento dice che cosa c'è in una foto; le **parole mie** dicono che c
 
 L'autore (8/12): un «dizionario univoco» che riconoscimento e modelli devono usare.
 - **Una parola per concetto**, in italiano e in inglese (D96, D69). È l'unica fonte delle parole che Archivista scrive nei sidecar e che la ricerca per tema riconosce.
-- Ogni voce ha: la **parola**, l'**inglese**, i **sinonimi** che portano lì (prende il posto di «Una forma sola», D78: le 123 righe del profilo dell'autore diventano sinonimi), la **famiglia** (natura › albero, bosco, montagna), le **regole** che la accendono dagli specialisti (es. «ritratto»: un volto oltre l'8% della foto; «montagna»: Vision «mountain» o SigLIP sopra soglia; «bianco e nero»: saturazione sotto 12; «foto di servizio»: Vision la dice di servizio, o SigLIP «screenshot» o «document»).
+- Ogni voce ha: la **parola**, l'**inglese**, i **sinonimi** che portano lì (prende il posto di «Una forma sola», D78: le 123 righe del profilo dell'autore diventano sinonimi), la **famiglia** (natura › albero, bosco, montagna), le **regole** che la accendono dagli specialisti (es. «ritratto»: un volto oltre l'8% della foto; «montagna»: SigLIP sopra soglia; «bianco e nero»: saturazione sotto 12; «foto di servizio»: SigLIP «screenshot» o «document»).
 - Le parole escluse (D76) non servono più: ciò che non è nel dizionario non esce.
-- **Segnali interni** (l'autore 9/12): una voce con `scrivi: false` (oggi solo «all'aperto», classe `outdoor` di Vision) l'interprete la può usare, ma non si scrive nei sidecar e non si cerca.
-- **Parole di partenza** (l'autore 8/12): dalle classi della classificazione di Vision (1.303 concetti nella prima revisione, elenco letto sul Mac con `supportedIdentifiers`), tradotte in italiano e accorpate dove due classi dicono la stessa cosa; ogni classe di Vision accende così la sua parola senza regole a mano. Si aggiungono le parole che Vision non ha ma la fotografia sì (bianco e nero, ritratto, nebbia, controluce…), accese da saturazione, volti o SigLIP. Prima stesura: Claude; revisione: L'autore *(proposta)*.
+- **Segnali interni** (l'autore 9/12): una voce con `scrivi: false` (oggi solo «all'aperto», dalla regola `scena` di Places365) l'interprete la può usare, ma non si scrive nei sidecar e non si cerca.
+- **Parole di partenza** (l'autore 8/12): la prima stesura è nata dalle classi della classificazione di Vision (1.303 concetti nella prima revisione), tradotte in italiano e accorpate dove due classi dicono la stessa cosa, più le parole che la fotografia ha e Vision no (bianco e nero, ritratto, nebbia, controluce…); rivista con l'autore il 9/12. Senza Vision (D109) ogni voce si accende con le sue regole degli altri tipi.
 - Dizionario di partenza per tutti; l'utente aggiunge parole e sinonimi nelle Impostazioni (Dizionario). Si esporta e importa come file, come i profili.
-- **Un file di dati, fuori dal codice Swift**: il dizionario è un file JSON (una voce per parola: parola, inglese, sinonimi, famiglia, regole), letto così com'è anche da altri programmi. Serve anche ad «Archivista server», lo stesso schema in un container per un server senza macOS (thread «Riconoscimento foto sul server dell'associazione»). Le regole sono scritte per tipo di segnale: `vision` (classi), `siglip` (frase breve: SigLIP 2 ne legge al massimo 64 token), `pixel` (saturazione per il bianco e nero, esposizione, nitidezza, grana, a piena risoluzione), `volti` (quanti, quanto spazio), `persone` (un conteggio, anche di spalle), `testo` (scritte lette), `scena` (interno o esterno, da Places365) e `oggetti` (riquadri di oggetti, da YOLOv8s Open Images V7), questi due solo sul server, dove rimediano a interno, albero e fiore che SigLIP da solo vede male (prova v3, 9/12); sul Mac volti e persone vengono da Vision, sul server da specialisti con licenza libera (per esempio YuNet, MIT, per i volti) scelti nel thread del server; l'elenco resta aperto ad altri tipi: dove uno specialista non c'è (sul server manca Vision) l'interprete ignora le sue regole e usa le altre. Per questo ogni parola nata da una classe di Vision ha anche una regola `siglip` (la stessa parola come frase), così si accende anche senza Vision.
+- **Un file di dati, fuori dal codice**: il dizionario è un file JSON (una voce per parola: parola, inglese, sinonimi, famiglia, regole), letto così com'è anche da altri programmi. Serve anche ad «Archivista server», lo stesso schema in un container (thread «Riconoscimento foto sul server dell'associazione»). Le regole sono scritte per tipo di segnale: `siglip` (frase breve: SigLIP 2 ne legge al massimo 64 token), `pixel` (saturazione per il bianco e nero, esposizione, nitidezza, grana, a piena risoluzione), `volti` (quanti, quanto spazio: YuNet, MIT), `persone` (un conteggio, anche di spalle: D-FINE crowd, Apache), `scena` (interno o esterno, da Places365) e `oggetti` (riquadri di oggetti, da YOLOv8s Open Images V7), questi due su tutti i sistemi (D120), perché rimediano a interno, albero e fiore che SigLIP da solo vede male (prova v3, 9/12); `testo` (scritte lette) resta nel file ma non si usa nella v0.1 (§6). Il tipo `vision` resta nel file per le voci nate da Vision, e l'interprete lo ignora (D109); per questo ogni parola nata da una classe di Vision ha anche una regola `siglip` (la stessa parola come frase). L'elenco resta aperto ad altri tipi: dove uno specialista manca, l'interprete ignora le sue regole e usa le altre.
 - **Lingua nei sidecar** (l'autore 8/12): la parola si scrive nella lingua dei tag scelta nelle Impostazioni (D69); la ricerca dell'app trova lo stesso le due lingue, perché il dizionario le lega.
-- **Famiglie** (l'autore 8/12): tanti livelli quanti ne servono (natura › pianta › albero › quercia). Nel sidecar la parola si scrive con tutta la sua famiglia in `lr:hierarchicalSubject` (`natura|pianta|albero|quercia`) e da sola in `dc:subject`; cercare una parola trova anche tutto ciò che sta sotto. Dove Vision ha già una gerarchia la si riprende, accorciando i rami che a un fotografo non servono *(proposta)*.
+- **Famiglie** (l'autore 8/12): tanti livelli quanti ne servono (natura › pianta › albero › quercia). Nel sidecar la parola si scrive con tutta la sua famiglia in `lr:hierarchicalSubject` (`natura|pianta|albero|quercia`) e da sola in `dc:subject`; cercare una parola trova anche tutto ciò che sta sotto. Le famiglie di partenza riprendono la gerarchia delle classi di Vision, accorciando i rami che a un fotografo non servono *(proposta)*.
 
 ## 7. Dati
 
-Tutto in `~/Library/Application Support/Archivista/` *(proposta: alla prima apertura l'app riprende il database di FotoTag, se c'è, con analisi, tag, serie e indice di ricerca)*. Tabelle di oggi: `accessi`, `cartelle`, `foto`, `originali`, `importati` (che tiene anche gli scatti lasciati fuori con «Non importare», D104). Nuove:
+Tutto nella cartella dati che Tauri dà all'app su ogni sistema (sul Mac `~/Library/Application Support/<id dell'app>/`, nella prova di oggi `org.archivista.tappa0`; D106) *(proposta: alla prima apertura l'app riprende il database di FotoTag, se c'è, con analisi, tag, serie e indice di ricerca)*. Tabelle di oggi: `accessi`, `cartelle`, `foto`, `originali`, `importati` (che tiene anche gli scatti lasciati fuori con «Non importare», D104). Nuove:
 
 | Tabella | Cosa tiene |
 |---|---|
@@ -182,24 +182,24 @@ Tutto in `~/Library/Application Support/Archivista/` *(proposta: alla prima aper
 
 ## 8. Architettura
 
-**La decisione che conta: un'app sola sul codice di FotoTag** (D97). `FotoTagCore` diventa `ArchivistaCore`; `Importazione`, `Giornale`, `Criterio` e `ProfiloOrdina` di FotoOrdinaCore entrano come modulo `Importa` *(nomi: proposta)*. *14/12/2026: FotoOrdinaCore è stato cancellato con FotoOrdina; il modulo Importa si scrive dalle sezioni 4 e 5.* Tutto gira nel processo dell'app, con i modelli sul Mac (D13).
+**La decisione che conta: un'app sola** (D97), scritta in Rust con Tauri 2 (D107, D108): la parte che lavora sta in `nucleo`, le schermate sono HTML. Il codice Swift di FotoTag resta come riferimento: i suoi test dicono come si devono comportare le parti; il modulo Importa si scrive dalle sezioni 4 e 5 (FotoOrdina è stata cancellata il 14/12/2026). Tutto gira nel processo dell'app, con i modelli sul computer (D2).
 
 ```
-Archivista (SwiftUI): Inizio · Importa · Cerca · Raccolta · Impostazioni
+Archivista (Tauri 2, schermate HTML): Inizio · Importa · Cerca · Raccolta · Impostazioni
         │
-ArchivistaCore (senza SwiftUI)
-  Importa (da FotoOrdinaCore)     scheda, tagli, copia e verifica, giornale
-  Indicizzatore, Albero, Archivio cartelle, SQLite
-  Specialisti (Vision, SigLIP)     segnali per ogni foto
+nucleo (Rust, senza interfaccia)
+  Importa                          scheda, tagli, copia e verifica, giornale (§4, §5)
+  Indicizzatore, Archivio cartelle, SQLite
+  Specialisti (ONNX)               SigLIP, Places365, oggetti, YuNet, D-FINE: segnali per ogni foto
   Interprete + Dizionario          segnali → parole, sempre nella lista
   Ricerca, Simili                  impronte, somiglianza
-  Tagger (modello che scrive, MLX) solo a richiesta, fra le candidate di SigLIP
-  SidecarXMP, Scrittura            file dell'utente
+  Sidecar XMP, Scrittura           file dell'utente
         │
-v0.2: aiutante in sottofondo (elemento di login)   sincronizzazione ad app chiusa (D89)
+dopo la v0.1: modello che scrive per «Tag dettagliati…» (D109)
+v0.2: aiutante in sottofondo (avvio con la sessione)   sincronizzazione ad app chiusa (D89)
 ```
 
-**Seconda decisione, nella v0.2:** la sincronizzazione ad app chiusa (D89) chiede un piccolo aiutante registrato come elemento di login, che si sveglia quando compare il volume dell'archivio o del disco portatile.
+**Seconda decisione, nella v0.2:** la sincronizzazione ad app chiusa (D89) chiede un piccolo aiutante che parte con la sessione dell'utente su ciascun sistema, che si sveglia quando compare il volume dell'archivio o del disco portatile.
 
 **Che cosa resta di FotoTag di oggi** (D102, l'autore 8/12: «Solo ciò che serve al filo»; mockup (documento non pubblico)):
 
@@ -207,7 +207,7 @@ v0.2: aiutante in sottofondo (elemento di login)   sincronizzazione ad app chius
 |---|---|
 | Albero delle cartelle (barra laterale) | Esce. Al suo posto Cerca per sessione; accessi ai dischi e indice restano dietro |
 | Analizza, Rivedi, Conferma tag | Esce. Riconoscimento automatico; si correggono solo gli errori (Non è questo, × sulle parole nella foto grande) |
-| Analisi con Qwen | Cambia: Foto ▸ Tag dettagliati… a richiesta, sulle foto scelte, risultato nel sidecar |
+| Analisi con Qwen | Cambia: Foto ▸ Tag dettagliati… a richiesta, sulle foto scelte, risultato nel sidecar; dopo la v0.1 (D109) |
 | Scrivi nei file (dentro i JPG) | Resta come voce di menu (Foto ▸ Scrivi dentro i file…, ⌘S), fuori dal filo |
 | Serie | Diventa la Raccolta: una raccolta si scrive da sola nel sidecar come `Serie\|nome` (D103), le serie esistenti diventano raccolte |
 | Stato | Esce dall'interfaccia; ciò che è già scritto nei file resta |
@@ -237,13 +237,13 @@ Criteri, da provare a mano su una scheda di prova e su un archivio di prova:
 10. «Cerca fra le foto importate» mostra solo i blocchi appena copiati, con le loro foto.
 11. Esportate 20 foto (10 in bianco e nero) in `sviluppate/`, con l'app aperta entro 5 minuti «bianco e nero» le trova tutte e 10 e nessuna delle altre 10 *(tempo: proposta)*.
 12. Per sessione, «Casentino» trova il rullino del criterio 5 con tipo e mese, senza aprire cartelle.
-13. Sulle 200 foto della prova (D100), etichettate a mano per 10 parole del dizionario, per ogni parola il riconoscimento scelto ha ragione (sì giusti più no giusti) almeno il 90% delle volte, contando solo le foto non incerte *(soglia: proposta)*. Regola della prova: vincono gli specialisti se arrivano almeno al 90% delle risposte giuste del miglior modello che scrive *(proposta)*. Misura del 9/12 con Vision + SigLIP 384: sopra il 90% su 9 parole, regola della prova soddisfatta (1.868 risposte giuste contro 1.895 di Qwen3.5 2B, il 98,6%); **limite noto**: «albero» all'85,8%, da rivedere con il dizionario.
+13. Sulle 200 foto della prova (D100), etichettate a mano per 10 parole del dizionario, per ogni parola il riconoscimento scelto ha ragione (sì giusti più no giusti) almeno il 90% delle volte, contando solo le foto non incerte *(soglia: proposta)*. Regola della prova: vincono gli specialisti se arrivano almeno al 90% delle risposte giuste del miglior modello che scrive *(proposta)*. La misura del 9/12 (Vision + SigLIP 384: sopra il 90% su 9 parole, regola della prova soddisfatta, «albero» all'85,8%) valeva con Vision: senza Vision (D109) va rifatta, e il criterio resta aperto finché non passa.
 14. Su un archivio di prova di 1.000 foto già riconosciute, con 40 foto in bianco e nero di natura sparse in 12 cartelle, «bianco e nero natura» ne trova almeno 36 su 40, fra i risultati ci sono al massimo 10 foto sbagliate, e il titolo dice quante foto e in quante sessioni *(soglie: proposta)*.
 15. «Non è questo» su una foto: sparisce dai risultati, non torna ripetendo la ricerca né dopo aver chiuso e riaperto l'app.
 16. Una raccolta di 12 foto c'è ancora dopo la riapertura; nell'archivio non c'è nessun file nuovo oltre ai sidecar, e le 12 foto hanno byte identici a prima; ognuno dei 12 sidecar contiene `Serie|` col nome della raccolta; rinominata la raccolta, i 12 sidecar hanno il nome nuovo; lo zip contiene 12 file identici agli originali.
 17. Esportate in `sviluppate/` 5 foto nuove che corrispondono alla ricerca di una raccolta, la raccolta dice «5 foto nuove corrispondono».
 18. Da ogni schermata «Inizio» (e ⌘0) riporta alla scelta; tornando a Importa la scheda riprende dal blocco dov'era.
-19. Senza il profilo dell'autore, nessuna cartella né testo dell'interfaccia contiene nomi presi dall'archivio dell'autore (dischi, associazioni, nomi propri, parole del suo profilo; elenco tenuto fuori dal repository); il controllo vale per i testi dell'interfaccia, non per il dizionario (l'autore 9/12). Avviata con la lingua di prova a doppia lunghezza di Xcode, ogni testo dell'interfaccia appare allungato: nessuno resta fuori dal catalogo.
+19. Senza il profilo dell'autore, nessuna cartella né testo dell'interfaccia contiene nomi presi dall'archivio dell'autore (dischi, associazioni, nomi propri, parole del suo profilo; elenco tenuto fuori dal repository); il controllo vale per i testi dell'interfaccia, non per il dizionario (l'autore 9/12). Avviata con una lingua di prova a doppia lunghezza (ogni testo del catalogo ripetuto due volte), ogni testo dell'interfaccia appare allungato: nessuno resta fuori dal catalogo.
 20. Sul Mac mini M2 Pro, con 80.000 foto già riconosciute, la lista intera di «bianco e nero natura» compare in meno di 2 secondi alla seconda ricerca dopo l'avvio.
 21. Sull'archivio vero, scelto l'archivio e lasciato il Mac mini acceso una notte, l'Analisi dell'archivio arriva in fondo (o dice a che punto è e quanto manca); poi «Pratomagno», un rullino importato prima di Archivista, si trova Per sessione.
 22. Passata su una cartella di 60 foto con 3 parole: dopo «Fine passata», le foto col sì hanno nel sidecar `Mie|parola`, quelle col no o non decise no; il registro della cartella mostra le 3 righe con data e numeri, e c'è ancora dopo la riapertura.
@@ -255,20 +255,12 @@ Criteri, da provare a mano su una scheda di prova e su un archivio di prova:
 Importazione dal portatile sul disco portatile (D90), disco portatile allineato all'archivio (N58), sincronizzazione ad app chiusa (D89, N49, N50), Foto di altri con la scadenza, il telefono. Criteri da scrivere a fine v0.1.
 
 ### v0.3: la pubblicazione
-Inglese completo, nome e repository «Archivista» con ricerca sui marchi (D98), firma e notarizzazione, installazione su un Mac pulito. Da decidere prima: la distribuzione (Aperta 12), che contraddice «niente DMG, si compila dal repository» (D56, D64).
+Inglese completo, ricerca sui marchi per il nome (D98; nome e repository pubblico già fatti, D117), firma e notarizzazione, installazione su un computer pulito per ognuno dei tre sistemi. Distribuzione: Release su GitHub con gli installatori creati dal workflow, dalla v0.0.1 (D122, supera D56 e D64); restano da decidere firma e notarizzazione (Aperta 12).
 
 ## 10. Aperte
 
-Scritte in `docs/INTENZIONI.md` col sì alla SPEC (9/12):
-- D99: riconoscimento e correzioni da soli nel sidecar, per tutti (card dell'8/12); supera D4 per i sidecar, precisa D83.
-- D100: riconoscimento con specialisti (Vision di macOS, SigLIP 2) e interprete nostro verso il dizionario; prova su 200 foto contro Qwen3.5 2B, VisionPsy2-850M e MiniCPM-V 4.6; il modello che scrive solo a richiesta e solo fra le parole candidate di SigLIP; licenze dei modelli Apache 2.0, MIT o BSD; requisito macOS 15 o successivo, al posto di macOS 14 (card e ricerche dell'8/12). Precisa D13 e D82, risponde in parte all'Aperta 13.
-- D101: il dizionario univoco (§6 bis); supera D76 e assorbe D78.
-- D102: che cosa resta di FotoTag (§8); supera D28 e D34 per la revisione, D71-D73 e D77 per Serie e Stato nell'interfaccia.
-- D103: la raccolta si scrive da sola nei sidecar come `Serie|nome` (card dell'8/12); precisa D85 e D86.
-- D104: all'importazione si possono lasciare fuori delle foto con «Non importare» in Dividi (l'autore 9/12, chat del progetto: «si»).
+Le decisioni prese stanno nella tabella Decisioni di `docs/INTENZIONI.md`; il testo intero delle aperte nella sua sezione «Aperte». Restano aperte:
+- Aperta 12: firma e notarizzazione delle versioni (la distribuzione la decide D122).
+- Aperta 13: sviluppo e diluizione nel sidecar, analisi prima o dopo il riordino, telefono; il riconoscimento in locale ha la via in D109, con la prova del criterio 13 da rifare.
+- Aperta 14: Qwen al momento della ricerca, dopo la v0.1 (D109).
 - Da registrare come superate: D19 (gruppi solo a mano: superata da N53 e N55), D9 per il nome dei file (N45).
-
-Restano aperte:
-- Aperta 12 (distribuzione e licenza), Aperta 13 (sviluppo e diluizione nel sidecar, riconoscimento per «natura» e «persone», analisi prima o dopo il riordino, telefono).
-- Aperta 14: Qwen al momento della ricerca. Cercando una parola, gli specialisti propongono le foto e Qwen controlla solo quelle per quella parola (prova D100: Qwen su poche parole precise F1 0,956; con liste lunghe 0,81; come conferma 0,906).
-- Aperta 15: chiusa da D115 e D116.
