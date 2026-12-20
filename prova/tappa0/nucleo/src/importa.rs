@@ -328,7 +328,13 @@ impl Registro {
                 (false, true) => primo.clone(),
                 (false, false) => format!("{primo} {}", d.nome),
             };
-            let base = if d.di_altri { PathBuf::new() } else { PathBuf::from(&anno) };
+            // modello Generico (SPEC §5, D130): {Personale|Lavoro}/{Pellicola|Digitale}/{anno}/{mese}/
+            let base = if d.di_altri {
+                PathBuf::new()
+            } else {
+                let tipo_cartella = match tipo { Tipo::Pellicola => "Pellicola", Tipo::Digitale => "Digitale" };
+                [if d.lavoro { "Lavoro" } else { "Personale" }, tipo_cartella, &anno, primo.get(5..7).unwrap_or("")].iter().collect()
+            };
             let mut cartella = base.join(&titolo);
             for k in 2.. {
                 // in minuscolo: sul Mac «Casentino» e «casentino» sono la stessa cartella
@@ -525,7 +531,7 @@ pub(crate) mod test {
         assert!(nome_valido(&"x".repeat(101)).is_err());
     }
 
-    /// Criteri 4, 5, 6, 7 e 8 su una scheda finta: copia verificata in due dischi, cartelle, nuova importazione
+    /// Criteri 4, 5 (cartella del rullino «Casentino»), 6, 7 e 8 su una scheda finta: copia verificata in due dischi, cartelle, nuova importazione
     /// senza doppioni, «Non importare» e «Importa lo stesso», copia di sicurezza completata dopo.
     #[test]
     fn copia_verificata_ripetibile_e_con_le_foto_lasciate_fuori() {
@@ -549,7 +555,7 @@ pub(crate) mod test {
         assert_eq!(r.riepilogo().0, 3);
         let e = r.copia(&solo_archivio, &reg, |_, _| {}).unwrap();
         assert_eq!((e.copiati, e.gia_presenti), (3, 0));
-        let dove = arch.join("2025/2025-11-16 Casentino");
+        let dove = arch.join("Personale/Pellicola/2025/11/2025-11-16 Casentino");
         assert!(dove.join("scansione/SCAN_0.TIF").exists() && dove.join("conversione").is_dir());
         assert!(!dove.join("scansione/SCAN_1.TIF").exists());
         assert_eq!(sha256(&dove.join("scansione/SCAN_4.TIF")).unwrap(), sha256(&scheda.join("SCAN_4.TIF")).unwrap());
@@ -564,7 +570,7 @@ pub(crate) mod test {
         let ancora_fuori: BTreeSet<String> = [s.scatti[2].chiave()].into();
         r.prepara(Tipo::Pellicola, &s.scatti, &tagli, &dettagli, &ancora_fuori, &tutte).unwrap();
         assert_eq!(r.in_corso[0].scatti.iter().map(|x| x.nome.as_str()).collect::<Vec<_>>(), ["SCAN_1.TIF"]);
-        assert_eq!(r.in_corso[0].cartella, PathBuf::from("2025/2025-11-16 Casentino (2)"), "due blocchi non condividono una cartella");
+        assert_eq!(r.in_corso[0].cartella, PathBuf::from("Personale/Pellicola/2025/11/2025-11-16 Casentino (2)"), "due blocchi non condividono una cartella");
         r.copia(&tutte, &reg, |_, _| {}).unwrap();
         assert_eq!(r.esclusi, ancora_fuori);
 
@@ -573,9 +579,9 @@ pub(crate) mod test {
         assert_eq!(r.completa(&arch, &sic, &reg).unwrap(), 3);
         assert_eq!(r.da_completare(), 0);
         for n in ["SCAN_0.TIF", "SCAN_3.TIF", "SCAN_4.TIF"] {
-            assert_eq!(sha256(&sic.join("2025/2025-11-16 Casentino/scansione").join(n)).unwrap(), sha256(&scheda.join(n)).unwrap());
+            assert_eq!(sha256(&sic.join("Personale/Pellicola/2025/11/2025-11-16 Casentino/scansione").join(n)).unwrap(), sha256(&scheda.join(n)).unwrap());
         }
-        assert!(sic.join("2025/2025-11-16 Casentino (2)/scansione/SCAN_1.TIF").exists());
+        assert!(sic.join("Personale/Pellicola/2025/11/2025-11-16 Casentino (2)/scansione/SCAN_1.TIF").exists());
         assert_eq!(impronta_cartella(&scheda), prima);
         std::fs::remove_dir_all(&d).ok();
     }
@@ -611,9 +617,9 @@ pub(crate) mod test {
         std::fs::rename(&tolta, &scheda).unwrap();
         let e = r.copia(&dest, &reg, |_, _| {}).unwrap();
         assert_eq!((e.copiati, e.gia_presenti), (1, 2));
-        let sessione = arch.join("2025/2025-11-16/raw");
+        let sessione = arch.join("Personale/Digitale/2025/11/2025-11-16/raw");
         assert_eq!(std::fs::read_dir(&sessione).unwrap().count(), 3, "niente doppioni né «.part»");
-        assert!(arch.join("2025/2025-11-16/sviluppate").is_dir());
+        assert!(arch.join("Personale/Digitale/2025/11/2025-11-16/sviluppate").is_dir());
         std::fs::remove_dir_all(&d).ok();
     }
 
@@ -648,13 +654,13 @@ pub(crate) mod test {
         let cliente = Dettagli { lavoro: true, cliente: "Rossi".into(), nome: "Matrimonio".into(), ..Default::default() };
         r.in_corso.clear();
         r.prepara(Tipo::Digitale, &due[..1], &[], &[cliente], &BTreeSet::new(), &dest).unwrap();
-        assert_eq!(r.in_corso[0].cartella, PathBuf::from("2025/2025-11-16 Rossi - Matrimonio"));
+        assert_eq!(r.in_corso[0].cartella, PathBuf::from("Lavoro/Digitale/2025/11/2025-11-16 Rossi - Matrimonio"));
         // stesso giorno, nomi che differiscono solo per le maiuscole: due cartelle distinte anche sul Mac
         r.in_corso.clear();
         let due_giri = [scatto("1.JPG", "2025:11:16 10:00:00"), scatto("2.JPG", "2025:11:16 20:00:00")];
         let nomi = [Dettagli { nome: "Casentino".into(), ..Default::default() }, Dettagli { nome: "casentino".into(), ..Default::default() }];
         r.prepara(Tipo::Digitale, &due_giri, &[1], &nomi, &BTreeSet::new(), &dest).unwrap();
-        assert_eq!(r.in_corso[1].cartella, PathBuf::from("2025/2025-11-16 casentino (2)"));
+        assert_eq!(r.in_corso[1].cartella, PathBuf::from("Personale/Digitale/2025/11/2025-11-16 casentino (2)"));
         std::fs::remove_dir_all(&arch).ok();
     }
 }

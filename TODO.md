@@ -1,7 +1,7 @@
 ## Consegna 2026-12-15 (thread «Riordinare consegne e stato di Archivista»)
 - Stato: ramo `main` allineato con GitHub (storia riscritta il 15/12 senza dati personali: la PR #1 è il commit 8e9c385; backup locali `backup/*`, mai da inviare); v0.0.1 pubblicata con il .dmg per Mac. Repository, misura dello scorrimento e decisione su `lr:hierarchicalSubject` (D121) sono fatti. Consegne vecchie: docs/log-consegne.md
 - Checklist:
-  - [ ] Importa (ramo `claude/importa`, solo locale): nucleo (`nucleo/src/importa.rs`, criteri 2-9 coperti da test su cartelle finte) e prime schermate (`app/ui/importa.html`, ora pagina d'avvio; comandi in `app/src/importa.rs`) fatti il 20/12, provati in un browser con risposte finte. Restano: prova dell'autore sull'app vera con una scheda finta, miniature dei RAW, pannello di sistema per scegliere le cartelle, selezione a rettangolo, «Stacca le selezionate», scatto vuoto in Dividi, «Cerca fra le foto importate» (aspetta Cerca), scelta sul percorso del criterio 5
+  - [ ] Importa (ramo `claude/importa`, solo locale): nucleo (`nucleo/src/importa.rs`, criteri 2-9 coperti da test su cartelle finte) e prime schermate (`app/ui/importa.html`, ora pagina d'avvio; comandi in `app/src/importa.rs`) fatti il 20/12, provati in un browser con risposte finte. Restano: prova dell'autore sull'app vera con una scheda finta, miniature dei RAW, pannello di sistema per scegliere le cartelle, selezione a rettangolo, «Stacca le selezionate», scatto vuoto in Dividi, «Cerca fra le foto importate» (aspetta Cerca)
   - [ ] Codice di D118 (Cerca: parola incompleta trova le voci che cominciano così, accenti ignorati)
   - [ ] Codice di D121: scrivere le parole (anche le parole mie) pure in `lr:hierarchicalSubject`
   - [ ] D119 (HEIC nella v0.1): scegliere la via, la libreria image non li legge
@@ -13,6 +13,6 @@
   - [ ] Togliere la copia di lavoro `Archivista-notte-2026-12-14` quando l'autore lo dice
 - Regola: unire le PR con l'email privata attiva su GitHub; i rami delle sessioni partono dal main di oggi
 - Già verificato (non rileggere): darktable ignora `dc:subject` se c'è `lr:hierarchicalSubject`; TIFF veri (8 e 16 bit, LZW) si aprono in `nucleo`
-- Decisioni nuove: D122 (versioni come Release su GitHub; supera D56 e D64)
+- Decisioni nuove: D122 (versioni come Release su GitHub; supera D56 e D64); D130 (cartelle del modello Generico come nel criterio 5)
 - Proposte aperte (in attesa del sì): un LEGGIMI/README per la pagina GitHub
 - Prossimo passo: codice di D118

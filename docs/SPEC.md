@@ -135,7 +135,7 @@ Il riconoscimento dice che cosa c'è in una foto; le **parole mie** dicono che c
 ## 5. Cartelle e nomi (N45, N46, N56, N59)
 
 - I file tengono il nome della fotocamera o dello scanner, estensione compresa (N45).
-- **Modello Generico**, predefinito per tutti (D38, E1 di FotoOrdina) *(proposta dalla rilettura)*: `{anno}/{AAAA-MM-GG nome}/` con dentro `raw/` e `sviluppate/` (digitale) o `scansione/` e `conversione/` (pellicola); per un lavoro `{anno}/{AAAA-MM-GG cliente - nome}/`. Per i rullini la data è quella della scansione, l'unica certa. Senza nome: `{AAAA-MM-GG}`.
+- **Modello Generico**, predefinito per tutti (D38, E1 di FotoOrdina, D130): `{Personale|Lavoro}/{Pellicola|Digitale}/{anno}/{mese}/{AAAA-MM-GG nome}/` con dentro `raw/` e `sviluppate/` (digitale) o `scansione/` e `conversione/` (pellicola); per un lavoro il nome della cartella è `{AAAA-MM-GG cliente - nome}`. Per i rullini la data è quella della scansione, l'unica certa. Senza nome: `{AAAA-MM-GG}`.
 - **Modello dell'autore** (N46), nel suo profilo e non nell'app: `Personale/Analogiche/{anno}/{mese}/{AAAA-MM-GG nome}/scansione/` e `conversione/`; `Personale/Digitali/{anno}/{mese}/{uscita}/raw/` e `sviluppate/`; `Lavoro/{anno}/{AAAA-MM cliente - lavoro}/`. La cartella della consegna nasce solo quando serve (N59).
 - I nomi delle cartelle si fissano nella lingua dell'interfaccia quando si sceglie l'archivio e non si ritraducono più. Nella v0.1 il modello si sceglie fra questi due, senza modello libero.
 - Foto di altri: `{cartella Foto di altri}/{AAAA-MM-GG proprietario}/`, fuori dall'archivio.
