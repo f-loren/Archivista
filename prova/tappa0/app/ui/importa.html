@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Archivista</title>
+<style>
+  /* aspetto provvisorio, come la tappa 0: non c'è ancora un DESIGN.md né un mockup di Importa */
+  body { margin: 0; font: 14px/1.4 -apple-system, "Segoe UI", sans-serif; background: #1e1e1e; color: #ddd; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #2a2a2a; }
+  header h1 { font-size: 15px; margin: 0; }
+  button { font: inherit; }
+  .spinta { margin-left: auto; }
+  section { padding: 16px; display: grid; gap: 12px; max-width: 980px; }
+  section[hidden], [hidden] { display: none !important; }
+  .secondario { color: #9a9a9a; }
+  .errore { color: #f2726a; }
+  .grandi { display: flex; gap: 12px; }
+  .grandi button { font-size: 17px; padding: 14px 28px; }
+  .riga { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  label.campo { display: grid; grid-template-columns: 160px 1fr; gap: 8px; align-items: center; }
+  label.campo input { padding: 4px 6px; }
+  .fila { display: flex; flex-wrap: wrap; gap: 0; padding: 4px 0; user-select: none; }
+  .f { position: relative; width: 120px; height: 120px; padding: 0; border: 0; background: #111; cursor: pointer; border-radius: 3px; color: #9a9a9a; font-size: 11px; overflow: hidden; }
+  .f img { width: 120px; height: 120px; object-fit: contain; display: block; }
+  .f:focus-visible { outline: 2px solid #3d8bfd; outline-offset: 2px; }
+  .f.sel { box-shadow: 0 0 0 3px #3d8bfd; }
+  .f.esclusa img, .f.importata img { opacity: .3; }
+  .f.esclusa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 49%, #f2726a 49% 51%, transparent 51%); }
+  .f .bollo { position: absolute; left: 4px; bottom: 3px; font-weight: 700; text-shadow: 0 0 3px #000; color: #ddd; }
+  .taglio { width: 14px; height: 120px; border: 0; padding: 0; background: none; cursor: col-resize; }
+  .taglio.si { background: linear-gradient(#e0b04a, #e0b04a) center / 3px 100% no-repeat; }
+  .taglio:hover { background-color: #333; }
+  .barra { width: 100%; height: 8px; background: #333; border-radius: 4px; overflow: hidden; }
+  .barra div { height: 100%; background: #5ac17a; width: 0; }
+</style>
+</head>
+<body>
+<header>
+  <button id="aInizio" title="⌘0">Inizio</button>
+  <h1 id="titolo">Che cosa vuoi fare?</h1>
+  <span id="stato" class="spinta" aria-live="polite"></span>
+</header>
+
+<!-- 4.1 Inizio -->
+<section id="sInizio">
+  <div class="grandi"><button id="importa">Importa</button><button id="cerca">Cerca</button></div>
+  <div id="scheda" class="secondario"></div>
+  <div id="righe" class="secondario" aria-live="polite"></div>
+  <details id="impostazioni">
+    <summary>Dove tieni le tue foto</summary>
+    <p class="secondario">Percorsi completi. La copia di sicurezza e la cartella delle foto di altri sono facoltative.</p>
+    <label class="campo">Archivio <input id="iArchivio" placeholder="/percorso/dell/archivio"></label>
+    <label class="campo">Copia di sicurezza <input id="iSicurezza"></label>
+    <label class="campo">Foto di altri <input id="iAltri"></label>
+    <div class="riga"><button id="salvaImp">Salva</button><span id="esitoImp" aria-live="polite"></span></div>
+  </details>
+  <div id="sceltaCartella" class="riga" hidden>
+    <label class="campo" style="flex:1">Scheda o cartella <input id="percorsoScheda" placeholder="/Volumes/NIKON D750"></label>
+    <button id="apriCartella">Apri</button>
+  </div>
+</section>
+
+<!-- 4.2 Scheda inserita -->
+<section id="sScheda" hidden>
+  <div id="infoScheda"></div>
+  <fieldset class="riga">
+    <legend>Che cosa c'è su questa scheda?</legend>
+    <label><input type="radio" name="tipo" value="pellicola"> Scansioni di pellicola</label>
+    <label><input type="radio" name="tipo" value="digitale"> Foto digitali</label>
+  </fieldset>
+  <div id="avvisiScheda" class="secondario"></div>
+  <div class="riga"><button id="avanti" disabled>Avanti</button></div>
+  <div id="anteprima" class="fila"></div>
+</section>
+
+<!-- 4.3 Dividi -->
+<section id="sDividi" hidden>
+  <div class="riga">
+    <button id="nonImportare" disabled>Non importare</button>
+    <span class="secondario">Clic fra due foto: mette o toglie un taglio · clic, ⌘ e ⇧ per scegliere le foto · ⌘A tutte · Esc nessuna</span>
+    <button id="aDettagli" class="spinta">Avanti</button>
+  </div>
+  <div id="fila" class="fila"></div>
+</section>
+
+<!-- 4.4 Dettagli -->
+<section id="sDettagli" hidden>
+  <div id="dBlocco" class="secondario"></div>
+  <label class="campo">Nome <input id="dNome" placeholder="senza nome la cartella prende il solo giorno"></label>
+  <div class="riga">Di chi:
+    <label><input type="radio" name="chi" value="mie" checked> Mie</label>
+    <label><input type="radio" name="chi" value="altri"> Di altri</label>
+  </div>
+  <div class="riga" id="rCosa">Che cosa:
+    <label><input type="radio" name="cosa" value="personale" checked> Personale</label>
+    <label><input type="radio" name="cosa" value="lavoro"> Lavoro</label>
+  </div>
+  <label class="campo" id="rCliente" hidden>Cliente <input id="dCliente" list="clienti"></label>
+  <datalist id="clienti"></datalist>
+  <div id="rPellicola" class="riga">
+    <label class="campo">Pellicola <input id="dPellicola"></label>
+    <label class="campo">ISO <input id="dIso" inputmode="numeric"></label>
+    <label class="campo">Sviluppo <input id="dSviluppo"></label>
+    <label class="campo">Diluizione <input id="dDiluizione"></label>
+  </div>
+  <div class="riga"><button id="dPrima">Blocco prima</button><button id="dDopo">Blocco dopo</button><button id="aCopia" class="spinta">Copia</button></div>
+  <div id="dErrore" class="errore" aria-live="assertive"></div>
+  <div id="dFoto" class="fila"></div>
+</section>
+
+<!-- 4.5 Copia -->
+<section id="sCopia" hidden>
+  <div id="cRiepilogo"></div>
+  <div class="barra"><div id="cBarra"></div></div>
+  <div id="cStato" aria-live="polite"></div>
+  <div id="cFine" hidden>
+    <div id="cCartelle" class="secondario"></div>
+    <div class="riga"><button id="mostra">Mostra nella cartella</button></div>
+  </div>
+  <div id="cErrore" class="errore" aria-live="assertive"></div>
+  <div class="riga" id="cRiprendi" hidden><button id="riprendi">Riprendi</button><button id="chiudi">Chiudi senza riprendere</button></div>
+</section>
+
+<script>
+// Importa (SPEC §4.1-4.5): Inizio → Scheda inserita → Dividi → Dettagli → Copia. Il lavoro lo fa il nucleo (importa.rs).
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+const $ = (id) => document.getElementById(id);
+const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+
+// stato dell'importazione: resta in memoria tornando all'Inizio, così riprende dov'era (regola 7, D93)
+let scheda = null;      // { foto, senza_data, modello, tagli_pellicola, tagli_digitale }
+let tipo = null;        // 'pellicola' | 'digitale'
+let tagli = new Set();  // indici delle foto che aprono un blocco
+let esclusi = new Set(); // chiavi delle foto lasciate fuori
+let sel = new Set(), ultimoSel = null;
+let dettagli = [], bloccoOra = 0;
+let schermata = 'sInizio', cartelleFatte = [];
+
+function mostraSchermata(id, titolo) {
+  for (const s of document.querySelectorAll('body > section')) s.hidden = s.id !== id;
+  schermata = id;
+  $('titolo').textContent = titolo;
+}
+
+function data(d) { // «2025:11:16 10:00:00» → «16 nov 2025»
+  const [a, m, g] = d.slice(0, 10).split(':');
+  return a ? `${+g} ${MESI[+m - 1]} ${a}` : '';
+}
+function quando(prima, ultima) {
+  if (!prima) return '';
+  return prima.slice(0, 10) === ultima.slice(0, 10) ? `il ${data(prima)}` : `dal ${data(prima)} al ${data(ultima)}`;
+}
+function byte(n) { return n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.round(n / 1e6)} MB`; }
+function nomeBlocco(n) { return tipo === 'pellicola' ? (n === 1 ? 'rullino' : 'rullini') : (n === 1 ? 'sessione' : 'sessioni'); }
+
+// ---------- 4.1 Inizio ----------
+let schedaCollegata = null;
+async function inizio() {
+  mostraSchermata('sInizio', 'Che cosa vuoi fare?');
+  const i = await invoke('inizio');
+  $('iArchivio').value = i.impostazioni.archivio;
+  $('iSicurezza').value = i.impostazioni.sicurezza;
+  $('iAltri').value = i.impostazioni.altri;
+  $('impostazioni').open = !i.impostazioni.archivio; // primo avvio: «Dove tieni le tue foto?»
+  schedaCollegata = i.schede[0] || null;
+  $('scheda').textContent = schedaCollegata
+    ? `Scheda collegata: ${schedaCollegata.modello || schedaCollegata.percorso} · ${schedaCollegata.foto} foto · ${quando(schedaCollegata.prima, schedaCollegata.ultima)}`
+    : '';
+  const righe = [];
+  if (scheda) righe.push(rigaBottone('Un\'importazione è a metà, qui: torna dove eri.', 'Continua', () => vaiA(schermataImporta)));
+  if (i.in_corso) righe.push(rigaBottone('Una copia si è fermata a metà.', 'Vedi', () => { mostraSchermata('sCopia', 'Copia'); $('cErrore').textContent = ''; $('cRiprendi').hidden = false; }));
+  if (i.da_completare) righe.push(rigaBottone(`La copia di sicurezza è da completare (${i.da_completare} ${i.da_completare === 1 ? 'blocco' : 'blocchi'}).`,
+    'Completa la copia', completa, !i.sicurezza_collegata, 'Collega il disco della copia di sicurezza'));
+  $('righe').replaceChildren(...righe);
+  $('importa').focus(); // Importa è il pulsante predefinito: ↩ lo preme. L'app non passa mai da sola a Importa.
+}
+function rigaBottone(testo, etichetta, azione, spento = false, perche = '') {
+  const d = document.createElement('div'); d.className = 'riga';
+  const b = document.createElement('button'); b.textContent = etichetta; b.onclick = azione; b.disabled = spento; b.title = perche;
+  d.append(testo, b, perche && spento ? ` ${perche}` : '');
+  return d;
+}
+async function completa() {
+  $('stato').textContent = 'Completo la copia di sicurezza…';
+  try { const n = await invoke('completa'); $('stato').textContent = `Copia di sicurezza completa: ${n} file copiati`; }
+  catch (e) { $('stato').textContent = String(e); }
+  inizio();
+}
+$('salvaImp').onclick = async () => {
+  try {
+    await invoke('salva_impostazioni', { impostazioni: { archivio: $('iArchivio').value.trim(), sicurezza: $('iSicurezza').value.trim(), altri: $('iAltri').value.trim() } });
+    $('esitoImp').textContent = 'Salvato';
+    inizio();
+  } catch (e) { $('esitoImp').textContent = String(e); }
+};
+$('importa').onclick = () => {
+  if (scheda) return vaiA(schermataImporta);
+  if (schedaCollegata) return apriScheda(schedaCollegata.percorso);
+  // shortcut: senza il plugin dei pannelli di sistema la scheda si scrive a mano; il pannello arriva con le schermate vere
+  $('sceltaCartella').hidden = false; $('percorsoScheda').focus();
+};
+$('apriCartella').onclick = () => apriScheda($('percorsoScheda').value.trim());
+$('cerca').onclick = () => { location.href = 'index.html'; };
+let schermataImporta = 'sScheda';
+function vaiA(id) { ({ sScheda: schermataScheda, sDividi: dividi, sDettagli: mostraDettagli, sCopia: () => mostraSchermata('sCopia', 'Copia') })[id](); }
+
+// ---------- 4.2 Scheda inserita ----------
+async function apriScheda(percorso) {
+  $('stato').textContent = 'Leggo la scheda…';
+  try { scheda = await invoke('apri_scheda', { percorso }); }
+  catch (e) { $('stato').textContent = String(e); return; }
+  $('stato').textContent = '';
+  tipo = null; tagli = new Set(); sel = new Set(); dettagli = []; bloccoOra = 0;
+  esclusi = new Set(scheda.foto.filter((f) => f.stato === 'esclusa').map((f) => f.chiave));
+  for (const r of document.querySelectorAll('[name=tipo]')) r.checked = false;
+  schermataScheda();
+}
+function schermataScheda() {
+  schermataImporta = 'sScheda';
+  mostraSchermata('sScheda', 'Scheda inserita');
+  const f = scheda.foto;
+  const gia = f.filter((x) => x.stato === 'importata').length, fuori = f.filter((x) => x.stato === 'esclusa').length;
+  $('infoScheda').textContent = [scheda.modello, `${f.length} foto`, f.length ? quando(f[0].data, f[f.length - 1].data) : ''].filter(Boolean).join(' · ');
+  const avvisi = [];
+  if (gia) avvisi.push(`${gia} già importate prima: non si ricopiano.`);
+  if (fuori) avvisi.push(`${fuori} lasciate fuori l'altra volta: restano fuori, a meno di «Importa lo stesso».`);
+  if (scheda.senza_data.length) avvisi.push(`${scheda.senza_data.length} file senza data non hanno una cartella e restano sulla scheda: ${scheda.senza_data.slice(0, 5).join(', ')}${scheda.senza_data.length > 5 ? '…' : ''}`);
+  $('avvisiScheda').replaceChildren(...avvisi.map((a) => Object.assign(document.createElement('div'), { textContent: a })));
+  $('anteprima').replaceChildren(...f.map((x) => tessera(x)));
+}
+for (const r of document.querySelectorAll('[name=tipo]')) r.onchange = () => {
+  tipo = r.value;
+  tagli = new Set(tipo === 'pellicola' ? scheda.tagli_pellicola : scheda.tagli_digitale);
+  dettagli = [];
+  $('avanti').disabled = false;
+};
+$('avanti').onclick = dividi;
+
+function tessera(f, i) {
+  const b = document.createElement('button');
+  b.className = `f ${f.stato === 'importata' ? 'importata' : esclusi.has(f.chiave) ? 'esclusa' : ''}`;
+  b.title = `${f.nome} · ${data(f.data)} ${f.data.slice(11, 16)}`;
+  if (f.mini) { const img = document.createElement('img'); img.loading = 'lazy'; img.src = `mini://localhost/${f.mini}`; img.alt = f.nome; b.append(img); }
+  else b.append(f.nome);
+  const bollo = f.stato === 'importata' ? 'già importata' : esclusi.has(f.chiave) ? 'non importata' : '';
+  if (bollo) b.append(Object.assign(document.createElement('span'), { className: 'bollo', textContent: bollo }));
+  if (i !== undefined) b.dataset.i = i;
+  return b;
+}
+
+// ---------- 4.3 Dividi ----------
+function blocchi() { // intervalli [inizio, fine) dati i tagli
+  const punti = [0, ...[...tagli].filter((t) => t > 0 && t < scheda.foto.length).sort((a, b) => a - b), scheda.foto.length];
+  const v = [];
+  for (let k = 0; k + 1 < punti.length; k++) if (punti[k] < punti[k + 1]) v.push([punti[k], punti[k + 1]]);
+  return v;
+}
+function dividi() {
+  schermataImporta = 'sDividi';
+  const n = blocchi().length, fuori = scheda.foto.filter((f) => esclusi.has(f.chiave)).length;
+  mostraSchermata('sDividi', `Divise in ${n} ${nomeBlocco(n)}` + (fuori ? ` · ${fuori} foto non ${fuori === 1 ? 'importata' : 'importate'}` : ''));
+  const fila = [];
+  scheda.foto.forEach((f, i) => {
+    if (i > 0) {
+      const t = document.createElement('button');
+      t.className = `taglio ${tagli.has(i) ? 'si' : ''}`;
+      t.setAttribute('aria-label', tagli.has(i) ? 'Togli il taglio' : 'Metti un taglio');
+      t.onclick = () => { tagli.has(i) ? tagli.delete(i) : tagli.add(i); dettagli = []; dividi(); };
+      fila.push(t);
+    }
+    const b = tessera(f, i);
+    if (sel.has(i)) b.classList.add('sel');
+    b.onclick = (e) => scegli(i, e);
+    fila.push(b);
+  });
+  $('fila').replaceChildren(...fila);
+  aggiornaNonImportare();
+}
+function scegli(i, e) {
+  if (e.shiftKey && ultimoSel !== null) { for (let k = Math.min(i, ultimoSel); k <= Math.max(i, ultimoSel); k++) sel.add(k); }
+  else if (e.metaKey || e.ctrlKey) { sel.has(i) ? sel.delete(i) : sel.add(i); }
+  else sel = new Set([i]);
+  ultimoSel = i;
+  for (const b of document.querySelectorAll('#fila .f')) b.classList.toggle('sel', sel.has(+b.dataset.i));
+  aggiornaNonImportare();
+}
+function aggiornaNonImportare() {
+  const scelte = [...sel].map((i) => scheda.foto[i]).filter((f) => f.stato !== 'importata');
+  const tutteFuori = scelte.length && scelte.every((f) => esclusi.has(f.chiave));
+  $('nonImportare').textContent = tutteFuori ? 'Importa lo stesso' : 'Non importare';
+  $('nonImportare').disabled = !scelte.length;
+}
+$('nonImportare').onclick = () => {
+  const scelte = [...sel].map((i) => scheda.foto[i]).filter((f) => f.stato !== 'importata');
+  const rimetti = scelte.every((f) => esclusi.has(f.chiave));
+  for (const f of scelte) rimetti ? esclusi.delete(f.chiave) : esclusi.add(f.chiave);
+  dividi();
+};
+$('aDettagli').onclick = () => { bloccoOra = 0; mostraDettagli(); };
+
+// ---------- 4.4 Dettagli ----------
+const ULTIMI = ['pellicola', 'iso', 'sviluppo', 'diluizione'];
+function vuoto() {
+  const d = { nome: '', di_altri: false, lavoro: false, cliente: '', pellicola: '', iso: '', sviluppo: '', diluizione: '' };
+  for (const k of ULTIMI) d[k] = localStorage.getItem(`ultimo.${k}`) || ''; // si propone l'ultimo valore usato
+  return d;
+}
+function mostraDettagli() {
+  schermataImporta = 'sDettagli';
+  const bl = blocchi();
+  while (dettagli.length < bl.length) dettagli.push(vuoto());
+  dettagli.length = bl.length;
+  bloccoOra = Math.min(bloccoOra, bl.length - 1);
+  const parola = tipo === 'pellicola' ? 'Rullino' : 'Sessione';
+  mostraSchermata('sDettagli', `${parola} ${bloccoOra + 1} di ${bl.length}`);
+  const d = dettagli[bloccoOra], [a, b] = bl[bloccoOra];
+  $('dBlocco').textContent = `${b - a} foto · ${quando(scheda.foto[a].data, scheda.foto[b - 1].data)}`;
+  $('dNome').value = d.nome; $('dCliente').value = d.cliente;
+  $('dPellicola').value = d.pellicola; $('dIso').value = d.iso; $('dSviluppo').value = d.sviluppo; $('dDiluizione').value = d.diluizione;
+  document.querySelector(`[name=chi][value=${d.di_altri ? 'altri' : 'mie'}]`).checked = true;
+  document.querySelector(`[name=cosa][value=${d.lavoro ? 'lavoro' : 'personale'}]`).checked = true;
+  $('rPellicola').hidden = tipo !== 'pellicola';
+  $('dNome').previousSibling.textContent = d.di_altri ? 'Di chi sono ' : 'Nome ';
+  $('rCosa').hidden = d.di_altri;
+  $('rCliente').hidden = !d.lavoro || d.di_altri;
+  $('clienti').replaceChildren(...JSON.parse(localStorage.getItem('clienti') || '[]').map((c) => new Option(c)));
+  $('dPrima').disabled = bloccoOra === 0;
+  $('dDopo').disabled = bloccoOra === bl.length - 1;
+  $('dDopo').textContent = tipo === 'pellicola' ? 'Rullino dopo' : 'Sessione dopo';
+  $('dFoto').replaceChildren(...scheda.foto.slice(a, b).map((f) => tessera(f)));
+  $('dErrore').textContent = '';
+}
+function leggiDettagli() {
+  const d = dettagli[bloccoOra];
+  Object.assign(d, {
+    nome: $('dNome').value, cliente: $('dCliente').value, pellicola: $('dPellicola').value, iso: $('dIso').value,
+    sviluppo: $('dSviluppo').value, diluizione: $('dDiluizione').value,
+    di_altri: document.querySelector('[name=chi]:checked').value === 'altri',
+    lavoro: document.querySelector('[name=cosa]:checked').value === 'lavoro',
+  });
+}
+for (const r of document.querySelectorAll('[name=chi], [name=cosa]')) r.onchange = () => { leggiDettagli(); mostraDettagli(); };
+$('dPrima').onclick = () => { leggiDettagli(); bloccoOra--; mostraDettagli(); };
+$('dDopo').onclick = () => { leggiDettagli(); bloccoOra++; mostraDettagli(); };
+$('aCopia').onclick = async () => {
+  leggiDettagli();
+  // a un lavoro manca il cliente: Copia porta a quel blocco e indica il campo
+  const k = dettagli.findIndex((d) => d.lavoro && !d.di_altri && !d.cliente.trim());
+  if (k >= 0) { bloccoOra = k; mostraDettagli(); $('dErrore').textContent = 'Scrivi il cliente di questo lavoro'; $('dCliente').focus(); return; }
+  try {
+    const r = await invoke('prepara', { tipo, tagli: [...tagli], dettagli, esclusi: [...esclusi] });
+    if (tipo === 'pellicola') for (const k of ULTIMI) { const v = dettagli[dettagli.length - 1][k]; if (v) localStorage.setItem(`ultimo.${k}`, v); }
+    const clienti = new Set(JSON.parse(localStorage.getItem('clienti') || '[]'));
+    for (const d of dettagli) if (d.cliente.trim()) clienti.add(d.cliente.trim());
+    localStorage.setItem('clienti', JSON.stringify([...clienti]));
+    copia(r);
+  } catch (e) { $('dErrore').textContent = String(e); }
+};
+
+// ---------- 4.5 Copia ----------
+async function copia(r) {
+  schermataImporta = 'sCopia';
+  mostraSchermata('sCopia', 'Copia');
+  $('cFine').hidden = true; $('cRiprendi').hidden = true; $('cErrore').textContent = '';
+  if (r) $('cRiepilogo').textContent = `${r.file} file, ${byte(r.byte)}, in ${r.cartelle.length} ${r.cartelle.length === 1 ? 'cartella' : 'cartelle'}` +
+    (r.sicurezza_collegata ? ' · nell\'archivio e nella copia di sicurezza' : ' · solo nell\'archivio: la copia di sicurezza resta da completare');
+  $('cBarra').style.width = '0';
+  try {
+    const e = await invoke('copia');
+    cartelleFatte = e.cartelle;
+    const fuori = scheda ? scheda.foto.filter((f) => esclusi.has(f.chiave)).length : 0;
+    $('cStato').textContent = `Fatto: ${e.copiati} copie verificate` + (e.gia_presenti ? `, ${e.gia_presenti} già presenti e uguali` : '') +
+      (fuori ? ` · ${fuori === 1 ? '1 foto non importata resta' : `${fuori} foto non importate restano`} solo sulla scheda` : '');
+    $('cCartelle').replaceChildren(...e.cartelle.map((c) => Object.assign(document.createElement('div'), { textContent: c })));
+    $('cFine').hidden = !e.cartelle.length;
+    scheda = null; schermataImporta = 'sScheda';
+  } catch (e) {
+    $('cErrore').textContent = String(e);
+    $('cRiprendi').hidden = false;
+  }
+}
+listen('copia', (ev) => { const [n, t] = ev.payload; $('cBarra').style.width = `${(100 * n) / t}%`; $('cStato').textContent = `${n} di ${t}`; });
+$('riprendi').onclick = () => copia(null);
+$('chiudi').onclick = async () => { await invoke('chiudi_senza_riprendere'); scheda = null; inizio(); };
+$('mostra').onclick = () => invoke('mostra', { percorso: cartelleFatte[0] }).catch((e) => { $('cErrore').textContent = String(e); });
+
+// ---------- tastiera ----------
+$('aInizio').onclick = inizio;
+document.addEventListener('keydown', (e) => {
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key === '0') { e.preventDefault(); inizio(); }
+  if (schermata !== 'sDividi' || e.target.tagName === 'INPUT') return;
+  if (mod && e.key === 'a') { e.preventDefault(); sel = new Set(scheda.foto.map((_, i) => i)); dividi(); }
+  if (e.key === 'Escape') { sel = new Set(); dividi(); }
+});
+
+(async () => {
+  const a = await invoke('avvio');
+  if (a.cartella || a.misura) { location.href = 'index.html'; return; } // le misure della tappa 0 partono dalla passata
+  inizio();
+})();
+</script>
+</body>
+</html>

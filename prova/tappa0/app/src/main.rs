@@ -2,6 +2,7 @@
 // fatte in Rust e permette di segnare le foto parola per parola; da 3 sì propone le foto simili.
 // Uso per le misure: archivista-tappa0 --cartella <dir> --misura  (apre, scorre, stampa i numeri ed esce)
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod importa;
 use nucleo::gusto::{Passata, Registro};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -211,6 +212,7 @@ fn main() {
     tauri::Builder::default()
         .manage(avvio_args)
         .manage(Stato::default())
+        .manage(importa::StatoImporta::default())
         .register_uri_scheme_protocol("mini", |ctx, req| {
             // solo i nomi che fa nome_cache (esadecimale + .jpg): niente «..», sottocartelle o altri file
             let nome = req.uri().path().trim_start_matches('/').to_string();
@@ -220,7 +222,9 @@ fn main() {
                 None => tauri::http::Response::builder().status(404).body(vec![]).unwrap(),
             }
         })
-        .invoke_handler(tauri::generate_handler![apri, impronte, proposte, registro, giudica, chiudi_parola, scrivi_sidecar, avvio, registra])
+        .invoke_handler(tauri::generate_handler![apri, impronte, proposte, registro, giudica, chiudi_parola, scrivi_sidecar, avvio, registra,
+            importa::inizio, importa::salva_impostazioni, importa::apri_scheda, importa::prepara, importa::copia,
+            importa::chiudi_senza_riprendere, importa::completa, importa::mostra])
         .run(tauri::generate_context!())
         .expect("avvio di Tauri");
 }

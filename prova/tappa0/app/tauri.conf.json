@@ -11,6 +11,7 @@
     "windows": [
       {
         "label": "main",
+        "url": "importa.html",
         "title": "Archivista · tappa 0",
         "width": 1200,
         "height": 800
