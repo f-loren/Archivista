@@ -60,15 +60,27 @@ pub struct Ricerca<'a> {
 
 /// Parole di servizio: valgono solo dentro un nome intero («al chiuso», «di notte»), da sole non filtrano.
 const SERVIZIO: &str = "a ad al allo alla ai agli alle da dal dalla di del dello della dei degli delle in nel nella nei nelle \
-                        con su sul sulla per tra fra e ed o il lo la i gli le un uno una the an of on at with and foto fotografie photo photos";
+                        con su sul sulla per tra fra e ed o il lo la i gli le un uno una the an of on at with and foto fotografie photo photos \
+                        l all dall dell nell sull d"; // le ultime: articoli con l'apostrofo (D129)
 
 fn di_servizio(p: &str) -> bool {
     SERVIZIO.split_whitespace().any(|s| s == p)
 }
 
-// shortcut: gli accenti contano («citta» non trova «città»); se serve, toglierli qui da tutti e due i lati.
+const ACCENTATE: &str = "àáâãäåāăąèéêëēĕėęěìíîïĩīĭįòóôõöøōŏőùúûüũūŭůűųýÿçćĉċčñńņňśŝşšźżžďđġğĝģĥħĵķĺļľłŕŗřţťŧŵŷ";
+const SENZA: &str = "aaaaaaaaaeeeeeeeeeiiiiiiiiooooooooouuuuuuuuuuyycccccnnnnsssszzzddgggghhjkllllrrrtttwy";
+
+/// Toglie l'accento solo alle lettere latine (D129); le altre scritture restano come sono.
+fn senza_accento(c: char) -> char {
+    ACCENTATE.chars().position(|a| a == c).and_then(|i| SENZA.chars().nth(i)).unwrap_or(c)
+}
+
 fn parole(s: &str) -> Vec<String> {
-    s.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|p| !p.is_empty()).map(String::from).collect()
+    s.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|p| !p.is_empty())
+        .map(|p| p.chars().map(senza_accento).collect())
+        .collect()
 }
 
 impl Dizionario {
@@ -149,6 +161,15 @@ impl Dizionario {
                     .collect();
                 (!capi.is_empty()).then_some((j, capi))
             });
+            // D129: una parola che non è già una voce, da 3 lettere, completa qualsiasi parola di un nome («pesc» → «barca da pesca»)
+            let trovato = trovato.or_else(|| {
+                let w = &p[i];
+                if w.chars().count() < 3 || di_servizio(w) {
+                    return None;
+                }
+                let capi: HashSet<usize> = self.nomi.iter().filter(|(n, _)| n.iter().any(|x| x.starts_with(w.as_str()))).map(|&(_, v)| v).collect();
+                (!capi.is_empty()).then_some((i + 1, capi))
+            });
             match trovato {
                 Some((j, capi)) => {
                     let capi: HashSet<&str> = capi.into_iter().map(|c| self.voci[c].id.as_str()).collect();
@@ -211,6 +232,67 @@ mod test {
         assert_eq!(d.cerca("foto di cani"), d.cerca("cani"));
         assert_eq!(d.cerca("mare e monti").libere, d.cerca("mare monti").libere);
         assert!(italiane(&d, &d.cerca("al chiuso").termini[0]).contains(&"interno".into()), "i nomi interi restano");
+    }
+
+    fn piccolo() -> Dizionario {
+        Dizionario::leggi(
+            r#"{"versione_schema":1,"voci":[
+                {"id":"mare","it":"mare","en":"sea"},
+                {"id":"marea","it":"marea","en":"tide"},
+                {"id":"barca","it":"barca da pesca","en":"fishing boat"},
+                {"id":"citta","it":"città","en":"city"}]}"#,
+        )
+        .unwrap()
+    }
+
+    fn ids<'a>(r: &Ricerca<'a>) -> Vec<&'a str> {
+        let mut v: Vec<&str> = r.termini.iter().flatten().copied().collect();
+        v.sort();
+        v
+    }
+
+    #[test]
+    fn d129_il_prefisso_solo_se_la_parola_non_e_gia_una_voce() {
+        let d = piccolo();
+        assert_eq!(ids(&d.cerca("mare")), ["mare"], "«mare» è una voce: non completa «marea»");
+        assert_eq!(ids(&d.cerca("mar")), ["mare", "marea"]);
+    }
+
+    #[test]
+    fn d129_servono_almeno_tre_lettere() {
+        let d = piccolo();
+        assert_eq!(d.cerca("ma").libere, ["ma"]);
+        assert!(d.cerca("ma").termini.is_empty());
+        assert_eq!(ids(&d.cerca("bar")), ["barca"]);
+    }
+
+    #[test]
+    fn d129_il_prefisso_vale_per_qualsiasi_parola_della_voce() {
+        let d = piccolo();
+        assert_eq!(ids(&d.cerca("pesc")), ["barca"], "«pesc» trova «barca da pesca»");
+        assert_eq!(ids(&d.cerca("boa")), ["barca"], "anche in inglese");
+        assert_eq!(d.cerca("pesc mar").termini.len(), 2, "una parola alla volta");
+        let v = vero_dizionario();
+        assert!(italiane(&v, &v.cerca("orolog").termini[0]).contains(&"torre dell'orologio".into()));
+    }
+
+    #[test]
+    fn d129_gli_articoli_con_apostrofo_si_ignorano() {
+        let d = vero_dizionario();
+        assert_eq!(d.cerca("dell'orologio"), d.cerca("orologio"));
+        assert_eq!(d.cerca("cane nell'acqua").libere, d.cerca("cane acqua").libere);
+        assert_eq!(d.cerca("l'albero"), d.cerca("albero"));
+        assert!(d.cerca("all").termini.is_empty() && d.cerca("all").libere.is_empty());
+    }
+
+    #[test]
+    fn d129_gli_accenti_latini_non_contano() {
+        let d = piccolo();
+        assert_eq!(d.cerca("citta"), d.cerca("città"));
+        assert_eq!(ids(&d.cerca("CITTÀ")), ["citta"]);
+        let v = vero_dizionario();
+        assert!(italiane(&v, &v.cerca("henne").termini[0]).contains(&"henné".into()), "la voce scritta con l'accento si trova senza");
+        assert_eq!(parole("Ωμέγα"), ["ωμέγα"], "le lettere non latine restano");
     }
 
     #[test]
