@@ -16,6 +16,8 @@ Le parole dell'autore, riordinate:
 
 In una frase: un fotografo con migliaia di foto su disco oggi non le ritrova per contenuto, perché i file non hanno tag; Archivista dà un posto alle foto quando arrivano dalla scheda (Importa) e gliele fa ritrovare a parole (Cerca), riconoscendone il contenuto sul suo computer e scrivendo le parole nei sidecar.
 
+Il registro del gusto (D123-D128) nasce da una discussione pubblica sul tagging manuale dei riferimenti: l'AI descrive il contenuto ma non sa perché una foto piace; il gusto cambia nel tempo; conviene misurare lo scarto fra ciò che piace e ciò che si usa nel proprio lavoro.
+
 ## Destinazione
 
 La destinazione è la **v0.1 della SPEC** (`docs/SPEC.md` §9): il filo completo sul computer principale, su Mac, Windows e Linux (D106). Le versioni escono come Release su GitHub (D117, D122); la v0.0.1 è la prova di fattibilità della tappa 0. Poi la v0.2 (portatile e sincronizzazione) e la v0.3 (pubblicazione). La destinazione di FotoTag (beta v0.2, D42) vale per FotoTagMac.
@@ -52,6 +54,12 @@ Le decisioni D1-D96, dell'epoca FotoTag, sono in `docs/archivio/decisioni-fotota
 | 120 | 2026-12-14 | Riconoscimento | Sul Mac l'interprete usa anche le regole `scena` e `oggetti` del dizionario (Places365 e rilevatore di oggetti), come sul server. | Scelta dell'autore 14/12; conferma D109, chiude il dubbio col promemoria del server |
 | 121 | 2026-12-14 | Sidecar | Le parole del riconoscimento (e le parole mie) si scrivono nel sidecar sia in `dc:subject` sia in `lr:hierarchicalSubject`, così darktable le vede: darktable legge solo la gerarchia quando ci sono tutti e due (prova della tappa 0, 9/12). | «si» dell'autore 14/12, thread «Ripartire con lo sviluppo di Archivista». Precisa D99 |
 | 122 | 2026-12-15 | Distribuzione | Le versioni escono come Release su GitHub, con gli installatori creati dal workflow (per il Mac un .dmg con firma ad-hoc), dalla v0.0.1. Firma e notarizzazione restano aperte (Aperta 12). | «tutte» dell'autore 15/12 alle proposte del tagliando del 14/12 (P11), dopo la v0.0.1 pubblicata il 14/12. Supera D56 e D64 («niente DMG»); `docs/SPEC.md` §9 v0.3 |
+| 123 | 2026-12-20 | Registro del gusto | Ogni risposta della passata (sì, no, dubbio) si salva come evento datato (parola, foto, risposta, data) nel database dell'app e non si cancella mai. Nei file va solo il confermato. | Scelta dell'autore 20/12 (risposte sul registro del gusto); v0.1 |
+| 124 | 2026-12-20 | Peso nel tempo | peso = 0,15 + 0,85 · 0,5^(età / 365), con l'età contata in giorni d'uso dell'app. Le risposte recenti pesano di più, le vecchie non scendono mai sotto il 15%. | Scelta dell'autore 20/12 (risposte sul registro del gusto); v0.1 |
+| 125 | 2026-12-20 | Gruppi d'aspetto | Le parole dell'utente si raggruppano per aspetto: Composizione, Luce, Colore, Resa tecnica, Contenuto, Atmosfera (dallo schema PARA, Yang e altri, CVPR 2022). Nel file vanno come `Mie\|<Aspetto>\|<parola>`. | Scelta dell'autore 20/12 (risposte sul registro del gusto); v0.1; il ramo segue D112-D115 |
+| 126 | 2026-12-20 | Tasto «Dubbio» | Nella passata c'è un terzo tasto, «Dubbio», oltre a sì e no. Il dubbio si registra ma non insegna. | Scelta dell'autore 20/12 (risposte sul registro del gusto); v0.1 |
+| 127 | 2026-12-20 | Scarto fra ciò che piace e ciò che si pubblica | «Ciò che uso» = Stato «pubblicata». Lo scarto mensile si misura con la MMD² non distorta e un test di permutazione, su 3 mesi quando un mese ha meno di 15 foto. Si mostrano anche la quota di sì poi pubblicati e sei miniature. Mai la distanza fra le medie, che con pochi campioni è distorta. | Scelta dell'autore 20/12 (risposte sul registro del gusto); v0.2, vista «Come cambia il tuo gusto» |
+| 128 | 2026-12-20 | Come propone | Ogni foto si confronta con ciascun sì, non con la loro media (cache alla Tip-Adapter). I no allontanano (Rocchio). Una parte delle proposte è incerta e diversa, e le foto della stessa raffica non si ripetono. Il passaggio a un classificatore lineare (LP++) oltre gli 8-10 esempi si decide dopo la prova sui dati veri. Per le parole personali senza senso descrittivo («mio stile») il testo della parola non conta. | Scelta dell'autore 20/12 (risposte sul registro del gusto); *Proposta, da confermare con la prova D116* |
 
 ## Aperte
 
@@ -89,6 +97,7 @@ Proposte fatte al posto dell'autore, da confermare o da decidere.
 - Sandbox del Mac: se arriverà (il Mac App Store è fuori perimetro), il modello degli accessi va rivisto.
 - Isolare l'analisi in un processo separato, per contenere gli errori della GPU (vale anche con ONNX Runtime).
 - Se le impronte di SigLIP colgono anche le sensazioni («calma», «equilibrio») e lo stile, o solo il contenuto: lo dice la prova di Aperta 15.
+- Con quante risposte il peso dei recenti (D124) smette di essere rumore.
 - Cosa succede ai tag se un file taggato viene poi riesportato da un altro programma: verificato solo che Photomator non li mostra nel pannello Info.
 
 ## Fuori perimetro
@@ -101,3 +110,5 @@ Proposte fatte al posto dell'autore, da confermare o da decidere.
 - Il riordino in ogni forma, anche come modalità dell'app (D55).
 - Instagram e Cloudflare: il caricamento è uno script nel repo del sito (D74).
 - Ritocco delle immagini e calendario editoriale.
+- Addestrare o riaddestrare modelli per il gusto: si usano solo le impronte esistenti (D128).
+- Gusto mandato in cloud o condiviso fra utenti: il registro del gusto resta sul computer (D123).
