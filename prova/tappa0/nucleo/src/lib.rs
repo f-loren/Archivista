@@ -7,6 +7,7 @@ pub mod gusto;
 pub mod dizionario;
 pub mod interprete;
 pub mod specialisti;
+pub mod importa;
 
 use std::path::{Path, PathBuf};
 
@@ -40,6 +41,32 @@ pub fn foto_in(cartella: &Path) -> std::io::Result<Vec<PathBuf>> {
         .collect();
     v.sort();
     Ok(v)
+}
+
+/// Legge un registro JSON; se il file non c'è ancora, quello vuoto. Un file rotto è un errore, mai un registro vuoto.
+pub fn leggi_json<T: serde::de::DeserializeOwned + Default>(file: &Path) -> Result<T, String> {
+    match std::fs::read(file) {
+        Ok(b) => serde_json::from_slice(&b).map_err(|e| format!("{}: {e}", file.display())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(T::default()),
+        Err(e) => Err(format!("{}: {e}", file.display())),
+    }
+}
+
+/// Scrive su un file temporaneo e poi lo rinomina: un registro a metà non resta mai.
+pub fn salva_json<T: serde::Serialize>(dato: &T, file: &Path) -> Result<(), String> {
+    if let Some(d) = file.parent() {
+        std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
+    }
+    use std::io::Write;
+    let e = |x: std::io::Error| format!("{}: {x}", file.display());
+    let tmp = file.with_extension("tmp");
+    let mut f = std::fs::File::create(&tmp).map_err(e)?;
+    f.write_all(&serde_json::to_vec_pretty(dato).map_err(|x| x.to_string())?).map_err(e)?;
+    f.sync_all().map_err(e)?; // senza, dopo un'interruzione di corrente il nome nuovo può puntare a un file vuoto
+    if file.exists() {
+        std::fs::copy(file, file.with_extension("json.bak")).map_err(e)?; // la versione prima, se l'ultima si rompe
+    }
+    std::fs::rename(&tmp, file).map_err(e)
 }
 
 #[cfg(test)]

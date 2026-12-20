@@ -63,28 +63,11 @@ pub struct Registro {
 impl Registro {
     /// Un file che manca è un registro vuoto; uno illeggibile è un errore (non si sovrascrive il lavoro dell'utente).
     pub fn leggi(file: &Path) -> Result<Self, String> {
-        match std::fs::read(file) {
-            Ok(b) => serde_json::from_slice(&b).map_err(|e| format!("{}: {e}", file.display())),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
-            Err(e) => Err(format!("{}: {e}", file.display())),
-        }
+        crate::leggi_json(file)
     }
 
-    /// Scrive su un file temporaneo e poi lo rinomina: un registro a metà non resta mai.
     pub fn salva(&self, file: &Path) -> Result<(), String> {
-        if let Some(d) = file.parent() {
-            std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
-        }
-        use std::io::Write;
-        let e = |x: std::io::Error| format!("{}: {x}", file.display());
-        let tmp = file.with_extension("tmp");
-        let mut f = std::fs::File::create(&tmp).map_err(e)?;
-        f.write_all(&serde_json::to_vec_pretty(self).map_err(|x| x.to_string())?).map_err(e)?;
-        f.sync_all().map_err(e)?; // senza, dopo un'interruzione di corrente il nome nuovo può puntare a un file vuoto
-        if file.exists() {
-            std::fs::copy(file, file.with_extension("json.bak")).map_err(e)?; // la versione prima, se l'ultima si rompe
-        }
-        std::fs::rename(&tmp, file).map_err(e)
+        crate::salva_json(self, file)
     }
 
     /// Un giudizio sulla foto per la parola: sì, no, o None per toglierlo.
