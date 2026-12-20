@@ -161,6 +161,7 @@ pub fn blocchi(n: usize, tagli: &[usize]) -> Vec<std::ops::Range<usize>> {
 
 /// I dati che l'utente dà a un blocco (SPEC §4.4). Con `di_altri` il nome è quello del proprietario.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
 pub struct Dettagli {
     pub nome: String,
     pub di_altri: bool,
