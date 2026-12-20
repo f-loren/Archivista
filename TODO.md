@@ -1,6 +1,7 @@
 ## Consegna 2026-12-15 (thread «Riordinare consegne e stato di Archivista»)
 - Stato: ramo `main` allineato con GitHub (storia riscritta il 15/12 senza dati personali: la PR #1 è il commit 8e9c385; backup locali `backup/*`, mai da inviare); v0.0.1 pubblicata con il .dmg per Mac. Repository, misura dello scorrimento e decisione su `lr:hierarchicalSubject` (D121) sono fatti. Consegne vecchie: docs/log-consegne.md
 - Checklist:
+  - [ ] Importa (ramo `claude/importa`, solo locale): parte che lavora nel nucleo fatta il 20/12 (`nucleo/src/importa.rs`, criteri 2-9 coperti da test su cartelle finte); restano le schermate (Inizio, Scheda inserita, Dividi, Dettagli, Copia), lo scatto vuoto in Dividi e la scelta sul percorso del criterio 5
   - [ ] Codice di D118 (Cerca: parola incompleta trova le voci che cominciano così, accenti ignorati)
   - [ ] Codice di D121: scrivere le parole (anche le parole mie) pure in `lr:hierarchicalSubject`
   - [ ] D119 (HEIC nella v0.1): scegliere la via, la libreria image non li legge
