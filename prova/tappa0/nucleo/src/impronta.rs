@@ -4,7 +4,7 @@
 //! così il database di FotoTag si può riprendere senza ricalcolare nulla (SPEC §7).
 //! Le foto non cambiano mai da sole (SPEC §2 regola 5) e i sidecar sono file a parte: l'impronta resta uguale.
 //! Cambia solo se un programma riscrive la foto, o con «Scrivi nei file» (D4): lì chi scrive la foto
-//! deve poi chiamare `Db::cambia_impronta(percorso, vecchia, nuova)`.
+//! deve poi chiamare `Db::cambia_impronta(percorso, vecchia, nuova)`, prima di `registra` del file riscritto.
 // shortcut: si leggono solo i 64 KB iniziali e finali; una modifica che lascia uguali dimensione, testa e coda
 // (per esempio un ritocco in mezzo a un TIFF) non si vede. Se serve, aggiungere un pezzo preso a metà.
 use sha2::{Digest, Sha256};

@@ -4,7 +4,7 @@
 //! Le foto si riconoscono per impronta (`crate::impronta`), non per percorso: l'impronta sopravvive a spostamenti
 //! e cambi di nome (D156, D157), il percorso no.
 use rusqlite::{Connection, ErrorCode, OptionalExtension, TransactionBehavior};
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Ogni voce è una migrazione, in ordine; `user_version` dice quante ne sono già state fatte.
@@ -42,27 +42,36 @@ fn testo(percorso: &Path) -> Result<&str, String> {
     percorso.to_str().ok_or_else(|| format!("percorso non UTF-8, non si può registrare: {}", percorso.display()))
 }
 
-/// La chiave con cui un file sta nella colonna `percorso`: il percorso canonico, cioè assoluto, senza `.` e `..`, senza
-/// link simbolici e con maiuscole e accenti come li scrive il disco. Così lo stesso file, comunque lo si scriva (NFC o
-/// NFD su APFS, «X.JPG», «x/./a.nef»), ha una riga sola. Se il file non c'è più (`dimentica` dopo uno spostamento) si
-/// canonicalizza la cartella e si lascia il nome com'è.
-// shortcut: per un file sparito il nome non si riconduce alla grafia del disco; chi lo toglie lo scriva come l'aveva registrato.
+/// La chiave con cui un file sta nella colonna `percorso`: il percorso assoluto, senza `.` e `..`, scritto come l'ha dato
+/// chi scansiona. Il disco non si consulta: la chiave è la stessa con il disco collegato e staccato (D157), i link
+/// simbolici non la cambiano (la foto di `preferiti/` resta in `preferiti/`) e un vecchio nome non diventa quello nuovo
+/// dopo una rinomina di sole maiuscole.
+// shortcut: lo stesso file passato con grafie diverse (maiuscole, accenti NFC/NFD, alias o link a una cartella) ha righe diverse;
+// l'app passa i percorsi come li elenca il disco o come li restituisce `percorsi_di`. `sub/../x` si semplifica sul testo, anche se `sub` è un link.
 fn chiave(percorso: &Path) -> Result<String, String> {
     testo(percorso)?;
-    let c = std::fs::canonicalize(percorso).ok().or_else(|| {
-        let cartella = std::fs::canonicalize(percorso.parent().filter(|d| !d.as_os_str().is_empty())?).ok()?;
-        Some(cartella.join(percorso.file_name()?))
-    });
-    testo(c.as_deref().unwrap_or(percorso)).map(str::to_string)
+    let assoluto = std::path::absolute(percorso).map_err(|e| format!("{}: {e}", percorso.display()))?;
+    let mut k = PathBuf::new();
+    for c in assoluto.components() {
+        match c {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                k.pop();
+            }
+            c => k.push(c),
+        }
+    }
+    testo(&k).map(str::to_string)
 }
 
-/// Nanosecondi dall'epoca (negativi prima del 1970).
-fn nanosecondi(t: SystemTime) -> Result<i64, String> {
-    let n = match t.duration_since(UNIX_EPOCH) {
-        Ok(d) => i64::try_from(d.as_nanos()),
-        Err(e) => i64::try_from(e.duration().as_nanos()).map(|n| -n),
-    };
-    n.map_err(|_| "data di modifica fuori dai limiti".to_string())
+/// Nanosecondi dall'epoca (negativi prima del 1970). Una data oltre i limiti di i64 (circa 1677-2262, per esempio il
+/// FILETIME 0 del 1601 che arriva da copie fatte da Windows) si porta al limite: l'impronta non dipende dalla data.
+// shortcut: due date diverse fuori dai limiti hanno lo stesso valore, quindi il controllo «stessa data» di `registra` le vede uguali.
+fn nanosecondi(t: SystemTime) -> i64 {
+    match t.duration_since(UNIX_EPOCH) {
+        Ok(d) => i64::try_from(d.as_nanos()).unwrap_or(i64::MAX),
+        Err(e) => i64::try_from(e.duration().as_nanos()).map_or(i64::MIN, |n| -n),
+    }
 }
 
 impl Db {
@@ -127,7 +136,7 @@ impl Db {
 
     /// Impronta della foto. Se il percorso è già registrato con la stessa dimensione e la stessa data di modifica
     /// si restituisce quella salvata senza aprire il file (la seconda scansione di un archivio costa solo uno stat).
-    /// Il percorso si salva in forma canonica (`chiave`): lo stesso file scritto in modi diversi è una riga sola.
+    /// Il percorso si salva come lo dà chi chiama, reso assoluto e senza `.` e `..` (`chiave`).
     // shortcut: dimensione e data uguali = file uguale; un file riscritto con lo stesso mtime non si vede, quando serve si rifà l'impronta a mano.
     pub fn registra(&mut self, percorso: &Path) -> Result<String, String> {
         let p = testo(percorso)?;
@@ -135,7 +144,7 @@ impl Db {
         // Lo stat viene prima della lettura: se il file cambia nel mezzo, la data salvata è più vecchia e al giro dopo si rifà.
         let meta = std::fs::metadata(percorso).map_err(|e| format!("{p}: {e}"))?;
         let dimensione = i64::try_from(meta.len()).map_err(|_| format!("{p}: file troppo grande"))?;
-        let mtime = nanosecondi(meta.modified().map_err(|e| format!("{p}: {e}"))?)?;
+        let mtime = nanosecondi(meta.modified().map_err(|e| format!("{p}: {e}"))?);
         let nota: Option<(String, i64, i64)> = self
             .conn
             .query_row("SELECT impronta, dimensione, mtime_ns FROM foto WHERE percorso = ?1", [&k], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
@@ -220,7 +229,9 @@ impl Db {
     /// dalla vecchia alla nuova, e le parole di `scritte` si uniscono a quelle già presenti con la nuova, in una sola
     /// transazione. Le altre righe con la vecchia impronta (la copia di sicurezza, D49) sono file non riscritti: restano
     /// com'erano, e con loro le parole della vecchia impronta, che si tolgono solo quando non ne resta nessuna.
-    /// Va bene chiamarla prima o dopo `registra` del file riscritto; `registra` aggiorna dimensione e data.
+    /// Va chiamata PRIMA di `registra` del file riscritto (`registra` poi aggiorna dimensione e data). È idempotente: se
+    /// il percorso non è registrato con la vecchia impronta (già spostato, o mai registrato) non fa niente, così una
+    /// ripetizione non fa tornare parole che l'utente ha tolto nel frattempo.
     /// ATTENZIONE: ogni tabella futura con una colonna `impronta` va aggiunta qui sotto; il test
     /// `tabelle_con_impronta_sono_tutte_gestite` fallisce finché non lo si fa.
     pub fn cambia_impronta(&mut self, percorso: &Path, vecchia: &str, nuova: &str) -> Result<(), String> {
@@ -229,7 +240,9 @@ impl Db {
         }
         let p = chiave(percorso)?;
         let tx = self.conn.transaction().map_err(sql)?;
-        tx.execute("UPDATE foto SET impronta = ?3 WHERE percorso = ?1 AND impronta = ?2", (&p, vecchia, nuova)).map_err(sql)?;
+        if tx.execute("UPDATE foto SET impronta = ?3 WHERE percorso = ?1 AND impronta = ?2", (&p, vecchia, nuova)).map_err(sql)? == 0 {
+            return Ok(());
+        }
         tx.execute("INSERT OR IGNORE INTO scritte (impronta, campo, valore) SELECT ?2, campo, valore FROM scritte WHERE impronta = ?1", (vecchia, nuova)).map_err(sql)?;
         tx.execute("DELETE FROM scritte WHERE impronta = ?1 AND NOT EXISTS (SELECT 1 FROM foto WHERE impronta = ?1)", [vecchia]).map_err(sql)?;
         tx.commit().map_err(sql)
@@ -563,9 +576,10 @@ mod test {
         nuovo[100] = 9;
         std::fs::write(&a, &nuovo).unwrap();
         std::fs::File::options().write(true).open(&a).unwrap().set_modified(SystemTime::now() + Duration::from_secs(5)).unwrap();
-        let nuova = db.registra(&a).unwrap();
+        let nuova = crate::impronta::impronta(&a).unwrap();
         assert_ne!(nuova, vecchia);
         db.cambia_impronta(&a, &vecchia, &nuova).unwrap();
+        assert_eq!(db.registra(&a).unwrap(), nuova);
 
         assert_eq!(crate::impronta::impronta(&bk).unwrap(), vecchia);
         assert_eq!(db.registra(&bk).unwrap(), vecchia, "la copia non riscritta ha ancora la vecchia impronta");
@@ -576,7 +590,7 @@ mod test {
     }
 
     #[test]
-    fn stesso_file_scritto_in_modi_diversi_e_una_riga_sola() {
+    fn stesso_percorso_scritto_in_modi_diversi_e_una_riga_sola() {
         let d = cartella("grafie");
         let nfc = d.join("citt\u{e0}");
         std::fs::create_dir_all(nfc.join("sub")).unwrap();
@@ -584,13 +598,8 @@ mod test {
         std::fs::write(&x, b"contenuto della foto").unwrap();
         let mut db = Db::in_memoria().unwrap();
         let i = db.registra(&x).unwrap();
-        // './' e '..' valgono dappertutto; accento scomposto e maiuscole solo dove il disco li considera lo stesso file
-        let mut grafie = vec![nfc.join("./x.jpg"), nfc.join("sub/../x.jpg")];
-        for g in [d.join("citta\u{300}/x.jpg"), d.join("CITT\u{c0}/X.JPG")] {
-            if g.exists() {
-                grafie.push(g);
-            }
-        }
+        // './' e '..' si semplificano sul testo; maiuscole e accenti scomposti sono nomi diversi per la chiave (vedi `chiave`)
+        let grafie = vec![nfc.join("./x.jpg"), nfc.join("sub/../x.jpg"), nfc.join("sub/./../x.jpg")];
         for g in &grafie {
             assert_eq!(db.registra(g).unwrap(), i);
             assert_eq!(db.impronta_di(g).unwrap().as_deref(), Some(i.as_str()), "{}", g.display());
@@ -598,7 +607,86 @@ mod test {
         assert_eq!(conta(&db, "foto"), 1, "una riga per file");
         assert_eq!(db.percorsi_di(&i).unwrap().len(), 1, "nessuna copia fantasma");
         db.dimentica(grafie.last().unwrap()).unwrap();
-        assert_eq!(conta(&db, "foto"), 0, "dimentica toglie il file, comunque sia scritto");
+        assert_eq!(conta(&db, "foto"), 0, "dimentica toglie il file, comunque sia scritto il percorso");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn dimentica_il_vecchio_nome_dopo_una_rinomina_solo_di_maiuscole() {
+        let d = cartella("maiuscole");
+        let (a, grande) = (d.join("a.jpg"), d.join("A.jpg"));
+        std::fs::write(&a, b"contenuto della foto").unwrap();
+        let mut db = Db::in_memoria().unwrap();
+        let i = db.registra(&a).unwrap();
+        std::fs::rename(&a, &grande).unwrap();
+        db.registra(&grande).unwrap();
+        db.dimentica(&a).unwrap(); // il vecchio nome non c'è più: tocca solo la sua riga
+        assert_eq!(db.percorsi_di(&i).unwrap(), [grande.to_str().unwrap()]);
+        assert_eq!(db.impronta_di(&grande).unwrap(), Some(i));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn la_chiave_non_dipende_dal_disco_ne_dai_link() {
+        use std::os::unix::fs::symlink;
+        let d = cartella("link");
+        std::fs::create_dir_all(d.join("reale")).unwrap();
+        std::fs::create_dir_all(d.join("orig")).unwrap();
+        std::fs::create_dir_all(d.join("preferiti")).unwrap();
+        symlink(d.join("reale"), d.join("link")).unwrap();
+        std::fs::write(d.join("reale/x.jpg"), b"contenuto della foto").unwrap();
+        std::fs::write(d.join("orig/a.jpg"), b"altra foto").unwrap();
+        symlink(d.join("orig/a.jpg"), d.join("preferiti/a.jpg")).unwrap();
+        let (x, a) = (d.join("link/x.jpg"), d.join("preferiti/a.jpg"));
+        let mut db = Db::in_memoria().unwrap();
+        let i = db.registra(&x).unwrap();
+        let j = db.registra(&a).unwrap();
+        // la riga porta il percorso come l'ha dato chi scansiona, non quello del bersaglio del link
+        assert_eq!(db.percorsi_di(&i).unwrap(), [x.to_str().unwrap()]);
+        assert_eq!(db.percorsi_di(&j).unwrap(), [a.to_str().unwrap()]);
+        // disco staccato: la cartella dietro il link sparisce, il database risponde lo stesso (D157)
+        std::fs::remove_dir_all(d.join("reale")).unwrap();
+        assert_eq!(db.impronta_di(&x).unwrap(), Some(i.clone()));
+        db.imposta_sidecar_visto(&x, Some(7)).unwrap();
+        assert_eq!(db.sidecar_visto(&x).unwrap(), Some(7));
+        db.dimentica(&x).unwrap();
+        assert!(db.percorsi_di(&i).unwrap().is_empty());
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn cambia_impronta_ripetuta_non_fa_tornare_le_parole_tolte() {
+        let d = cartella("cambia-due-volte");
+        let (a, b) = (d.join("a.jpg"), d.join("b.jpg"));
+        std::fs::write(&a, b"abc").unwrap();
+        std::fs::write(&b, b"abc").unwrap();
+        let mut db = Db::in_memoria().unwrap();
+        let vecchia = db.registra(&a).unwrap();
+        db.registra(&b).unwrap();
+        db.imposta_scritte(&vecchia, "dc:subject", &v(&["mare"])).unwrap();
+        db.cambia_impronta(&a, &vecchia, "N").unwrap();
+        db.imposta_scritte("N", "dc:subject", &[]).unwrap(); // l'utente toglie «mare»
+        db.cambia_impronta(&a, &vecchia, "N").unwrap(); // stessa chiamata dopo un riavvio: `a` è già N
+        assert!(db.scritte("N", "dc:subject").unwrap().is_empty());
+        db.cambia_impronta(&d.join("sconosciuta.jpg"), &vecchia, "M").unwrap(); // percorso non registrato
+        assert!(db.scritte("M", "dc:subject").unwrap().is_empty());
+        assert_eq!(db.scritte(&vecchia, "dc:subject").unwrap(), ["mare"], "b ha ancora la vecchia");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn data_di_modifica_fuori_dai_limiti_non_ferma_la_registrazione() {
+        let d = cartella("data-strana");
+        let a = d.join("a.jpg");
+        std::fs::write(&a, b"contenuto della foto").unwrap();
+        let mut db = Db::in_memoria().unwrap();
+        // 1601-01-01 è il FILETIME 0 che arriva da copie fatte da Windows
+        let filetime_zero = UNIX_EPOCH - Duration::from_secs(11_644_473_600);
+        std::fs::File::options().write(true).open(&a).unwrap().set_modified(filetime_zero).unwrap();
+        let i = db.registra(&a).unwrap();
+        assert_eq!(i, crate::impronta::impronta(&a).unwrap());
+        assert_eq!(db.registra(&a).unwrap(), i, "la seconda volta salta la rilettura");
         std::fs::remove_dir_all(&d).unwrap();
     }
 

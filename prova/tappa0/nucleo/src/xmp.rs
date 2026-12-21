@@ -35,7 +35,8 @@ pub enum Valore {
     Seq(Vec<String>),
     /// Testi alternativi: (lingua, testo), la lingua va in `xml:lang` (`x-default`, `it-IT`…). Si legge con `leggi_alt`.
     Alt(Vec<(String, String)>),
-    /// Proprietà semplice. Il testo vuoto vale «togli il campo», come la lista vuota.
+    /// Proprietà semplice. Il testo vuoto, o di soli spazi e a capo (che alla rilettura non si distingue dal vuoto),
+    /// vale «togli il campo», come la lista vuota.
     Testo(String),
 }
 
@@ -44,7 +45,7 @@ impl Valore {
         match self {
             Valore::Bag(l) | Valore::Seq(l) => l.clone(),
             Valore::Alt(l) => l.iter().map(|(_, t)| t.clone()).collect(),
-            Valore::Testo(t) if t.is_empty() => vec![],
+            Valore::Testo(t) if t.trim().is_empty() => vec![],
             Valore::Testo(t) => vec![t.clone()],
         }
     }
@@ -62,14 +63,28 @@ pub struct Campo<'a> {
 
 /// Porta di `Scrittura.unisci` di FotoTag: restano le voci presenti che non sono né «già scritte da Archivista» né
 /// nelle nuove (cioè quelle di altri programmi), poi si aggiungono le nuove senza doppioni.
+/// Le voci si confrontano in forma NFC: «città» scritta con l'accento scomposto (da un altro programma o da un'altra
+/// tastiera) è la stessa parola. Delle voci uguali si tiene la prima; le nuove vengono dopo e vincono sulle esistenti.
 pub fn unisci(esistenti: &[String], gia_scritte: &[String], nuove: &[String]) -> Vec<String> {
-    let mut v: Vec<String> = esistenti.iter().filter(|e| !gia_scritte.contains(e) && !nuove.contains(e)).cloned().collect();
-    for n in nuove {
-        if !v.contains(n) {
-            v.push(n.clone());
+    let (gia, nu): (Vec<String>, Vec<String>) = (gia_scritte.iter().map(|s| nfc(s)).collect(), nuove.iter().map(|s| nfc(s)).collect());
+    let mut v: Vec<String> = vec![];
+    let mut chiavi: Vec<String> = vec![];
+    let da_tenere = esistenti.iter().filter(|e| !gia.contains(&nfc(e)) && !nu.contains(&nfc(e)));
+    for e in da_tenere.chain(nuove) {
+        let k = nfc(e);
+        if !chiavi.contains(&k) {
+            chiavi.push(k);
+            v.push(e.clone());
         }
     }
     v
+}
+
+fn nfc(s: &str) -> String {
+    use tokenizers::{normalizers::NFC, NormalizedString, Normalizer};
+    let mut n = NormalizedString::from(s);
+    NFC.normalize(&mut n).ok(); // NFC non fallisce: se mai, resta la stringa com'è
+    n.get().to_string()
 }
 
 // ---- lettura ----
@@ -423,7 +438,7 @@ pub fn proprietario(sidecar: &Path) -> Proprietario {
 // shortcut: due scritture della stessa dimensione nello stesso tick dell'orologio del disco non si distinguono
 // (exFAT: 2 secondi); se serve, confrontare anche il contenuto prima della rinomina.
 #[derive(Debug, PartialEq)]
-struct Visto { len: u64, modificato: Option<SystemTime> }
+pub(crate) struct Visto { len: u64, modificato: Option<SystemTime> }
 
 fn visto(m: &std::fs::Metadata) -> Visto {
     Visto { len: m.len(), modificato: m.modified().ok() }
@@ -431,13 +446,21 @@ fn visto(m: &std::fs::Metadata) -> Visto {
 
 /// Un nome corto e fisso accanto a `p` (stessa cartella, quindi stesso disco per la rinomina): allungare il nome del
 /// sidecar sforerebbe i 255 byte per le foto con il nome lungo.
+/// Un avanzo di un processo morto con lo stesso pid (i pid si riciclano) si salta: non deve sembrare «il sidecar c'è già».
+// shortcut: gli avanzi (`.archivista-*.tmp`) di processi morti restano in cartella; cancellarli senza sapere se chi li ha creati è
+// ancora vivo è peggio, quando servirà si toglieranno quelli più vecchi di un giorno.
 pub(crate) fn temporaneo(p: &Path) -> PathBuf {
     static N: AtomicU64 = AtomicU64::new(0);
-    p.with_file_name(format!(".archivista-{}-{}.tmp", std::process::id(), N.fetch_add(1, Ordering::Relaxed)))
+    loop {
+        let t = p.with_file_name(format!(".archivista-{}-{}.tmp", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+        if std::fs::symlink_metadata(&t).is_err() {
+            return t;
+        }
+    }
 }
 
 /// Legge il sidecar com'è (BOM e `\r\n` compresi) e segna dimensione e data viste. Non UTF-8: errore, niente conversioni.
-fn leggi_sidecar(p: &Path) -> io::Result<(String, Visto)> {
+pub(crate) fn leggi_sidecar(p: &Path) -> io::Result<(String, Visto)> {
     use std::io::Read;
     let mut f = std::fs::File::open(p)?;
     let v = visto(&f.metadata()?);
@@ -451,10 +474,13 @@ fn leggi_sidecar(p: &Path) -> io::Result<(String, Visto)> {
 /// permessi e, su macOS, attributi estesi e ACL), sync, controllo, rinomina.
 // shortcut: fuori da macOS `fs::copy` copia i permessi ma non gli attributi estesi, e il proprietario non si copia mai;
 // da rivedere se qualcuno li usa sui sidecar (serve una libreria per gli xattr).
-fn sostituisci(p: &Path, nuovo: &str, v: &Visto) -> io::Result<()> {
+pub(crate) fn sostituisci(p: &Path, nuovo: &str, v: &Visto) -> io::Result<()> {
     let originale = std::fs::metadata(p)?;
-    if originale.permissions().readonly() {
-        return Err(Error::new(ErrorKind::PermissionDenied, format!("{}: è in sola lettura, non lo tocco", p.display())));
+    // i bit di modo non bastano (flag «bloccato» del Finder, file di un altro utente, ACL): si prova ad aprirlo in scrittura,
+    // senza troncarlo, prima di fare il temporaneo (la copia porterebbe con sé il blocco e non si potrebbe più cancellare)
+    let scrivibile = !originale.permissions().readonly() && !matches!(std::fs::OpenOptions::new().write(true).open(p), Err(e) if e.kind() == ErrorKind::PermissionDenied);
+    if !scrivibile {
+        return Err(Error::new(ErrorKind::PermissionDenied, format!("{}: è in sola lettura o bloccato, non lo tocco", p.display())));
     }
     let tmp = temporaneo(p);
     let esito = (|| {
@@ -1014,6 +1040,29 @@ mod test {
         assert_eq!(unisci(&[], &[], &v(&["a", "b", "a"])), ["a", "b"]);
     }
 
+    #[test]
+    fn unisci_riconosce_la_stessa_parola_scritta_con_accento_scomposto() {
+        let (nfc, nfd) = ("citt\u{e0}", "citta\u{300}");
+        assert_eq!(unisci(&v(&[nfd]), &[], &v(&[nfc])), [nfc], "una voce sola, non due uguali a video");
+        // la parola che avevamo scritto noi, risalvata da un altro programma in NFD, si riconosce ancora come nostra
+        assert!(unisci(&v(&["Mario", nfd]), &v(&[nfc]), &[]) == ["Mario"]);
+        assert_eq!(unisci(&[], &[], &v(&[nfc, nfd])), [nfc]);
+    }
+
+    #[test]
+    fn testo_di_soli_spazi_toglie_il_campo_come_il_testo_vuoto() {
+        let nota = |t: &str| Campo { ns: NS_ARCHIVISTA, prefisso: "archivista", nome: "nota", valore: Some(Valore::Testo(t.into())) };
+        let voto = |t: &str| Campo { ns: NS_XMP, prefisso: "xmp", nome: "Rating", valore: Some(Valore::Testo(t.into())) };
+        for t in [" ", "\n", "  \t "] {
+            let con_nota = modifica(&darktable(), &[nota("scelta")]).unwrap();
+            let senza = modifica(&con_nota, &[nota(t)]).unwrap();
+            assert_eq!(leggi_testo(&senza, NS_ARCHIVISTA, "nota").unwrap(), None, "{t:?}");
+            let senza_voto = modifica(&darktable(), &[voto(t)]).unwrap(); // qui il voto è un attributo
+            assert_eq!(leggi_testo(&senza_voto, NS_XMP, "Rating").unwrap(), None, "{t:?}");
+            assert_eq!(modifica(&darktable(), &[nota(t)]).unwrap(), darktable(), "niente da togliere: il testo resta identico");
+        }
+    }
+
     // ---- (f) file veri in cartella temporanea ----
 
     fn cartella(nome: &str) -> PathBuf {
@@ -1101,6 +1150,21 @@ mod test {
             assert_eq!(std::fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o640);
         }
         assert_eq!(file_in(&dir), 2, "niente temporanei rimasti");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn un_avanzo_con_lo_stesso_pid_non_fa_credere_che_il_sidecar_ci_sia() {
+        let dir = cartella("avanzo");
+        let foto = foto_in(&dir, "a.jpg");
+        // un processo precedente con lo stesso pid è morto lasciando i suoi temporanei (qualunque contatore)
+        let avanzi: Vec<_> = (0..1000).map(|n| dir.join(format!(".archivista-{}-{n}.tmp", std::process::id()))).collect();
+        for a in &avanzi {
+            std::fs::write(a, b"avanzo").unwrap();
+        }
+        assert_eq!(aggiorna(&foto, &campi()).unwrap(), Aggiornamento::Creato);
+        assert_eq!(crea_nuovo(&dir.join("b.jpg.xmp"), "x").unwrap(), ());
+        assert_eq!(file_in(&dir), 1000 + 3, "gli avanzi altrui non si toccano, il nostro temporaneo va via");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

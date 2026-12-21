@@ -47,15 +47,20 @@ pub(crate) fn valido(v: &str) -> bool {
     !v.chars().any(|c| (c < ' ' && !matches!(c, '\t' | '\n' | '\r')) || c == '\u{FFFE}' || c == '\u{FFFF}')
 }
 
+fn controlla_parole(parole: &[&str], gerarchia: &[&str]) -> std::io::Result<()> {
+    match parole.iter().chain(gerarchia).find(|v| !valido(v)) {
+        Some(v) => Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, format!("parola con caratteri non ammessi in XML: {v:?}"))),
+        None => Ok(()),
+    }
+}
+
 /// Crea il sidecar; se ne esiste già uno (di darktable, Lightroom…) si ferma con un errore e non lo tocca.
 pub fn crea(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Result<PathBuf> {
     use std::io::{Error, ErrorKind};
     if !foto.is_file() {
         return Err(Error::new(ErrorKind::NotFound, format!("{}: la foto non c'è", foto.display())));
     }
-    if let Some(v) = parole.iter().chain(gerarchia).find(|v| !valido(v)) {
-        return Err(Error::new(ErrorKind::InvalidInput, format!("parola con caratteri non ammessi in XML: {v:?}")));
-    }
+    controlla_parole(parole, gerarchia)?;
     let p = percorso(foto);
     // prima un file temporaneo completo, poi un collegamento al nome vero: hard_link fallisce se il sidecar
     // c'è già (anche se compare all'ultimo momento) e il nome vero non esiste mai a metà
@@ -97,6 +102,14 @@ pub fn scrivi(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Resu
     }
     if !nostro(&p) {
         return Ok(Scrittura::Saltato);
+    }
+    let (attuale, visto) = crate::xmp::leggi_sidecar(&p)?;
+    if roxmltree::Document::parse(&attuale).is_err() {
+        // nostro ma troncato (la strada senza collegamenti fisici non è atomica: disco pieno, scheda estratta): non c'è
+        // niente da conservare e `aggiorna` lo rifiuterebbe a ogni giro, quindi si riscrive per intero, con gli stessi controlli
+        controlla_parole(parole, gerarchia)?;
+        crate::xmp::sostituisci(&p, &testo(parole, gerarchia), &visto)?;
+        return Ok(Scrittura::Aggiornato);
     }
     let bag = |v: &[&str]| Some(Valore::Bag(v.iter().map(|s| s.to_string()).collect()));
     let campi = [
@@ -200,6 +213,56 @@ mod test {
         assert_eq!(std::fs::read_to_string(&p).unwrap(), prima);
         std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "niente temporanei rimasti");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn scrivi_ripara_un_sidecar_nostro_troncato() {
+        let dir = std::env::temp_dir().join(format!("archivista-scrivi-troncato-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a.jpg");
+        std::fs::write(&a, b"x").unwrap();
+        let intero = testo(&["uno"], &[]);
+        // interrotto a metà (scheda estratta, disco pieno) dalla strada senza collegamenti fisici
+        let mozzo = &intero[..intero.find("x:xmptk=\"Archivista\"").unwrap() + 21 + 40];
+        std::fs::write(percorso(&a), mozzo).unwrap();
+        assert!(nostro(&percorso(&a)));
+        assert_eq!(scrivi(&a, &["uno", "due"], &["Mie|uno"]).unwrap(), Scrittura::Aggiornato);
+        let t = std::fs::read_to_string(percorso(&a)).unwrap();
+        assert_eq!(leggi_lista(&t, NS_DC, "subject").unwrap(), ["uno", "due"]);
+        assert_eq!(leggi_lista(&t, NS_LR, "hierarchicalSubject").unwrap(), ["Mie|uno"]);
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "niente temporanei rimasti");
+        // un sidecar nostro ma che non è XMP per un altro motivo (non UTF-8) non si tocca
+        std::fs::write(percorso(&a), b"x:xmptk=\"Archivista\" \xff").unwrap();
+        assert_eq!(scrivi(&a, &["uno"], &[]).unwrap(), Scrittura::Saltato);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn sidecar_bloccato_nel_finder_non_lascia_avanzi() {
+        use std::process::Command;
+        struct Sblocca(PathBuf); // lo sblocco avviene anche se un assert fallisce
+        impl Drop for Sblocca {
+            fn drop(&mut self) {
+                Command::new("chflags").arg("nouchg").arg(&self.0).status().ok();
+            }
+        }
+        let dir = std::env::temp_dir().join(format!("archivista-scrivi-uchg-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a.jpg");
+        std::fs::write(&a, b"x").unwrap();
+        scrivi(&a, &["uno"], &[]).unwrap();
+        let p = percorso(&a);
+        assert!(Command::new("chflags").arg("uchg").arg(&p).status().unwrap().success());
+        let _sblocca = Sblocca(p.clone());
+        let prima = std::fs::read_to_string(&p).unwrap();
+        assert_eq!(scrivi(&a, &["uno", "due"], &[]).unwrap_err().kind(), std::io::ErrorKind::PermissionDenied);
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), prima);
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "nessun temporaneo bloccato rimasto");
+        drop(_sblocca);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
