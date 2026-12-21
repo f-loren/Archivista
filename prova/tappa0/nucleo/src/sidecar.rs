@@ -1,4 +1,4 @@
-//! Sidecar XMP nuovo accanto a una foto JPG/TIFF/HEIC: `foto.jpg.xmp` (SPEC §6, proposta sul nome).
+//! Sidecar XMP accanto a una foto: RAW `foto.xmp`, JPG/TIFF/HEIC `foto.jpg.xmp` (SPEC §6).
 //! Tappa 0: solo creazione. Un sidecar che esiste già non si tocca mai (aggiornarlo è lavoro della tappa 2,
 //! come `SidecarXMP.swift` di FotoTag che cambia solo i suoi campi).
 use std::io::Write;
@@ -7,7 +7,14 @@ use std::path::{Path, PathBuf};
 // L'aggiornamento campo per campo (sidecar già esistenti, anche di altri programmi) sta in `xmp.rs`.
 pub use crate::xmp::{aggiorna, leggi_alt, leggi_lista, leggi_testo, modifica, proprietario, unisci, Aggiornamento, Campo, Proprietario, Valore, NS_ARCHIVISTA, NS_DC, NS_LR, NS_XMP};
 
+const RAW: [&str; 18] = ["nef", "nrw", "arw", "srf", "sr2", "cr2", "cr3", "crw", "dng", "raf", "orf", "rw2", "pef", "srw", "x3f", "3fr", "iiq", "rwl"];
+
+/// Sidecar accanto alla foto (SPEC §6, scelta di Lorenzo 21/12): RAW `DSC_0412.xmp` (D18); JPG, TIFF e HEIC `DSC_0412.jpg.xmp`,
+/// perché `DSC_0412.NEF` e `DSC_0412.jpg` nella stessa cartella non devono finire nello stesso sidecar.
 pub fn percorso(foto: &Path) -> PathBuf {
+    if foto.extension().and_then(|e| e.to_str()).is_some_and(|e| RAW.contains(&e.to_ascii_lowercase().as_str())) {
+        return foto.with_extension("xmp");
+    }
     let mut s = foto.as_os_str().to_owned();
     s.push(".xmp");
     PathBuf::from(s)
@@ -122,6 +129,14 @@ pub fn scrivi(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Resu
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn nome_del_sidecar_raw_e_non_raw() {
+        assert_eq!(percorso(Path::new("/a/DSC_0412.NEF")), Path::new("/a/DSC_0412.xmp"));
+        assert_eq!(percorso(Path::new("/a/DSC_0412.dng")), Path::new("/a/DSC_0412.xmp"));
+        assert_eq!(percorso(Path::new("/a/DSC_0412.jpg")), Path::new("/a/DSC_0412.jpg.xmp"));
+        assert_eq!(percorso(Path::new("/a/DSC_0412.tif")), Path::new("/a/DSC_0412.tif.xmp"));
+    }
 
     #[test]
     fn non_sovrascrive_e_scappa_i_caratteri() {
