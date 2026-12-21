@@ -297,6 +297,7 @@ mod test {
         let attesa: i64 = db.conn.pragma_query_value(None, "busy_timeout", |r| r.get(0)).unwrap();
         let fk: i64 = db.conn.pragma_query_value(None, "foreign_keys", |r| r.get(0)).unwrap();
         assert_eq!((attesa, fk), (5000, 1));
+        drop(db); // su Windows la cartella non si toglie con il database ancora aperto
         std::fs::remove_dir_all(&d).unwrap();
     }
 
@@ -675,6 +676,8 @@ mod test {
         std::fs::remove_dir_all(&d).unwrap();
     }
 
+    // solo unix: su Windows `set_modified` rifiuta la data 0 (1601), quindi lì il caso non si può preparare
+    #[cfg(unix)]
     #[test]
     fn data_di_modifica_fuori_dai_limiti_non_ferma_la_registrazione() {
         let d = cartella("data-strana");
