@@ -4,14 +4,17 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+// L'aggiornamento campo per campo (sidecar già esistenti, anche di altri programmi) sta in `xmp.rs`.
+pub use crate::xmp::{aggiorna, leggi_alt, leggi_lista, leggi_testo, modifica, proprietario, unisci, Aggiornamento, Campo, Proprietario, Valore, NS_ARCHIVISTA, NS_DC, NS_LR, NS_XMP};
+
 pub fn percorso(foto: &Path) -> PathBuf {
     let mut s = foto.as_os_str().to_owned();
     s.push(".xmp");
     PathBuf::from(s)
 }
 
-fn xml(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+pub(crate) fn xml(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\r', "&#13;")
 }
 
 fn bag(nome: &str, valori: &[&str]) -> String {
@@ -39,8 +42,9 @@ pub fn testo(parole: &[&str], gerarchia: &[&str]) -> String {
 }
 
 /// Caratteri che XML 1.0 non ammette nemmeno come entità: un valore che li contiene renderebbe illeggibile tutto il file.
-fn valido(v: &str) -> bool {
-    !v.chars().any(|c| (c < ' ' && !matches!(c, '\t' | '\n')) || c == '\u{FFFE}' || c == '\u{FFFF}')
+/// Il ritorno a capo è ammesso: `xml` lo scrive come `&#13;`, così il parser non lo normalizza.
+pub(crate) fn valido(v: &str) -> bool {
+    !v.chars().any(|c| (c < ' ' && !matches!(c, '\t' | '\n' | '\r')) || c == '\u{FFFE}' || c == '\u{FFFF}')
 }
 
 /// Crea il sidecar; se ne esiste già uno (di darktable, Lightroom…) si ferma con un errore e non lo tocca.
@@ -55,7 +59,7 @@ pub fn crea(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Result
     let p = percorso(foto);
     // prima un file temporaneo completo, poi un collegamento al nome vero: hard_link fallisce se il sidecar
     // c'è già (anche se compare all'ultimo momento) e il nome vero non esiste mai a metà
-    let tmp = PathBuf::from(format!("{}.archivista-{}.tmp", p.display(), std::process::id()));
+    let tmp = crate::xmp::temporaneo(&p);
     let scrivi = || -> std::io::Result<()> {
         let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp)?;
         f.write_all(testo(parole, gerarchia).as_bytes())?;
@@ -83,11 +87,10 @@ pub fn nostro(p: &Path) -> bool {
     std::fs::read_to_string(p).is_ok_and(|t| t.contains("x:xmptk=\"Archivista\""))
 }
 
-/// Crea il sidecar se manca, lo riscrive se è nostro, lo salta se è di un altro programma (darktable, Lightroom…).
-// shortcut: un sidecar nostro si riscrive per intero, quindi oggi può tenere solo le parole mie;
-// quando anche il riconoscimento ci scriverà (D99) serve l'aggiornamento campo per campo della tappa 2.
+/// Crea il sidecar se manca, aggiorna le sole parole se è nostro, lo salta se è di un altro programma (darktable, Lightroom…).
+/// Un sidecar nostro passa da `aggiorna`: gli altri campi (rifiutate, nota, tavola…) restano, e valgono permessi,
+/// sola lettura e controllo «è cambiato nel frattempo» di quella strada.
 pub fn scrivi(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Result<Scrittura> {
-    use std::io::{Error, ErrorKind};
     let p = percorso(foto);
     if !p.exists() {
         return crea(foto, parole, gerarchia).map(|_| Scrittura::Creato);
@@ -95,21 +98,12 @@ pub fn scrivi(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Resu
     if !nostro(&p) {
         return Ok(Scrittura::Saltato);
     }
-    if !foto.is_file() {
-        return Err(Error::new(ErrorKind::NotFound, format!("{}: la foto non c'è", foto.display())));
-    }
-    if let Some(v) = parole.iter().chain(gerarchia).find(|v| !valido(v)) {
-        return Err(Error::new(ErrorKind::InvalidInput, format!("parola con caratteri non ammessi in XML: {v:?}")));
-    }
-    let tmp = PathBuf::from(format!("{}.archivista-{}.tmp", p.display(), std::process::id()));
-    let esito = (|| {
-        let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp)?;
-        f.write_all(testo(parole, gerarchia).as_bytes())?;
-        f.sync_all()?;
-        std::fs::rename(&tmp, &p)
-    })();
-    std::fs::remove_file(&tmp).ok();
-    esito.map(|_| Scrittura::Aggiornato)
+    let bag = |v: &[&str]| Some(Valore::Bag(v.iter().map(|s| s.to_string()).collect()));
+    let campi = [
+        Campo { ns: NS_DC, prefisso: "dc", nome: "subject", valore: bag(parole) },
+        Campo { ns: NS_LR, prefisso: "lr", nome: "hierarchicalSubject", valore: bag(gerarchia) },
+    ];
+    aggiorna(foto, &campi).map(|_| Scrittura::Aggiornato)
 }
 
 #[cfg(test)]
@@ -149,6 +143,82 @@ mod test {
         assert_eq!(scrivi(&b, &["calma"], &["Mie|calma"]).unwrap(), Scrittura::Saltato);
         assert!(!std::fs::read_to_string(percorso(&b)).unwrap().contains("calma"));
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 4, "niente temporanei rimasti");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn rifiutate_nota_voto() -> Vec<Campo<'static>> {
+        vec![
+            Campo { ns: NS_ARCHIVISTA, prefisso: "archivista", nome: "rifiutate", valore: Some(Valore::Bag(vec!["gatto".into()])) },
+            Campo { ns: NS_ARCHIVISTA, prefisso: "archivista", nome: "nota", valore: Some(Valore::Testo("perche' l'ho scelta".into())) },
+            Campo { ns: NS_XMP, prefisso: "xmp", nome: "Rating", valore: Some(Valore::Testo("4".into())) },
+        ]
+    }
+
+    #[test]
+    fn scrivi_tiene_i_campi_che_non_conosce() {
+        let dir = std::env::temp_dir().join(format!("archivista-scrivi-campi-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a.jpg");
+        std::fs::write(&a, b"x").unwrap();
+        // il sidecar nasce da `aggiorna` (porta lo stesso x:xmptk) e ha campi che `scrivi` non conosce
+        assert_eq!(aggiorna(&a, &rifiutate_nota_voto()).unwrap(), crate::xmp::Aggiornamento::Creato);
+        assert!(nostro(&percorso(&a)));
+        assert_eq!(scrivi(&a, &["calma"], &["Mie|calma"]).unwrap(), Scrittura::Aggiornato);
+        let t = std::fs::read_to_string(percorso(&a)).unwrap();
+        assert_eq!(leggi_lista(&t, NS_DC, "subject").unwrap(), ["calma"]);
+        assert_eq!(leggi_lista(&t, NS_LR, "hierarchicalSubject").unwrap(), ["Mie|calma"]);
+        assert_eq!(leggi_lista(&t, NS_ARCHIVISTA, "rifiutate").unwrap(), ["gatto"]);
+        assert_eq!(leggi_testo(&t, NS_ARCHIVISTA, "nota").unwrap().as_deref(), Some("perche' l'ho scelta"));
+        assert_eq!(leggi_testo(&t, NS_XMP, "Rating").unwrap().as_deref(), Some("4"));
+        // niente parole: i due campi se ne vanno, gli altri restano
+        assert_eq!(scrivi(&a, &[], &[]).unwrap(), Scrittura::Aggiornato);
+        let t = std::fs::read_to_string(percorso(&a)).unwrap();
+        assert!(leggi_lista(&t, NS_DC, "subject").unwrap().is_empty() && leggi_lista(&t, NS_ARCHIVISTA, "rifiutate").unwrap() == ["gatto"]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn scrivi_tiene_i_permessi_e_rispetta_la_sola_lettura() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("archivista-scrivi-perm-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a.jpg");
+        std::fs::write(&a, b"x").unwrap();
+        scrivi(&a, &["calma"], &[]).unwrap();
+        let p = percorso(&a);
+        let modo = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600)).unwrap();
+        assert_eq!(scrivi(&a, &["calma", "equilibrio"], &[]).unwrap(), Scrittura::Aggiornato);
+        assert_eq!(modo(&p), 0o600, "permessi persi");
+        // protetto dall'utente: non si sostituisce
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o444)).unwrap();
+        let prima = std::fs::read_to_string(&p).unwrap();
+        assert_eq!(scrivi(&a, &["altro"], &[]).unwrap_err().kind(), std::io::ErrorKind::PermissionDenied);
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), prima);
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "niente temporanei rimasti");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn nome_lungo_e_ritorno_a_capo() {
+        let dir = std::env::temp_dir().join(format!("archivista-scrivi-lungo-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        // sidecar di 254 byte: legale (limite 255), il temporaneo non deve allungare il nome
+        let a = dir.join(format!("{}.jpg", "a".repeat(246)));
+        std::fs::write(&a, b"x").unwrap();
+        crea(&a, &["uno"], &[]).unwrap();
+        assert_eq!(scrivi(&a, &["uno", "due"], &[]).unwrap(), Scrittura::Aggiornato);
+        // un a capo dentro una parola fa il giro del file
+        let b = dir.join("b.jpg");
+        std::fs::write(&b, b"x").unwrap();
+        crea(&b, &["riga1\rriga2"], &[]).unwrap();
+        let t = std::fs::read_to_string(percorso(&b)).unwrap();
+        assert_eq!(leggi_lista(&t, NS_DC, "subject").unwrap(), ["riga1\rriga2"]);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
