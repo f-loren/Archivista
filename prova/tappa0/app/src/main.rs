@@ -205,6 +205,7 @@ fn main() {
         misura: args.iter().any(|a| a == "--misura"),
     };
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(avvio_args)
         .manage(Stato::default())
         .manage(importa::StatoImporta::default())
@@ -218,7 +219,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![apri, impronte, proposte, registro, giudica, chiudi_parola, scrivi_sidecar, avvio, registra,
-            importa::inizio, importa::salva_impostazioni, importa::apri_scheda, importa::prepara, importa::copia,
+            importa::inizio, importa::leggi_impostazioni, importa::scegli_cartella, importa::salva_impostazioni, importa::apri_scheda, importa::prepara, importa::copia,
             importa::chiudi_senza_riprendere, importa::completa, importa::mostra])
         .run(tauri::generate_context!())
         .expect("avvio di Tauri");

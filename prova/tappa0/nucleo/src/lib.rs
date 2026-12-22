@@ -16,16 +16,21 @@ use std::path::{Path, PathBuf};
 
 /// Apre una foto già raddrizzata secondo l'orientamento EXIF. Tutto ciò che guarda i pixel passa di qui.
 pub fn apri(foto: &Path) -> image::ImageResult<image::DynamicImage> {
-    raddrizza(image::ImageReader::open(foto)?.into_decoder()?)
+    raddrizza(image::ImageReader::open(foto)?.into_decoder()?, None)
 }
 
 /// Come `apri`, ma da byte già in memoria (Archivista server); il formato si riconosce dal contenuto.
 pub fn apri_byte(byte: &[u8]) -> image::ImageResult<image::DynamicImage> {
-    raddrizza(image::ImageReader::new(std::io::Cursor::new(byte)).with_guessed_format()?.into_decoder()?)
+    apri_girata(byte, None)
 }
 
-fn raddrizza(mut d: impl image::ImageDecoder) -> image::ImageResult<image::DynamicImage> {
-    let o = d.orientation().unwrap_or(image::metadata::Orientation::NoTransforms); // EXIF rotto: la foto si apre com'è
+/// Come `apri_byte`, ma girata come dice chi chiama (l'anteprima di un RAW); con `None` vale il suo EXIF.
+pub(crate) fn apri_girata(byte: &[u8], giro: Option<image::metadata::Orientation>) -> image::ImageResult<image::DynamicImage> {
+    raddrizza(image::ImageReader::new(std::io::Cursor::new(byte)).with_guessed_format()?.into_decoder()?, giro)
+}
+
+fn raddrizza(mut d: impl image::ImageDecoder, giro: Option<image::metadata::Orientation>) -> image::ImageResult<image::DynamicImage> {
+    let o = giro.unwrap_or_else(|| d.orientation().unwrap_or(image::metadata::Orientation::NoTransforms)); // EXIF rotto: la foto si apre com'è
     image::Limits::default().reserve(d.total_bytes())?; // il tetto di 512 MiB di image::open, che from_decoder salta
     let mut img = image::DynamicImage::from_decoder(d)?;
     img.apply_orientation(o);

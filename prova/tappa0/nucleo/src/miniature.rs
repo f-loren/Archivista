@@ -1,5 +1,7 @@
+use image::metadata::Orientation;
 use rayon::prelude::*;
 use std::hash::{Hash, Hasher};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 pub const LATO: u32 = 256;
@@ -24,13 +26,79 @@ pub fn miniatura(foto: &Path, cache: &Path) -> Result<PathBuf, String> {
     if dest.exists() {
         return Ok(dest);
     }
-    let img = crate::apri(foto).map_err(|e| format!("{}: {e}", foto.display()))?;
+    let img = if crate::importa::e_raw(foto) { apri_raw(foto) } else { crate::apri(foto).map_err(|e| e.to_string()) };
+    let img = img.map_err(|e| format!("{}: {e}", foto.display()))?;
     let t = img.thumbnail(LATO, LATO).to_rgb8();
     // scrittura su file temporaneo e rinomina: una miniatura a metà non resta mai in cache
     let tmp = dest.with_extension("tmp");
     t.save_with_format(&tmp, image::ImageFormat::Jpeg).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp, &dest).map_err(|e| e.to_string())?;
     Ok(dest)
+}
+
+/// La testata del JPEG che comincia all'inizio di `b`, se è di un tipo che si apre (non quello senza perdita dei dati RAW):
+/// il lato lungo e dove comincia la parte compressa. Oltre 100 segmenti non è un JPEG di fotocamera.
+fn testata_jpeg(b: &[u8]) -> Option<(u32, usize)> {
+    let (mut j, mut lato) = (2, 0);
+    for _ in 0..100 {
+        let &[0xff, m, a, c] = b.get(j..j + 4)? else { return None };
+        if matches!(m, 0xc0..=0xc2) {
+            let d = b.get(j + 5..j + 9)?;
+            lato = u32::from(u16::from_be_bytes([d[0], d[1]]).max(u16::from_be_bytes([d[2], d[3]])));
+        }
+        j += 2 + usize::from(u16::from_be_bytes([a, c]));
+        if m == 0xda {
+            return (lato > 0).then_some((lato, j));
+        }
+    }
+    None
+}
+
+/// L'anteprima JPEG che la fotocamera mette dentro il RAW: si cerca nei byte, senza leggere il formato di ogni marca.
+/// La più piccola che basta per la miniatura; se nessuna basta, la più grande. Ogni byte si scorre una volta sola:
+/// un file rovinato non deve bloccare la scheda.
+// shortcut: in un DNG compresso con perdita i riquadri dell'immagine sono JPEG normali e potrebbero passare per anteprima: da provare con un file vero.
+fn anteprima(b: &[u8]) -> Option<(u32, &[u8])> {
+    let mut trovate = vec![];
+    let (mut i, mut senza_fine_da) = (0, b.len()); // da `senza_fine_da` in poi non c'è la fine di nessun JPEG
+    while i + 3 <= b.len() {
+        let testata = (b[i..i + 3] == [0xff, 0xd8, 0xff]).then(|| testata_jpeg(&b[i..])).flatten();
+        let Some((lato, inizio)) = testata else {
+            i += 1;
+            continue;
+        };
+        let inizio = i + inizio;
+        let coda = b.get(inizio..(senza_fine_da + 1).min(b.len())).unwrap_or_default();
+        let Some(p) = coda.windows(2).position(|w| w == [0xff, 0xd9]) else {
+            senza_fine_da = senza_fine_da.min(inizio);
+            i += 1;
+            continue;
+        };
+        let fine = inizio + p + 2;
+        trovate.push((lato, &b[i..fine]));
+        i = fine;
+    }
+    trovate.into_iter().min_by_key(|&(lato, _)| if lato >= LATO { lato } else { u32::MAX - lato })
+}
+
+/// Le anteprime stanno in testa al file: di solito basta leggere questo, senza tutto il RAW dalla scheda.
+const TESTA: u64 = 2 << 20;
+
+// shortcut: in RAF, RW2, ORF e CR3 vale l'orientamento scritto nell'anteprima; se manca (CR3) una foto verticale resta coricata.
+fn apri_raw(foto: &Path) -> Result<image::DynamicImage, String> {
+    let e = |x: std::io::Error| x.to_string();
+    let mut f = std::fs::File::open(foto).map_err(e)?;
+    let mut b = vec![];
+    (&mut f).take(TESTA).read_to_end(&mut b).map_err(e)?;
+    if !anteprima(&b).is_some_and(|(lato, _)| lato >= LATO) {
+        f.read_to_end(&mut b).map_err(e)?;
+    }
+    let (_, jpg) = anteprima(&b).ok_or("nessuna anteprima dentro il RAW")?;
+    // l'anteprima di solito non dice come va girata: lo dice il RAW
+    let exif = exif::Reader::new().continue_on_error(true).read_raw(b.clone()).or_else(|x| x.distill_partial_result(|_| {}));
+    let giro = exif.ok().and_then(|x| x.get_field(exif::Tag::Orientation, exif::In::PRIMARY)?.value.get_uint(0));
+    let giro = giro.and_then(|g| Orientation::from_exif(u8::try_from(g).ok()?));
+    crate::apri_girata(jpg, giro).map_err(|x| x.to_string())
 }
 
 /// Tutte le miniature in parallelo. Una foto illeggibile non ferma le altre: torna come errore nella sua posizione.
@@ -67,6 +135,69 @@ pub(crate) mod test {
         let (alto, basso) = (m.get_pixel(m.width() / 2, 4), m.get_pixel(m.width() / 2, m.height() - 5));
         assert!(alto[0] > 200 && basso[2] > 200, "alto {alto:?} basso {basso:?}");
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn jpeg(l: u32, a: u32) -> Vec<u8> {
+        let mut c = std::io::Cursor::new(vec![]);
+        image::RgbImage::new(l, a).write_to(&mut c, image::ImageFormat::Jpeg).unwrap();
+        c.into_inner()
+    }
+
+    /// Un finto RAW TIFF: l'orientamento in IFD0, poi i JPEG uno dopo l'altro.
+    fn raw(orientamento: u8, jpeg: &[&[u8]]) -> Vec<u8> {
+        let mut v = b"MM\0\x2a\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0".to_vec();
+        v.extend_from_slice(&[orientamento, 0, 0, 0, 0, 0, 0]);
+        for j in jpeg {
+            v.extend_from_slice(&[0; 32]);
+            v.extend_from_slice(j);
+        }
+        v
+    }
+
+    #[test]
+    fn dal_raw_l_anteprima_giusta_e_girata() {
+        let (piccola, giusta, piena) = (jpeg(160, 120), jpeg(400, 200), jpeg(1200, 800));
+        let tronco = &jpeg(600, 400)[..300]; // intestazione e basta: non si usa
+        let mut senza_perdita = jpeg(300, 300);
+        let sof = senza_perdita.windows(2).position(|w| w == [0xff, 0xc0]).unwrap();
+        senza_perdita[sof + 1] = 0xc3; // come i dati dei RAW in DNG e CR2
+        let b = raw(1, &[&piccola, &senza_perdita, &piena, &giusta, tronco]);
+        assert_eq!(anteprima(&b).unwrap(), (400, &giusta[..]));
+        assert_eq!(anteprima(&raw(1, &[&piccola])).unwrap().0, 160, "se non c'è di meglio");
+        assert!(anteprima(&raw(1, &[&senza_perdita, tronco])).is_none());
+
+        let dir = std::env::temp_dir().join(format!("archivista-raw-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("DSC_1.NEF");
+        std::fs::write(&f, raw(6, &[&giusta])).unwrap();
+        let m = image::open(miniatura(&f, &dir).unwrap()).unwrap();
+        assert_eq!((m.width(), m.height()), (128, 256), "verticale");
+
+        // l'anteprima buona oltre i primi 2 MB si trova lo stesso
+        let mut lontana = raw(1, &[&piccola]);
+        lontana.resize(TESTA as usize + 10, 0);
+        lontana.extend_from_slice(&giusta);
+        let f = dir.join("DSC_2.arw");
+        std::fs::write(&f, lontana).unwrap();
+        assert_eq!(image::open(miniatura(&f, &dir).unwrap()).unwrap().width(), 256);
+
+        let f = dir.join("DSC_3.nef");
+        std::fs::write(&f, raw(1, &[])).unwrap();
+        assert!(miniatura(&f, &dir).unwrap_err().contains("nessuna anteprima"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn un_raw_rovinato_non_blocca() {
+        let t = std::time::Instant::now();
+        // ogni inizio ripercorrerebbe tutta la catena di segmenti, o cercherebbe la fine fino in fondo
+        let catena = b"\xff\xd8\xff\xe0\x00\x04".repeat(1 << 18);
+        let mut senza_fine = b"\xff\xd8\xff\xc0\x00\x0b\x08\x01\x90\x01\x90\x01\x01\x11\x00\xff\xda\x00\x02".repeat(1 << 16);
+        assert!(anteprima(&catena).is_none());
+        assert!(anteprima(&senza_fine).is_none());
+        senza_fine.extend_from_slice(&[0xff, 0xd9]);
+        assert_eq!(anteprima(&senza_fine).unwrap().0, 400);
+        assert!(t.elapsed().as_secs() < 5, "{:?}", t.elapsed());
     }
 
     #[test]
