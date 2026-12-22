@@ -1,5 +1,5 @@
-## Consegna 2026-12-22 (thread «Andare avanti con Archivista») · IN ATTESA DEL SÌ
-- Stato: ramo `claude/gusto-nel-database` (locale, sopra `main` 14ca16e: invio e PR solo col sì di Lorenzo). I sì e i no della passata stanno in `archivista.db`, legati all'impronta della foto; `gusto.json` non si legge più (un file vecchio non si importa e non si tocca).
+## Consegna 2026-12-22 (thread «Andare avanti con Archivista») · IN ATTESA DEL SÌ (unione della PR)
+- Stato: ramo `claude/gusto-nel-database` inviato il 22/12, PR verso `main` da unire col sì dell'autore. I sì e i no della passata stanno in `archivista.db`, legati all'impronta della foto; `gusto.json` non si legge più (un file vecchio non si importa e non si tocca).
 - Checklist:
   - [x] Migrazione 2 (`impronte`, `risposte` a eventi, `passate`), schermata invariata → `nucleo/src/gusto.rs`, `db.rs`
   - [x] Due giri di revisione in contesto pulito; l'ultima correzione (copia di un file ritoccato vista prima dell'originale, `registra_tutte`) è coperta da un test ma non rivista; `cargo test -p nucleo` verde; app avviata su 3 foto finte con cartella utente a parte
