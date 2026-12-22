@@ -1,3 +1,10 @@
+## Consegna 2026-12-21 (thread «Scrivere le fondamenta di Archivista»)
+- Stato: ramo `claude/fondamenta-db-impronta-xmp` (3 commit locali sopra `main` 7f783bd, NON inviato: push solo su «push» di Lorenzo). `cargo test -p nucleo`: 100 test nel nucleo + 1 d'insieme (`tests/fondamenta.rs`), verdi; due revisioni in contesto pulito con controllo avversario dei rilievi, corretti.
+- Fatto: (1) `nucleo/src/db.rs` database SQLite con migrazioni (`user_version`), tabelle `foto` e `scritte`; (2) `nucleo/src/impronta.rs` impronta stabile, stesso formato di FotoTag; (3) `nucleo/src/xmp.rs` aggiornamento dei sidecar campo per campo (byte fuori dal campo toccato identici; provato su 56 copie di sidecar darktable veri con `tests/xmp_reali.rs`, ignorato, cartella da `ARCHIVISTA_XMP_COPIE`). L'app NON è collegata: `sidecar::scrivi` si comporta come prima (salta i sidecar di altri programmi).
+- Scelte di Lorenzo 21/12: namespace `https://archivista.app/ns/1.0/` confermato; sidecar dei RAW `DSC_0412.xmp` come dice la SPEC (fatto in `sidecar::percorso`; i `.NEF.xmp` di darktable restano file a parte, Archivista non li aggiorna); il database di FotoTag si importa, non si riusa in loco (da scrivere); scrittura nei sidecar altrui nell'app: non ancora, prima il resoconto di D152.
+- Regole per chi usa le fondamenta: percorsi sempre assoluti e scritti sempre allo stesso modo (la chiave è solo testo); `Db::cambia_impronta` va chiamata PRIMA di `registra` del file riscritto; ogni nuova tabella con colonna `impronta` va aggiunta a `cambia_impronta` (un test lo ricorda).
+- Prossimo passo: collegare `registra`+`aggiorna` al riconoscimento e ai registri (gusto.json passa per impronta), poi le migrazioni delle funzioni D131-D160.
+
 ## Consegna 2026-12-15 (thread «Riordinare consegne e stato di Archivista»)
 - Stato: ramo `main` allineato con GitHub (storia riscritta il 15/12 senza dati personali: la PR #1 è il commit 8e9c385; backup locali `backup/*`, mai da inviare); v0.0.1 pubblicata con il .dmg per Mac. Repository, misura dello scorrimento e decisione su `lr:hierarchicalSubject` (D121) sono fatti. Consegne vecchie: docs/log-consegne.md
 - Checklist:
