@@ -10,7 +10,9 @@
 - Limite noto: due file con stessa dimensione e stessa data che si scambiano il nome non vengono riletti, quindi i giudizi restano al percorso
 - Limite noto: se il duplicato di un file ritoccato sta in un'altra cartella aperta prima dell'originale, le risposte non passano al file nuovo (restano nel database)
 - Proposte aperte (in attesa del sì): impronta più robusta (due TIFF non compressi, stesse misure, bordo uguale e senza metadati oggi risultano la stessa foto; aggiungere un pezzo a metà file cambia il formato condiviso con FotoTag)
-- Prossimo passo: tasto «Dubbio» nella passata (D126; `risposte` accetta già `dubbio`, manca in `Db::giudica` e nella schermata), poi le migrazioni delle funzioni D131-D160; il riconoscimento userà `registra` e `aggiorna` quando nascerà l'Analisi
+- Tasto «Dubbio» (D126) fatto il 22/12 sul ramo `claude/tasto-dubbio`: ⇧clic o D (gesto scelto qui), non conta fra le proposte giudicate; 107 test verdi, schermata provata in un browser con risposte finte
+- Difetto noto (criterio 23): togliere un giudizio non scala i conti delle proposte; se la foto torna fra le proposte conta due volte
+- Prossimo passo: le migrazioni delle funzioni D131-D160; il riconoscimento userà `registra` e `aggiorna` quando nascerà l'Analisi
 
 ## Consegna 2026-12-15 (thread «Riordinare consegne e stato di Archivista»)
 - Stato: ramo `main` allineato con GitHub (storia riscritta il 15/12 senza dati personali: la PR #1 è il commit 8e9c385; backup locali `backup/*`, mai da inviare); v0.0.1 pubblicata con il .dmg per Mac. Repository, misura dello scorrimento e decisione su `lr:hierarchicalSubject` (D121) sono fatti. Consegne vecchie: docs/log-consegne.md
