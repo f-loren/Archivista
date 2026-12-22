@@ -55,10 +55,15 @@ pub struct Passata {
     pub interrotta: bool,
 }
 
-/// Lo stato di oggi, come lo legge la schermata: per parola, percorso della foto → true (sì) o false (no).
+/// Il dubbio si registra ma non insegna (D126).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Risposta { Si, No, Dubbio }
+
+/// Lo stato di oggi, come lo legge la schermata: per parola, percorso della foto → risposta.
 #[derive(Serialize, Default, Debug)]
 pub struct Registro {
-    pub esempi: BTreeMap<String, BTreeMap<String, bool>>,
+    pub esempi: BTreeMap<String, BTreeMap<String, Risposta>>,
     pub passate: Vec<Passata>,
 }
 
@@ -74,12 +79,13 @@ pub struct DaScrivere {
 const ULTIME: &str = "SELECT impronta, parola, risposta FROM risposte WHERE id IN (SELECT MAX(id) FROM risposte GROUP BY impronta, parola)";
 
 impl Db {
-    /// Un giudizio sulla foto per la parola: sì, no, o None per toglierlo. Si aggiunge un evento datato (D123).
-    pub fn giudica(&mut self, parola: &str, foto: &Path, valore: Option<bool>) -> Result<(), String> {
+    /// Un giudizio sulla foto per la parola: sì, no, dubbio, o None per toglierlo. Si aggiunge un evento datato (D123).
+    pub fn giudica(&mut self, parola: &str, foto: &Path, valore: Option<Risposta>) -> Result<(), String> {
         let impronta = self.registra(foto)?;
         let risposta = match valore {
-            Some(true) => "si",
-            Some(false) => "no",
+            Some(Risposta::Si) => "si",
+            Some(Risposta::No) => "no",
+            Some(Risposta::Dubbio) => "dubbio",
             None => "tolto",
         };
         let ora = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
@@ -113,8 +119,14 @@ impl Db {
         let mut r = Registro::default();
         for (_, parola, risposta, percorso) in self.stato()? {
             let es = r.esempi.entry(parola).or_default(); // la parola resta nell'elenco anche senza foto giudicate
-            if let (Some(p), "si" | "no") = (percorso, risposta.as_str()) {
-                es.insert(p, risposta == "si");
+            let valore = match risposta.as_str() {
+                "si" => Risposta::Si,
+                "no" => Risposta::No,
+                "dubbio" => Risposta::Dubbio,
+                _ => continue, // «tolto»
+            };
+            if let Some(p) = percorso {
+                es.insert(p, valore);
             }
         }
         let mut st = self.conn.prepare("SELECT cartella, parola, data, viste, si, no, proposte_giudicate, proposte_si, interrotta FROM passate ORDER BY id").map_err(sql)?;
@@ -194,7 +206,7 @@ mod test {
         std::fs::write(f, contenuto).unwrap();
     }
 
-    fn si_di(db: &Db, parola: &str) -> Vec<(String, bool)> {
+    fn si_di(db: &Db, parola: &str) -> Vec<(String, Risposta)> {
         db.gusto().unwrap().esempi[parola].iter().map(|(p, v)| (p.clone(), *v)).collect()
     }
 
@@ -211,11 +223,11 @@ mod test {
         let (d, mut db) = prova("segue");
         let (a, b) = (d.join("a.jpg"), d.join("altrove").join("b.jpg"));
         scrivi(&a, "foto uno");
-        db.giudica("calma", &a, Some(false)).unwrap();
-        db.giudica("calma", &a, Some(true)).unwrap();
+        db.giudica("calma", &a, Some(Risposta::No)).unwrap();
+        db.giudica("calma", &a, Some(Risposta::Si)).unwrap();
         std::fs::rename(&a, &b).unwrap();
         db.registra(&b).unwrap(); // lo fa l'apertura della cartella nuova
-        assert!(si_di(&db, "calma").contains(&(t(&b), true)));
+        assert!(si_di(&db, "calma").contains(&(t(&b), Risposta::Si)));
         db.giudica("calma", &b, None).unwrap();
         assert!(si_di(&db, "calma").is_empty(), "tolto; la parola resta nell'elenco");
         assert_eq!(eventi(&db), 3);
@@ -227,13 +239,13 @@ mod test {
         let (d, mut db) = prova("riscritta");
         let a = d.join("a.jpg");
         scrivi(&a, "scansione");
-        db.giudica("calma", &a, Some(true)).unwrap();
+        db.giudica("calma", &a, Some(Risposta::Si)).unwrap();
         scrivi(&a, "scansione ritoccata");
         // c'è anche un duplicato, che in ordine di nome viene prima dell'originale
         let copia = d.join("a copia.jpg");
         scrivi(&copia, "scansione ritoccata");
         assert!(db.registra_tutte(&[copia.clone(), a.clone()]).is_empty());
-        assert_eq!(si_di(&db, "calma"), [(t(&copia), true), (t(&a), true)]);
+        assert_eq!(si_di(&db, "calma"), [(t(&copia), Risposta::Si), (t(&a), Risposta::Si)]);
         std::fs::remove_file(&copia).unwrap();
         db.dimentica(&copia).unwrap();
         // la vecchia versione ricompare (una copia): ha ancora il suo sì
@@ -246,15 +258,15 @@ mod test {
         scrivi(&a, "con le parole dentro il file");
         let dopo = crate::impronta::impronta(&a).unwrap();
         db.cambia_impronta(&a, &prima, &dopo).unwrap();
-        assert!(si_di(&db, "calma").contains(&(t(&a), true)));
+        assert!(si_di(&db, "calma").contains(&(t(&a), Risposta::Si)));
         assert_eq!(eventi(&db), 3);
         // la nuova impronta ha già una risposta più recente: quelle vecchie non la coprono
         let b = d.join("b.jpg");
         scrivi(&b, "altra foto");
-        db.giudica("calma", &b, Some(false)).unwrap();
+        db.giudica("calma", &b, Some(Risposta::No)).unwrap();
         let (ia, ib) = (db.impronta_di(&a).unwrap().unwrap(), db.impronta_di(&b).unwrap().unwrap());
         db.cambia_impronta(&a, &ia, &ib).unwrap();
-        assert!(si_di(&db, "calma").contains(&(t(&b), false)));
+        assert!(si_di(&db, "calma").contains(&(t(&b), Risposta::No)));
         std::fs::remove_dir_all(&d).ok();
     }
 
@@ -265,10 +277,10 @@ mod test {
         for (f, x) in [(&a, "uno"), (&b, "due"), (&c, "tre")] {
             scrivi(f, x);
         }
-        db.giudica("calma", &a, Some(true)).unwrap();
-        db.giudica("mare", &a, Some(true)).unwrap();
-        db.giudica("calma", &b, Some(true)).unwrap();
-        db.giudica("calma", &c, Some(false)).unwrap();
+        db.giudica("calma", &a, Some(Risposta::Si)).unwrap();
+        db.giudica("mare", &a, Some(Risposta::Si)).unwrap();
+        db.giudica("calma", &b, Some(Risposta::Si)).unwrap();
+        db.giudica("calma", &c, Some(Risposta::No)).unwrap();
         std::fs::rename(&a, &a2).unwrap();
         db.registra(&a2).unwrap();
         std::fs::remove_file(&b).unwrap();
@@ -288,8 +300,8 @@ mod test {
             std::fs::File::options().write(true).open(p).unwrap().set_modified(stessa_data).unwrap();
             db.registra(p).unwrap();
         }
-        db.giudica("calma", &f[1], Some(false)).unwrap();
-        db.giudica("calma", &f[0], Some(true)).unwrap();
+        db.giudica("calma", &f[1], Some(Risposta::No)).unwrap();
+        db.giudica("calma", &f[0], Some(Risposta::Si)).unwrap();
         std::fs::remove_file(&f[0]).unwrap();
         for i in 1..4 {
             std::fs::rename(&f[i], &f[i - 1]).unwrap();
@@ -297,14 +309,14 @@ mod test {
         for p in &f[..3] {
             db.registra(p).unwrap();
         }
-        assert_eq!(si_di(&db, "calma"), [(t(&f[0]), false)], "il no segue la sua foto, il sì della cancellata non passa");
+        assert_eq!(si_di(&db, "calma"), [(t(&f[0]), Risposta::No)], "il no segue la sua foto, il sì della cancellata non passa");
         // scambio di nomi fra una foto giudicata e una no, senza riaprire la cartella: se ne accorge «Scrivi»
         let tmp = d.join("tmp");
         for (a, b) in [(&f[0], &tmp), (&f[1], &f[0]), (&tmp, &f[1])] {
             std::fs::rename(a, b).unwrap();
         }
         assert_eq!(db.da_scrivere().unwrap().foto, BTreeMap::from([(f[1].clone(), vec![])]));
-        assert_eq!(si_di(&db, "calma"), [(t(&f[1]), false)]);
+        assert_eq!(si_di(&db, "calma"), [(t(&f[1]), Risposta::No)]);
         assert_eq!(eventi(&db), 2);
         std::fs::remove_dir_all(&d).ok();
     }
@@ -315,12 +327,24 @@ mod test {
         let (a, b) = (d.join("a.jpg"), d.join("b.jpg"));
         scrivi(&a, "uno");
         scrivi(&b, "due");
-        db.giudica("calma", &a, Some(true)).unwrap();
-        db.giudica("calma", &b, Some(true)).unwrap();
+        db.giudica("calma", &a, Some(Risposta::Si)).unwrap();
+        db.giudica("calma", &b, Some(Risposta::Si)).unwrap();
         scrivi(&b, "");
         let s = db.da_scrivere().unwrap();
         assert_eq!(s.foto, BTreeMap::from([(a, vec!["calma".to_string()])]));
         assert!(s.errori.len() == 1 && s.errori[0].contains("file vuoto"), "{:?}", s.errori);
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn il_dubbio_si_ricorda_ma_non_si_scrive() {
+        let (d, mut db) = prova("dubbio");
+        let a = d.join("a.jpg");
+        scrivi(&a, "una foto");
+        db.giudica("calma", &a, Some(Risposta::Si)).unwrap();
+        db.giudica("calma", &a, Some(Risposta::Dubbio)).unwrap();
+        assert_eq!(si_di(&db, "calma"), [(t(&a), Risposta::Dubbio)]);
+        assert_eq!(db.da_scrivere().unwrap().foto, BTreeMap::from([(a, vec![])]));
         std::fs::remove_dir_all(&d).ok();
     }
 

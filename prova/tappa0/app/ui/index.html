@@ -7,6 +7,7 @@
   body { margin: 0; font: 14px/1.4 -apple-system, "Segoe UI", sans-serif; background: #1e1e1e; color: #ddd; }
   header, .barra { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; align-items: center; padding: 8px; background: #2a2a2a; }
   .barra { top: 46px; z-index: 1; background: #252525; border-bottom: 1px solid #3a3a3a; }
+  #passo, .barra button { white-space: nowrap; }
   header input { flex: 1; padding: 4px 6px; }
   button { font: inherit; }
   .spinta { margin-left: auto; }
@@ -19,7 +20,7 @@
   h2 { font-size: 13px; font-weight: 600; color: #9a9a9a; margin: 12px 8px 4px; }
   .griglia { display: grid; grid-template-columns: repeat(auto-fill, 168px); gap: 6px; padding: 4px 8px; }
   .griglia img { width: 168px; height: 168px; object-fit: contain; background: #111; display: block; }
-  .f { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 3px; }
+  .f { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 3px; user-select: none; -webkit-user-select: none; }
   .f:focus-visible { outline: 2px solid #3d8bfd; outline-offset: 2px; }
   .f.si { box-shadow: 0 0 0 3px #5ac17a; }
   .f.no img { opacity: .3; }
@@ -27,6 +28,8 @@
   .f::after { position: absolute; right: 4px; bottom: 3px; font-size: 13px; font-weight: 700; text-shadow: 0 0 3px #000; }
   .f.si::after { content: "sì"; color: #5ac17a; }
   .f.no::after { content: "no"; color: #f2726a; }
+  .f.dubbio { box-shadow: 0 0 0 3px #e0b04a; }
+  .f.dubbio::after { content: "dubbio"; color: #e0b04a; }
 </style>
 </head>
 <body>
@@ -51,7 +54,7 @@
 <div class="barra" id="barra" hidden>
   <strong id="parola"></strong><span id="passo" class="secondario"></span>
   <span id="conti" class="secondario"></span>
-  <span class="secondario">clic: sì · ⌥clic o N: no</span>
+  <span class="secondario">clic: sì · ⌥clic o N: no · ⇧clic o D: dubbio</span>
   <button id="fine" class="spinta">Fine passata</button><button id="dopo">Parola dopo</button>
 </div>
 <section id="sezProposte" hidden><h2>Proposte: somigliano ai tuoi sì</h2><div id="proposte" class="griglia"></div></section>
@@ -66,7 +69,7 @@ const MAX_PAROLE = 7, PROPOSTE = 12;
 let foto = [];          // { percorso, mini }
 let cartellaAperta = '';
 let impronteFatte = false;
-let passata = null;     // { parole, i, giudizi: Map percorso→true/false, proposteOra: Set, giudicate, giuste }
+let passata = null;     // { parole, i, giudizi: Map percorso→'si'|'no'|'dubbio', proposteOra: Set, giudicate, giuste }
 
 async function apri() {
   if (passata) await finePassata(true); // riaprire a metà parola la chiude come interrotta
@@ -162,7 +165,8 @@ async function apriParola() {
 
 async function aggiorna() {
   const g = passata.giudizi;
-  const si = [...g].filter(([, v]) => v).map(([k]) => k), no = [...g].filter(([, v]) => !v).map(([k]) => k);
+  const con = (r) => [...g].filter(([, v]) => v === r).map(([k]) => k);
+  const si = con('si'), no = con('no'), dubbi = con('dubbio'); // il dubbio non insegna
   const candidate = foto.map((f) => f.percorso).filter((p) => !g.has(p));
   const ordine = impronteFatte ? await invoke('proposte', { candidate, si, no }) : [];
   passata.proposteOra = new Set(ordine.slice(0, PROPOSTE));
@@ -170,13 +174,12 @@ async function aggiorna() {
   $('proposte').replaceChildren(...ordine.slice(0, PROPOSTE).map((p) => segna(tessera(perPercorso.get(p)))));
   $('sezProposte').hidden = !passata.proposteOra.size;
   for (const b of $('griglia').children) segna(b);
-  $('conti').textContent = `${si.length} sì · ${no.length} no · ${candidate.length} da decidere` + (si.length < 3 ? ` · le proposte partono da 3 sì` : '');
+  $('conti').textContent = `${si.length} sì · ${no.length} no · ${dubbi.length} in dubbio · ${candidate.length} da decidere` + (si.length < 3 ? ` · le proposte partono da 3 sì` : '');
 }
 
 function segna(b) {
   const v = passata.giudizi.get(b.dataset.p);
-  b.classList.toggle('si', v === true);
-  b.classList.toggle('no', v === false);
+  for (const r of ['si', 'no', 'dubbio']) b.classList.toggle(r, v === r);
   b.classList.toggle('pr', passata.proposteOra.has(b.dataset.p) && b.closest('#griglia') !== null);
   return b;
 }
@@ -189,7 +192,8 @@ async function giudica(p, valore) {
   } catch (err) { $('conti').textContent = `Non salvato: ${err}`; return; }
   if (nuovo === null) g.delete(p);
   else {
-    if (!g.has(p) && passata.proposteOra.has(p)) { passata.giudicate++; if (nuovo) passata.giuste++; }
+    // un dubbio non conta fra le proposte giudicate (criterio 23)
+    if (!g.has(p) && passata.proposteOra.has(p) && nuovo !== 'dubbio') { passata.giudicate++; if (nuovo === 'si') passata.giuste++; }
     g.set(p, nuovo);
   }
   await aggiorna();
@@ -200,7 +204,7 @@ async function chiudiParola(interrotta) {
   const g = passata.giudizi;
   await invoke('chiudi_parola', { passata: {
     cartella: cartellaAperta, parola, data: new Date().toLocaleDateString('sv'), viste: foto.length,
-    si: [...g.values()].filter((v) => v).length, no: [...g.values()].filter((v) => !v).length,
+    si: [...g.values()].filter((v) => v === 'si').length, no: [...g.values()].filter((v) => v === 'no').length,
     proposte_giudicate: passata.giudicate, proposte_si: passata.giuste, interrotta } });
 }
 
@@ -215,9 +219,9 @@ async function finePassata(interrotta = true) {
   if (interrotta && passata && passata.i >= 0 && passata.i < passata.parole.length) await chiudiParola(true);
   passata = null;
   $('barra').hidden = true; $('sezProposte').hidden = true; $('titoloTutte').hidden = true;
-  for (const b of $('griglia').children) b.classList.remove('si', 'no', 'pr');
+  for (const b of $('griglia').children) b.classList.remove('si', 'no', 'dubbio', 'pr');
   $('pannello').hidden = false;
-  $('esito').textContent = 'Passata finita. I sì e i no sono salvati nell\'app; nei file non è scritto niente.';
+  $('esito').textContent = 'Passata finita. Le risposte sono salvate nell\'app; nei file non è scritto niente.';
   await mostraRegistro();
 }
 
@@ -236,10 +240,11 @@ function suTessera(ev) {
   if (!b || !passata || passata.i < 0) return null;
   return b;
 }
-document.addEventListener('click', (ev) => { const b = suTessera(ev); if (b && !occupato) giudica(b.dataset.p, !ev.altKey); });
+document.addEventListener('click', (ev) => { const b = suTessera(ev); if (b && !occupato) giudica(b.dataset.p, ev.altKey ? 'no' : ev.shiftKey ? 'dubbio' : 'si'); });
 document.addEventListener('keydown', (ev) => {
   const b = suTessera(ev);
-  if (b && (ev.key === 'n' || ev.key === 'N')) { ev.preventDefault(); giudica(b.dataset.p, false); }
+  const tasto = { n: 'no', d: 'dubbio' }[ev.key.toLowerCase()];
+  if (b && tasto && !occupato) { ev.preventDefault(); giudica(b.dataset.p, tasto); }
 });
 
 $('apri').onclick = apri;

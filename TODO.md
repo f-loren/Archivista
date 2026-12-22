@@ -1,5 +1,5 @@
-## Consegna 2026-12-22 (thread «Andare avanti con Archivista») · IN ATTESA DEL SÌ (unione della PR)
-- Stato: ramo `claude/gusto-nel-database` inviato il 22/12, PR verso `main` da unire col sì dell'autore. I sì e i no della passata stanno in `archivista.db`, legati all'impronta della foto; `gusto.json` non si legge più (un file vecchio non si importa e non si tocca).
+## Consegna 2026-12-22 (thread «Andare avanti con Archivista»)
+- Stato: PR 3 unita in `main` il 22/12 (5f2f1e6; il controllo Mac su GitHub era ancora in coda, test verdi in locale). Ramo `claude/tasto-dubbio` creato per il passo dopo (solo questa consegna, non inviato). I sì e i no della passata stanno in `archivista.db`, legati all'impronta della foto; `gusto.json` non si legge più (un file vecchio non si importa e non si tocca).
 - Checklist:
   - [x] Migrazione 2 (`impronte`, `risposte` a eventi, `passate`), schermata invariata → `nucleo/src/gusto.rs`, `db.rs`
   - [x] Due giri di revisione in contesto pulito; l'ultima correzione (copia di un file ritoccato vista prima dell'originale, `registra_tutte`) è coperta da un test ma non rivista; `cargo test -p nucleo` verde; app avviata su 3 foto finte con cartella utente a parte
@@ -10,7 +10,9 @@
 - Limite noto: due file con stessa dimensione e stessa data che si scambiano il nome non vengono riletti, quindi i giudizi restano al percorso
 - Limite noto: se il duplicato di un file ritoccato sta in un'altra cartella aperta prima dell'originale, le risposte non passano al file nuovo (restano nel database)
 - Proposte aperte (in attesa del sì): impronta più robusta (due TIFF non compressi, stesse misure, bordo uguale e senza metadati oggi risultano la stessa foto; aggiungere un pezzo a metà file cambia il formato condiviso con FotoTag)
-- Prossimo passo: le migrazioni delle funzioni D131-D160 (prima il tasto «Dubbio», D126: il database lo accetta già); il riconoscimento userà `registra` e `aggiorna` quando nascerà l'Analisi
+- Tasto «Dubbio» (D126) fatto il 22/12 sul ramo `claude/tasto-dubbio`: ⇧clic o D (gesto scelto qui), non conta fra le proposte giudicate; 107 test verdi, schermata provata in un browser con risposte finte
+- Difetto noto (criterio 23): togliere un giudizio non scala i conti delle proposte; se la foto torna fra le proposte conta due volte
+- Prossimo passo: le migrazioni delle funzioni D131-D160; il riconoscimento userà `registra` e `aggiorna` quando nascerà l'Analisi
 
 ## Consegna 2026-12-15 (thread «Riordinare consegne e stato di Archivista»)
 - Stato: ramo `main` allineato con GitHub (storia riscritta il 15/12 senza dati personali: la PR #1 è il commit 8e9c385; backup locali `backup/*`, mai da inviare); v0.0.1 pubblicata con il .dmg per Mac. Repository, misura dello scorrimento e decisione su `lr:hierarchicalSubject` (D121) sono fatti. Consegne vecchie: docs/log-consegne.md

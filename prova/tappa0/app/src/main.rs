@@ -4,7 +4,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod importa;
 use nucleo::db::{chiave, Db};
-use nucleo::gusto::{Passata, Registro};
+use nucleo::gusto::{Passata, Registro, Risposta};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -133,9 +133,9 @@ fn parola_valida(p: &str) -> Result<String, String> {
     if p.is_empty() || p.contains('|') { Err(format!("parola non valida: «{p}»")) } else { Ok(p.to_string()) }
 }
 
-/// Un sì, un no o un giudizio tolto (None), salvato subito: chiudere la finestra a metà parola non perde niente.
+/// Un sì, un no, un dubbio o un giudizio tolto (None), salvato subito: chiudere la finestra a metà parola non perde niente.
 #[tauri::command]
-fn giudica(app: tauri::AppHandle, parola: String, foto: String, valore: Option<bool>) -> Result<(), String> {
+fn giudica(app: tauri::AppHandle, parola: String, foto: String, valore: Option<Risposta>) -> Result<(), String> {
     let parola = parola_valida(&parola)?;
     con_db(&app, |db| db.giudica(&parola, Path::new(&foto), valore))
 }
