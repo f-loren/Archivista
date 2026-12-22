@@ -26,14 +26,52 @@ const MIGRAZIONI: &[&str] = &[
         valore TEXT NOT NULL,
         PRIMARY KEY (impronta, campo, valore)
     );",
+    // 2: registro del gusto (D123, `crate::gusto`): ogni risposta è un evento, non si modifica e non si cancella.
+    // `impronte` ricorda tutte quelle già viste: distingue un file riscritto da una foto nota che ha cambiato nome.
+    "CREATE TABLE impronte (impronta TEXT PRIMARY KEY);
+    INSERT INTO impronte SELECT DISTINCT impronta FROM foto;
+    CREATE TABLE risposte (
+        id INTEGER PRIMARY KEY,
+        impronta TEXT NOT NULL,
+        parola TEXT NOT NULL,
+        risposta TEXT NOT NULL CHECK (risposta IN ('si', 'no', 'dubbio', 'tolto')),
+        quando INTEGER NOT NULL
+    );
+    CREATE INDEX risposte_foto ON risposte(impronta, parola);
+    CREATE TABLE passate (
+        id INTEGER PRIMARY KEY,
+        cartella TEXT NOT NULL,
+        parola TEXT NOT NULL,
+        data TEXT NOT NULL,
+        viste INTEGER NOT NULL,
+        si INTEGER NOT NULL,
+        no INTEGER NOT NULL,
+        proposte_giudicate INTEGER NOT NULL,
+        proposte_si INTEGER NOT NULL,
+        interrotta INTEGER NOT NULL
+    );",
 ];
 
 #[derive(Debug)]
 pub struct Db {
-    conn: Connection,
+    pub(crate) conn: Connection,
 }
 
-fn sql(e: rusqlite::Error) -> String {
+/// Le risposte della vecchia impronta valgono anche per la nuova: si copiano (con la loro data), non si spostano (D123).
+/// Una parola che la nuova ha già non si tocca: le copie, arrivando dopo, vincerebbero sulle risposte più recenti.
+pub(crate) fn copia_risposte(conn: &Connection, vecchia: &str, nuova: &str) -> Result<(), String> {
+    conn.execute(
+        "INSERT INTO risposte (impronta, parola, risposta, quando)
+         SELECT ?2, v.parola, v.risposta, v.quando FROM risposte v WHERE v.impronta = ?1
+         AND NOT EXISTS (SELECT 1 FROM risposte n WHERE n.impronta = ?2 AND n.parola = v.parola)
+         ORDER BY v.id",
+        (vecchia, nuova),
+    )
+    .map_err(sql)?;
+    Ok(())
+}
+
+pub(crate) fn sql(e: rusqlite::Error) -> String {
     format!("database: {e}")
 }
 
@@ -48,7 +86,7 @@ fn testo(percorso: &Path) -> Result<&str, String> {
 /// dopo una rinomina di sole maiuscole.
 // shortcut: lo stesso file passato con grafie diverse (maiuscole, accenti NFC/NFD, alias o link a una cartella) ha righe diverse;
 // l'app passa i percorsi come li elenca il disco o come li restituisce `percorsi_di`. `sub/../x` si semplifica sul testo, anche se `sub` è un link.
-fn chiave(percorso: &Path) -> Result<String, String> {
+pub fn chiave(percorso: &Path) -> Result<String, String> {
     testo(percorso)?;
     let assoluto = std::path::absolute(percorso).map_err(|e| format!("{}: {e}", percorso.display()))?;
     let mut k = PathBuf::new();
@@ -137,6 +175,10 @@ impl Db {
     /// Impronta della foto. Se il percorso è già registrato con la stessa dimensione e la stessa data di modifica
     /// si restituisce quella salvata senza aprire il file (la seconda scansione di un archivio costa solo uno stat).
     /// Il percorso si salva come lo dà chi chiama, reso assoluto e senza `.` e `..` (`chiave`).
+    /// Se a un percorso noto il file è stato riscritto (ritocco, nuova esportazione con lo stesso nome), le risposte
+    /// del gusto valgono anche per il file nuovo. «Riscritto» = impronta mai vista: una foto nota che prende il nome
+    /// di un'altra (rinumerazione, scambio) tiene le sue.
+    // shortcut: anche una foto mai vista messa al posto di un'altra con lo stesso nome le eredita (si tolgono con un clic).
     // shortcut: dimensione e data uguali = file uguale; un file riscritto con lo stesso mtime non si vede, quando serve si rifà l'impronta a mano.
     pub fn registra(&mut self, percorso: &Path) -> Result<String, String> {
         let p = testo(percorso)?;
@@ -150,20 +192,36 @@ impl Db {
             .query_row("SELECT impronta, dimensione, mtime_ns FROM foto WHERE percorso = ?1", [&k], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
             .optional()
             .map_err(sql)?;
-        if let Some((impronta, d, m)) = nota {
-            if d == dimensione && m == mtime {
-                return Ok(impronta);
+        if let Some((impronta, d, m)) = &nota {
+            if *d == dimensione && *m == mtime {
+                return Ok(impronta.clone());
             }
         }
         let impronta = crate::impronta::impronta(percorso).map_err(|e| format!("{p}: {e}"))?;
-        self.conn
-            .execute(
-                "INSERT INTO foto (percorso, impronta, dimensione, mtime_ns) VALUES (?1, ?2, ?3, ?4)
-                 ON CONFLICT(percorso) DO UPDATE SET impronta = excluded.impronta, dimensione = excluded.dimensione, mtime_ns = excluded.mtime_ns",
-                (&k, &impronta, dimensione, mtime),
-            )
-            .map_err(sql)?;
+        // riga e risposte insieme: se la copia fallisce resta tutto com'era e al giro dopo si ritenta
+        let tx = self.conn.transaction().map_err(sql)?;
+        let mai_vista = tx.execute("INSERT OR IGNORE INTO impronte (impronta) VALUES (?1)", [&impronta]).map_err(sql)? == 1;
+        tx.execute(
+            "INSERT INTO foto (percorso, impronta, dimensione, mtime_ns) VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(percorso) DO UPDATE SET impronta = excluded.impronta, dimensione = excluded.dimensione, mtime_ns = excluded.mtime_ns",
+            (&k, &impronta, dimensione, mtime),
+        )
+        .map_err(sql)?;
+        if let Some((prima, ..)) = nota.filter(|_| mai_vista) {
+            copia_risposte(&tx, &prima, &impronta)?;
+        }
+        tx.commit().map_err(sql)?;
         Ok(impronta)
+    }
+
+    /// Registra le foto di una cartella e restituisce gli errori, uno per foto. Prima i percorsi già noti: una copia di
+    /// un file appena riscritto, vista per prima, farebbe sembrare già nota la sua impronta e le risposte non passerebbero.
+    // shortcut: se la copia sta in un'altra cartella aperta prima di quella dell'originale succede lo stesso (le risposte
+    // restano nel database sotto la vecchia impronta); se capita, ricontrollare qui tutti i percorsi noti.
+    pub fn registra_tutte(&mut self, percorsi: &[PathBuf]) -> Vec<String> {
+        let mut in_ordine: Vec<&PathBuf> = percorsi.iter().collect();
+        in_ordine.sort_by_cached_key(|p| !matches!(self.impronta_di(p), Ok(Some(_))));
+        in_ordine.into_iter().filter_map(|p| self.registra(p).err()).collect()
     }
 
     pub fn impronta_di(&self, percorso: &Path) -> Result<Option<String>, String> {
@@ -229,6 +287,7 @@ impl Db {
     /// dalla vecchia alla nuova, e le parole di `scritte` si uniscono a quelle già presenti con la nuova, in una sola
     /// transazione. Le altre righe con la vecchia impronta (la copia di sicurezza, D49) sono file non riscritti: restano
     /// com'erano, e con loro le parole della vecchia impronta, che si tolgono solo quando non ne resta nessuna.
+    /// Le risposte del gusto si copiano sulla nuova impronta e restano anche sulla vecchia: non si cancellano mai.
     /// Va chiamata PRIMA di `registra` del file riscritto (`registra` poi aggiorna dimensione e data). È idempotente: se
     /// il percorso non è registrato con la vecchia impronta (già spostato, o mai registrato) non fa niente, così una
     /// ripetizione non fa tornare parole che l'utente ha tolto nel frattempo.
@@ -245,6 +304,8 @@ impl Db {
         }
         tx.execute("INSERT OR IGNORE INTO scritte (impronta, campo, valore) SELECT ?2, campo, valore FROM scritte WHERE impronta = ?1", (vecchia, nuova)).map_err(sql)?;
         tx.execute("DELETE FROM scritte WHERE impronta = ?1 AND NOT EXISTS (SELECT 1 FROM foto WHERE impronta = ?1)", [vecchia]).map_err(sql)?;
+        tx.execute("INSERT OR IGNORE INTO impronte (impronta) VALUES (?1)", [nuova]).map_err(sql)?;
+        copia_risposte(&tx, vecchia, nuova)?;
         tx.commit().map_err(sql)
     }
 }
@@ -256,7 +317,7 @@ mod test {
 
     /// Le tabelle con una colonna `impronta` che `cambia_impronta` sa spostare. Chi aggiunge una tabella con
     /// quella colonna deve aggiornare `cambia_impronta` e poi questo elenco.
-    const TABELLE_CON_IMPRONTA: &[&str] = &["foto", "scritte"];
+    const TABELLE_CON_IMPRONTA: &[&str] = &["foto", "impronte", "risposte", "scritte"];
 
     fn cartella(nome: &str) -> std::path::PathBuf {
         static N: AtomicUsize = AtomicUsize::new(0);

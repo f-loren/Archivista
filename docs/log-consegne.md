@@ -2,6 +2,13 @@
 
 Consegne vecchie di TODO.md, dalla più recente, copiate così com'erano il 2026-12-14. Le nuove scendono qui quando in cima a TODO.md arriva la consegna dopo.
 
+## Consegna 2026-12-21 (thread «Scrivere le fondamenta di Archivista»)
+- Stato: ramo `claude/fondamenta-db-impronta-xmp` (3 commit locali sopra `main` 7f783bd, NON inviato: push solo su «push» di Lorenzo). `cargo test -p nucleo`: 100 test nel nucleo + 1 d'insieme (`tests/fondamenta.rs`), verdi; due revisioni in contesto pulito con controllo avversario dei rilievi, corretti.
+- Fatto: (1) `nucleo/src/db.rs` database SQLite con migrazioni (`user_version`), tabelle `foto` e `scritte`; (2) `nucleo/src/impronta.rs` impronta stabile, stesso formato di FotoTag; (3) `nucleo/src/xmp.rs` aggiornamento dei sidecar campo per campo (byte fuori dal campo toccato identici; provato su 56 copie di sidecar darktable veri con `tests/xmp_reali.rs`, ignorato, cartella da `ARCHIVISTA_XMP_COPIE`). L'app NON è collegata: `sidecar::scrivi` si comporta come prima (salta i sidecar di altri programmi).
+- Scelte di Lorenzo 21/12: namespace `https://archivista.app/ns/1.0/` confermato; sidecar dei RAW `DSC_0412.xmp` come dice la SPEC (fatto in `sidecar::percorso`; i `.NEF.xmp` di darktable restano file a parte, Archivista non li aggiorna); il database di FotoTag si importa, non si riusa in loco (da scrivere); scrittura nei sidecar altrui nell'app: non ancora, prima il resoconto di D152.
+- Regole per chi usa le fondamenta: percorsi sempre assoluti e scritti sempre allo stesso modo (la chiave è solo testo); `Db::cambia_impronta` va chiamata PRIMA di `registra` del file riscritto; ogni nuova tabella con colonna `impronta` va aggiunta a `cambia_impronta` (un test lo ricorda).
+- Prossimo passo: collegare `registra`+`aggiorna` al riconoscimento e ai registri (gusto.json passa per impronta), poi le migrazioni delle funzioni D131-D160.
+
 ## Consegna 2026-12-14 (thread «Pubblicare Archivista su GitHub») · versione v0.0.1
 - Stato: v0.0.1 pubblicata (tag su e8ce111): https://github.com/f-loren/Archivista/releases/tag/v0.0.1 con il .dmg per Mac Apple (firma ad-hoc completa, verificata con codesign). Windows e Linux restano artifact delle Actions.
 - Come si fa una versione: alzare `version` in `prova/tappa0/app/tauri.conf.json`, commit, `git tag vX.Y.Z` e push del tag: la Release col .dmg la crea il workflow. Se il Mac resta in coda e viene annullato da GitHub, rilanciare il job.

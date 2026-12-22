@@ -200,7 +200,9 @@ Tutto nella cartella dati che Tauri dà all'app su ogni sistema (sul Mac `~/Libr
 | `raccolte`, `raccolta_foto` | Nome, data, ricerca d'origine; foto per impronta |
 | `correzioni` | Foto, tema, tolta |
 | `copie` | Per blocco e destinazione: completa o da completare |
-| `parole_mie`, `esempi` | Parola, sinonimi, data; per foto (impronta) e parola: sì o no, data (§4.12) |
+| `parole_mie` | Parola, sinonimi, data (§4.12; non ancora creata) |
+| `risposte` | Un evento per ogni risposta: foto (impronta), parola, sì, no, dubbio o tolto, data; mai cancellato (D123, §4.12) |
+| `impronte` | Le impronte già viste, per distinguere un file riscritto da una foto che ha cambiato nome |
 | `passate` | Cartella o raccolta, parola, data, foto viste, sì, no, interrotta (§4.12) |
 
 ## 8. Architettura
