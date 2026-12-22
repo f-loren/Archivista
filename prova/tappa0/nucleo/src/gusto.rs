@@ -209,7 +209,7 @@ mod test {
     #[test]
     fn i_giudizi_seguono_la_foto_e_non_si_cancellano() {
         let (d, mut db) = prova("segue");
-        let (a, b) = (d.join("a.jpg"), d.join("altrove/b.jpg"));
+        let (a, b) = (d.join("a.jpg"), d.join("altrove").join("b.jpg"));
         scrivi(&a, "foto uno");
         db.giudica("calma", &a, Some(false)).unwrap();
         db.giudica("calma", &a, Some(true)).unwrap();
@@ -237,7 +237,7 @@ mod test {
         std::fs::remove_file(&copia).unwrap();
         db.dimentica(&copia).unwrap();
         // la vecchia versione ricompare (una copia): ha ancora il suo sì
-        let v = d.join("altrove/vecchia.jpg");
+        let v = d.join("altrove").join("vecchia.jpg");
         scrivi(&v, "scansione");
         db.registra(&v).unwrap();
         assert_eq!(si_di(&db, "calma").len(), 2);
@@ -261,7 +261,7 @@ mod test {
     #[test]
     fn da_scrivere_salta_i_vecchi_percorsi_e_segnala_le_foto_perse() {
         let (d, mut db) = prova("scrivere");
-        let (a, b, c, a2) = (d.join("a.jpg"), d.join("b.jpg"), d.join("c.jpg"), d.join("altrove/a.jpg"));
+        let (a, b, c, a2) = (d.join("a.jpg"), d.join("b.jpg"), d.join("c.jpg"), d.join("altrove").join("a.jpg"));
         for (f, x) in [(&a, "uno"), (&b, "due"), (&c, "tre")] {
             scrivi(f, x);
         }
@@ -282,8 +282,10 @@ mod test {
     fn rinumerare_o_scambiare_i_nomi_non_passa_i_giudizi() {
         let (d, mut db) = prova("rinumera");
         let f: Vec<PathBuf> = (1..=4).map(|i| d.join(format!("{i}.jpg"))).collect();
+        let stessa_data = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
         for (i, p) in f.iter().enumerate() {
-            scrivi(p, &format!("foto {i}"));
+            scrivi(p, &"x".repeat(i + 1)); // dimensioni diverse: a parità di dimensione e data il file non si rilegge
+            std::fs::File::options().write(true).open(p).unwrap().set_modified(stessa_data).unwrap();
             db.registra(p).unwrap();
         }
         db.giudica("calma", &f[1], Some(false)).unwrap();

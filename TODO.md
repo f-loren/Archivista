@@ -7,6 +7,7 @@
 - Scelte fatte qui, cambiabili: un file riscritto allo stesso posto (impronta mai vista) tiene le risposte; una foto nota che prende il nome di un'altra tiene le proprie; il «tolto» è un evento anche lui
 - Già verificato (non rileggere): le regole per i percorsi e per `cambia_impronta` stanno nei commenti di `db.rs`
 - Decisioni nuove: nessuna
+- Limite noto: due file con stessa dimensione e stessa data che si scambiano il nome non vengono riletti, quindi i giudizi restano al percorso
 - Limite noto: se il duplicato di un file ritoccato sta in un'altra cartella aperta prima dell'originale, le risposte non passano al file nuovo (restano nel database)
 - Proposte aperte (in attesa del sì): impronta più robusta (due TIFF non compressi, stesse misure, bordo uguale e senza metadati oggi risultano la stessa foto; aggiungere un pezzo a metà file cambia il formato condiviso con FotoTag)
 - Prossimo passo: le migrazioni delle funzioni D131-D160 (prima il tasto «Dubbio», D126: il database lo accetta già); il riconoscimento userà `registra` e `aggiorna` quando nascerà l'Analisi
