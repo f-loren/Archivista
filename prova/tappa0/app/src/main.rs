@@ -3,8 +3,9 @@
 // Uso per le misure: archivista-tappa0 --cartella <dir> --misura  (apre, scorre, stampa i numeri ed esce)
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod importa;
+use nucleo::db::{chiave, Db};
 use nucleo::gusto::{Passata, Registro};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::{Emitter, Manager};
@@ -21,7 +22,7 @@ fn modelli() -> PathBuf {
 struct Stato {
     siglip: Mutex<Option<nucleo::siglip::Siglip>>,
     impronte: Mutex<HashMap<String, Vec<f32>>>,
-    registro: Mutex<()>, // una scrittura del registro alla volta
+    db: Mutex<Option<Db>>, // si apre al primo uso
 }
 
 #[derive(serde::Serialize)]
@@ -47,8 +48,13 @@ fn cache(app: &tauri::AppHandle) -> PathBuf {
     app.path().app_cache_dir().unwrap_or_else(|_| std::env::temp_dir()).join("miniature")
 }
 
-fn file_registro(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("gusto.json"))
+fn con_db<T>(app: &tauri::AppHandle, f: impl FnOnce(&mut Db) -> Result<T, String>) -> Result<T, String> {
+    let stato = app.state::<Stato>();
+    let mut db = stato.db.lock().map_err(|e| e.to_string())?;
+    if db.is_none() {
+        *db = Some(Db::apri(&app.path().app_data_dir().map_err(|e| e.to_string())?.join("archivista.db"))?);
+    }
+    f(db.as_mut().unwrap())
 }
 
 #[tauri::command]
@@ -57,6 +63,8 @@ async fn apri(app: tauri::AppHandle, cartella: String) -> Result<Esito, String> 
     // lavoro pesante fuori dal thread della finestra
     tauri::async_runtime::spawn_blocking(move || {
         let t = std::time::Instant::now();
+        // scritta come nel database, così i percorsi delle foto coincidono con quelli dei giudizi
+        let cartella = chiave(Path::new(&cartella))?;
         let percorsi = nucleo::foto_in(Path::new(&cartella)).map_err(|e| format!("{cartella}: {e}"))?;
         let (mut foto, mut errori) = (vec![], vec![]);
         for (p, r) in percorsi.iter().zip(nucleo::miniature::tutte(&percorsi, &c)) {
@@ -65,6 +73,9 @@ async fn apri(app: tauri::AppHandle, cartella: String) -> Result<Esito, String> 
                 Err(e) => errori.push(e),
             }
         }
+        // ogni foto si registra: così i suoi giudizi si ritrovano anche se è stata spostata
+        let registrate: Vec<PathBuf> = foto.iter().map(|f| PathBuf::from(&f.percorso)).collect();
+        errori.extend(con_db(&app, |db| Ok(db.registra_tutte(&registrate)))?);
         Ok(Esito { foto, errori, millisecondi: t.elapsed().as_millis() })
     })
     .await
@@ -114,7 +125,7 @@ fn proposte(stato: tauri::State<Stato>, candidate: Vec<String>, si: Vec<String>,
 
 #[tauri::command]
 fn registro(app: tauri::AppHandle) -> Result<Registro, String> {
-    Registro::leggi(&file_registro(&app)?)
+    con_db(&app, |db| db.gusto())
 }
 
 fn parola_valida(p: &str) -> Result<String, String> {
@@ -124,24 +135,16 @@ fn parola_valida(p: &str) -> Result<String, String> {
 
 /// Un sì, un no o un giudizio tolto (None), salvato subito: chiudere la finestra a metà parola non perde niente.
 #[tauri::command]
-fn giudica(app: tauri::AppHandle, stato: tauri::State<Stato>, parola: String, foto: String, valore: Option<bool>) -> Result<(), String> {
+fn giudica(app: tauri::AppHandle, parola: String, foto: String, valore: Option<bool>) -> Result<(), String> {
     let parola = parola_valida(&parola)?;
-    let _uno = stato.registro.lock().map_err(|e| e.to_string())?;
-    let f = file_registro(&app)?;
-    let mut r = Registro::leggi(&f)?;
-    r.giudica(&parola, &foto, valore);
-    r.salva(&f)
+    con_db(&app, |db| db.giudica(&parola, Path::new(&foto), valore))
 }
 
 /// Chiude una parola della passata: aggiunge la sua riga al registro (i giudizi sono già salvati da `giudica`).
 #[tauri::command]
-fn chiudi_parola(app: tauri::AppHandle, stato: tauri::State<Stato>, passata: Passata) -> Result<(), String> {
+fn chiudi_parola(app: tauri::AppHandle, passata: Passata) -> Result<(), String> {
     let parola = parola_valida(&passata.parola)?;
-    let _uno = stato.registro.lock().map_err(|e| e.to_string())?;
-    let f = file_registro(&app)?;
-    let mut r = Registro::leggi(&f)?;
-    r.passate.push(Passata { parola, ..passata });
-    r.salva(&f)
+    con_db(&app, |db| db.chiudi_passata(&Passata { parola, ..passata }))
 }
 
 #[derive(serde::Serialize, Default)]
@@ -160,29 +163,21 @@ async fn scrivi_sidecar(app: tauri::AppHandle) -> Result<EsitoScrittura, String>
 }
 
 fn scrivi_tutti(app: &tauri::AppHandle) -> Result<EsitoScrittura, String> {
-    let stato = app.state::<Stato>();
-    let _uno = stato.registro.lock().map_err(|e| e.to_string())?;
-    let r = Registro::leggi(&file_registro(app)?)?;
-    // per foto: tutte le sue parole col sì; una foto senza più sì si riscrive solo se il suo sidecar è nostro (lo svuota)
-    let mut per_foto: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for (parola, es) in &r.esempi {
-        for (foto, &si) in es {
-            let v = per_foto.entry(foto.clone()).or_default();
-            if si {
-                v.push(parola.clone());
-            }
-        }
-    }
-    per_foto.retain(|foto, parole| !parole.is_empty() || nucleo::sidecar::nostro(&nucleo::sidecar::percorso(Path::new(foto))));
+    let da = con_db(app, |db| db.da_scrivere())?;
     let mut esito = EsitoScrittura::default();
-    for (foto, parole) in &per_foto {
+    esito.errori = da.errori;
+    for (foto, parole) in &da.foto {
+        // una foto senza più sì si riscrive solo se il suo sidecar è nostro (lo svuota)
+        if parole.is_empty() && !nucleo::sidecar::nostro(&nucleo::sidecar::percorso(foto)) {
+            continue;
+        }
         let gerarchia: Vec<String> = parole.iter().map(|p| format!("Mie|{p}")).collect();
         let (p1, g1): (Vec<&str>, Vec<&str>) = (parole.iter().map(String::as_str).collect(), gerarchia.iter().map(String::as_str).collect());
-        match nucleo::sidecar::scrivi(Path::new(foto), &p1, &g1) {
+        match nucleo::sidecar::scrivi(foto, &p1, &g1) {
             Ok(nucleo::sidecar::Scrittura::Creato) => esito.creati += 1,
             Ok(nucleo::sidecar::Scrittura::Aggiornato) => esito.aggiornati += 1,
-            Ok(nucleo::sidecar::Scrittura::Saltato) => esito.saltati.push(foto.clone()),
-            Err(e) => esito.errori.push(format!("{foto}: {e}")),
+            Ok(nucleo::sidecar::Scrittura::Saltato) => esito.saltati.push(foto.display().to_string()),
+            Err(e) => esito.errori.push(format!("{}: {e}", foto.display())),
         }
     }
     Ok(esito)
