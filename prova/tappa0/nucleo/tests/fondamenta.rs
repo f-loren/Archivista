@@ -78,5 +78,6 @@ fn parole_nostre_accanto_a_quelle_di_darktable_e_la_foto_che_si_sposta() {
     let t = std::fs::read_to_string(nucleo::sidecar::percorso(&nuova)).unwrap();
     assert_eq!(leggi_lista(&t, NS_DC, "subject").unwrap(), ["Mario", "mare"]);
     assert_eq!(leggi_lista(&t, NS_LR, "hierarchicalSubject").unwrap(), ["Mie|mare"]);
+    drop(db); // su Windows la cartella non si toglie con il database aperto
     std::fs::remove_dir_all(&d).unwrap();
 }
