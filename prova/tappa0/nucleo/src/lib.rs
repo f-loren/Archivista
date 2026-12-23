@@ -11,6 +11,7 @@ pub mod dizionario;
 pub mod interprete;
 pub mod specialisti;
 pub mod importa;
+pub mod cerca;
 
 use std::path::{Path, PathBuf};
 

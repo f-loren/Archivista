@@ -2,6 +2,7 @@
 // fatte in Rust e permette di segnare le foto parola per parola; da 3 sì propone le foto simili.
 // Uso per le misure: archivista-tappa0 --cartella <dir> --misura  (apre, scorre, stampa i numeri ed esce)
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod cerca;
 mod importa;
 use nucleo::db::{chiave, Db};
 use nucleo::gusto::{Passata, Registro, Risposta};
@@ -220,7 +221,9 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![apri, impronte, proposte, registro, giudica, chiudi_parola, scrivi_sidecar, avvio, registra,
             importa::inizio, importa::leggi_impostazioni, importa::scegli_cartella, importa::salva_impostazioni, importa::apri_scheda, importa::prepara, importa::copia,
-            importa::chiudi_senza_riprendere, importa::completa, importa::mostra])
+            importa::chiudi_senza_riprendere, importa::completa, importa::mostra,
+            cerca::cerca, cerca::sessioni, cerca::foto_blocco, cerca::raccolte, cerca::aggiungi_a_raccolta, cerca::raccolta,
+            cerca::ordina_raccolta, cerca::togli_da_raccolta, cerca::rinomina_raccolta, cerca::elimina_raccolta])
         .run(tauri::generate_context!())
         .expect("avvio di Tauri");
 }

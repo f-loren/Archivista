@@ -20,11 +20,11 @@ pub struct Impostazioni {
     pub altri: String,
 }
 
-fn dati(app: &tauri::AppHandle, nome: &str) -> Result<PathBuf, String> {
+pub(crate) fn dati(app: &tauri::AppHandle, nome: &str) -> Result<PathBuf, String> {
     Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join(nome))
 }
 
-fn impostazioni(app: &tauri::AppHandle) -> Result<Impostazioni, String> {
+pub(crate) fn impostazioni(app: &tauri::AppHandle) -> Result<Impostazioni, String> {
     nucleo::leggi_json(&dati(app, "impostazioni.json")?)
 }
 

@@ -75,7 +75,12 @@ fn senza_accento(c: char) -> char {
     ACCENTATE.chars().position(|a| a == c).and_then(|i| SENZA.chars().nth(i)).unwrap_or(c)
 }
 
-fn parole(s: &str) -> Vec<String> {
+/// Il testo come lo confronta la ricerca: minuscole, senza accenti, parole separate da uno spazio.
+pub fn normale(s: &str) -> String {
+    parole(s).join(" ")
+}
+
+pub(crate) fn parole(s: &str) -> Vec<String> {
     s.to_lowercase()
         .split(|c: char| !c.is_alphanumeric())
         .filter(|p| !p.is_empty())

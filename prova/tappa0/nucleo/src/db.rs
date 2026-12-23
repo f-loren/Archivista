@@ -50,6 +50,19 @@ const MIGRAZIONI: &[&str] = &[
         proposte_si INTEGER NOT NULL,
         interrotta INTEGER NOT NULL
     );",
+    // 3: raccolte (SPEC §4.8, `crate::cerca`): puntano alle foto per impronta, l'ordine è quello che dà l'utente (D144).
+    "CREATE TABLE raccolte (
+        id INTEGER PRIMARY KEY,
+        nome TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        creata INTEGER NOT NULL,
+        ricerca TEXT NULL
+    );
+    CREATE TABLE raccolta_foto (
+        raccolta INTEGER NOT NULL REFERENCES raccolte(id) ON DELETE CASCADE,
+        impronta TEXT NOT NULL,
+        ordine INTEGER NOT NULL,
+        PRIMARY KEY (raccolta, impronta)
+    );",
 ];
 
 #[derive(Debug)]
@@ -306,6 +319,9 @@ impl Db {
         tx.execute("DELETE FROM scritte WHERE impronta = ?1 AND NOT EXISTS (SELECT 1 FROM foto WHERE impronta = ?1)", [vecchia]).map_err(sql)?;
         tx.execute("INSERT OR IGNORE INTO impronte (impronta) VALUES (?1)", [nuova]).map_err(sql)?;
         copia_risposte(&tx, vecchia, nuova)?;
+        // le raccolte seguono la foto, allo stesso posto; la vecchia impronta esce solo quando nessun file la porta più
+        tx.execute("INSERT OR IGNORE INTO raccolta_foto (raccolta, impronta, ordine) SELECT raccolta, ?2, ordine FROM raccolta_foto WHERE impronta = ?1", (vecchia, nuova)).map_err(sql)?;
+        tx.execute("DELETE FROM raccolta_foto WHERE impronta = ?1 AND NOT EXISTS (SELECT 1 FROM foto WHERE impronta = ?1)", [vecchia]).map_err(sql)?;
         tx.commit().map_err(sql)
     }
 }
@@ -317,7 +333,7 @@ mod test {
 
     /// Le tabelle con una colonna `impronta` che `cambia_impronta` sa spostare. Chi aggiunge una tabella con
     /// quella colonna deve aggiornare `cambia_impronta` e poi questo elenco.
-    const TABELLE_CON_IMPRONTA: &[&str] = &["foto", "impronte", "risposte", "scritte"];
+    const TABELLE_CON_IMPRONTA: &[&str] = &["foto", "impronte", "raccolta_foto", "risposte", "scritte"];
 
     fn cartella(nome: &str) -> std::path::PathBuf {
         static N: AtomicUsize = AtomicUsize::new(0);
@@ -558,8 +574,12 @@ mod test {
         db.imposta_scritte(&vecchia, "lr:hierarchicalSubject", &v(&["g|x"])).unwrap();
         db.imposta_scritte("nuova", "dc:subject", &v(&["y", "z"])).unwrap(); // ha già righe: si uniscono, senza errori di chiave
         db.imposta_scritte("altra", "dc:subject", &v(&["q"])).unwrap();
+        let r = db.crea_raccolta("R").unwrap();
+        db.aggiungi_a_raccolta(r, &v(&["altra", &vecchia]), None).unwrap();
+        let in_raccolta = |db: &Db| db.foto_raccolta(r).unwrap().into_iter().map(|t| t.impronta).collect::<Vec<_>>();
 
         db.cambia_impronta(&a, &vecchia, "nuova").unwrap();
+        assert_eq!(in_raccolta(&db), ["altra", &vecchia, "nuova"], "la copia resta, la riscritta entra allo stesso posto");
         assert_eq!(db.scritte("nuova", "dc:subject").unwrap(), ["x", "y", "z"]);
         assert_eq!(db.scritte("nuova", "lr:hierarchicalSubject").unwrap(), ["g|x"]);
         assert_eq!(db.scritte(&vecchia, "dc:subject").unwrap(), ["x", "y"], "la copia ha ancora la vecchia impronta e le sue parole");
@@ -573,6 +593,7 @@ mod test {
         assert!(db.percorsi_di(&vecchia).unwrap().is_empty());
         assert_eq!(db.percorsi_di("nuova").unwrap().len(), 2);
         assert_eq!(db.impronta_di(&a).unwrap().as_deref(), Some("nuova"));
+        assert_eq!(in_raccolta(&db), ["altra", "nuova"]);
         std::fs::remove_dir_all(&d).unwrap();
     }
 
