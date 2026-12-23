@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::{Emitter, Manager};
+use tauri_plugin_dialog::DialogExt;
 
 #[derive(Default)]
 pub struct StatoImporta {
@@ -43,7 +44,6 @@ pub struct SchedaCollegata {
 
 #[derive(serde::Serialize)]
 pub struct Inizio {
-    impostazioni: Impostazioni,
     schede: Vec<SchedaCollegata>,
     da_completare: usize,
     in_corso: usize,
@@ -83,7 +83,20 @@ pub async fn inizio(app: tauri::AppHandle) -> Result<Inizio, String> {
     })
     .await
     .map_err(|e| e.to_string())?;
-    Ok(Inizio { sicurezza_collegata: collegata(&imp.sicurezza).is_some(), impostazioni: imp, schede, da_completare: r.da_completare(), in_corso: r.in_corso.len() })
+    Ok(Inizio { sicurezza_collegata: collegata(&imp.sicurezza).is_some(), schede, da_completare: r.da_completare(), in_corso: r.in_corso.len() })
+}
+
+#[tauri::command]
+pub fn leggi_impostazioni(app: tauri::AppHandle) -> Result<Impostazioni, String> {
+    impostazioni(&app)
+}
+
+/// Il pannello del sistema per scegliere una cartella o una scheda (SPEC §4.1); `None` se si annulla.
+// async: il pannello aspetta, e sul thread della finestra la fermerebbe
+#[tauri::command]
+pub async fn scegli_cartella(finestra: tauri::Window, titolo: String) -> Result<Option<String>, String> {
+    let scelta = finestra.dialog().file().set_parent(&finestra).set_title(titolo).blocking_pick_folder();
+    scelta.map(|p| p.into_path().map(|p| p.to_string_lossy().into_owned()).map_err(|e| e.to_string())).transpose()
 }
 
 #[tauri::command]
@@ -115,7 +128,6 @@ pub struct SchedaAperta {
 }
 
 /// Apre la scheda (o una cartella) in sola lettura, con le miniature e lo stato di ogni scatto nel registro.
-// shortcut: i RAW non hanno miniatura (la libreria image non li legge): la finestra mostra il nome. Usare l'anteprima JPEG dentro il RAW.
 #[tauri::command]
 pub async fn apri_scheda(app: tauri::AppHandle, percorso: String) -> Result<SchedaAperta, String> {
     let r = Registro::leggi(&dati(&app, "importa.json")?)?;

@@ -19,6 +19,8 @@
   .riga { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   label.campo { display: grid; grid-template-columns: 160px 1fr; gap: 8px; align-items: center; }
   label.campo input { padding: 4px 6px; }
+  details .riga label.campo { flex: 1; }
+  details .riga { margin-top: 8px; }
   .fila { display: flex; flex-wrap: wrap; gap: 0; padding: 4px 0; user-select: none; }
   .f { position: relative; width: 120px; height: 120px; padding: 0; border: 0; background: #111; cursor: pointer; border-radius: 3px; color: #9a9a9a; font-size: 11px; overflow: hidden; }
   .f img { width: 120px; height: 120px; object-fit: contain; display: block; }
@@ -48,16 +50,12 @@
   <div id="righe" class="secondario" aria-live="polite"></div>
   <details id="impostazioni">
     <summary>Dove tieni le tue foto</summary>
-    <p class="secondario">Percorsi completi. La copia di sicurezza e la cartella delle foto di altri sono facoltative.</p>
-    <label class="campo">Archivio <input id="iArchivio" placeholder="/percorso/dell/archivio"></label>
-    <label class="campo">Copia di sicurezza <input id="iSicurezza"></label>
-    <label class="campo">Foto di altri <input id="iAltri"></label>
+    <p class="secondario">La copia di sicurezza e la cartella delle foto di altri sono facoltative: per toglierne una, svuota il campo e premi Salva.</p>
+    <div class="riga"><label class="campo">Archivio <input id="iArchivio"></label><button data-scegli="iArchivio" data-titolo="Dove tieni le tue foto?" aria-label="Scegli la cartella dell'archivio">Scegli…</button></div>
+    <div class="riga"><label class="campo">Copia di sicurezza <input id="iSicurezza"></label><button data-scegli="iSicurezza" data-titolo="Dove tenere la copia di sicurezza?" aria-label="Scegli la cartella della copia di sicurezza">Scegli…</button></div>
+    <div class="riga"><label class="campo">Foto di altri <input id="iAltri"></label><button data-scegli="iAltri" data-titolo="Dove mettere le foto di altri?" aria-label="Scegli la cartella delle foto di altri">Scegli…</button></div>
     <div class="riga"><button id="salvaImp">Salva</button><span id="esitoImp" aria-live="polite"></span></div>
   </details>
-  <div id="sceltaCartella" class="riga" hidden>
-    <label class="campo" style="flex:1">Scheda o cartella <input id="percorsoScheda" placeholder="/Volumes/NIKON D750"></label>
-    <button id="apriCartella">Apri</button>
-  </div>
 </section>
 
 <!-- 4.2 Scheda inserita -->
@@ -156,13 +154,20 @@ function nomeBlocco(n) { return tipo === 'pellicola' ? (n === 1 ? 'rullino' : 'r
 
 // ---------- 4.1 Inizio ----------
 let schedaCollegata = null;
+let impostazioni = null; // quelle salvate
+function riempi(i) {
+  impostazioni = i;
+  $('iArchivio').value = i.archivio;
+  $('iSicurezza').value = i.sicurezza;
+  $('iAltri').value = i.altri;
+}
 async function inizio() {
   mostraSchermata('sInizio', 'Che cosa vuoi fare?');
+  // prima le impostazioni: leggere le schede può durare, e intanto i pulsanti funzionano
+  try { riempi(await invoke('leggi_impostazioni')); }
+  catch (e) { $('stato').textContent = String(e); return; }
+  $('impostazioni').open = !impostazioni.archivio; // primo avvio
   const i = await invoke('inizio');
-  $('iArchivio').value = i.impostazioni.archivio;
-  $('iSicurezza').value = i.impostazioni.sicurezza;
-  $('iAltri').value = i.impostazioni.altri;
-  $('impostazioni').open = !i.impostazioni.archivio; // primo avvio: «Dove tieni le tue foto?»
   schedaCollegata = i.schede[0] || null;
   $('scheda').textContent = schedaCollegata
     ? `Scheda collegata: ${schedaCollegata.modello || schedaCollegata.percorso} · ${schedaCollegata.foto} foto · ${quando(schedaCollegata.prima, schedaCollegata.ultima)}`
@@ -187,20 +192,33 @@ async function completa() {
   catch (e) { $('stato').textContent = String(e); }
   inizio();
 }
-$('salvaImp').onclick = async () => {
+async function salva(i) {
   try {
-    await invoke('salva_impostazioni', { impostazioni: { archivio: $('iArchivio').value.trim(), sicurezza: $('iSicurezza').value.trim(), altri: $('iAltri').value.trim() } });
+    await invoke('salva_impostazioni', { impostazioni: i });
+    impostazioni = i;
     $('esitoImp').textContent = 'Salvato';
-    inizio();
-  } catch (e) { $('esitoImp').textContent = String(e); }
+    return true;
+  } catch (e) { $('esitoImp').textContent = $('stato').textContent = String(e); return false; }
+}
+// il pannello del sistema; si salva subito la sola cartella scelta, ciò che è scritto negli altri campi aspetta «Salva»
+async function scegliPer(campo, titolo) {
+  if (!impostazioni) return false; // non lette: non si scrive sopra
+  const p = await invoke('scegli_cartella', { titolo });
+  if (!p || !(await salva({ ...impostazioni, [campo.slice(1).toLowerCase()]: p }))) return false; // «iAltri» → altri
+  $(campo).value = p;
+  return true;
+}
+for (const b of document.querySelectorAll('[data-scegli]')) b.onclick = async () => { if (await scegliPer(b.dataset.scegli, b.dataset.titolo)) inizio(); };
+$('salvaImp').onclick = async () => {
+  if (await salva({ archivio: $('iArchivio').value.trim(), sicurezza: $('iSicurezza').value.trim(), altri: $('iAltri').value.trim() })) inizio();
 };
-$('importa').onclick = () => {
+$('importa').onclick = async () => {
   if (scheda) return vaiA(schermataImporta);
-  if (schedaCollegata) return apriScheda(schedaCollegata.percorso);
-  // shortcut: senza il plugin dei pannelli di sistema la scheda si scrive a mano; il pannello arriva con le schermate vere
-  $('sceltaCartella').hidden = false; $('percorsoScheda').focus();
+  if (!impostazioni) return;
+  if (!impostazioni.archivio && !(await scegliPer('iArchivio', 'Dove tieni le tue foto?'))) return; // primo avvio (§4.1)
+  const p = schedaCollegata?.percorso || await invoke('scegli_cartella', { titolo: 'Scegli una scheda o una cartella' });
+  if (p) apriScheda(p);
 };
-$('apriCartella').onclick = () => apriScheda($('percorsoScheda').value.trim());
 $('cerca').onclick = () => { location.href = 'index.html'; };
 let schermataImporta = 'sScheda';
 function vaiA(id) { ({ sScheda: schermataScheda, sDividi: dividi, sDettagli: mostraDettagli, sCopia: () => mostraSchermata('sCopia', 'Copia') })[id](); }
@@ -348,6 +366,11 @@ $('aCopia').onclick = async () => {
   // a un lavoro manca il cliente: Copia porta a quel blocco e indica il campo
   const k = dettagli.findIndex((d) => d.lavoro && !d.di_altri && !d.cliente.trim());
   if (k >= 0) { bloccoOra = k; mostraDettagli(); $('dErrore').textContent = 'Scrivi il cliente di questo lavoro'; $('dCliente').focus(); return; }
+  // la cartella delle foto di altri si chiede la prima volta che serve (§4.5)
+  if (dettagli.some((d) => d.di_altri) && !impostazioni.altri && !(await scegliPer('iAltri', 'Dove mettere le foto di altri?'))) {
+    $('dErrore').textContent = 'Serve una cartella per le foto di altri';
+    return;
+  }
   try {
     const r = await invoke('prepara', { tipo, tagli: [...tagli], dettagli, esclusi: [...esclusi] });
     if (tipo === 'pellicola') for (const k of ULTIMI) { const v = dettagli[dettagli.length - 1][k]; if (v) localStorage.setItem(`ultimo.${k}`, v); }

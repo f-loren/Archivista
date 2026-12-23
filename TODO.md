@@ -1,5 +1,16 @@
+## Consegna 2026-12-22 (thread «Importa: miniature RAW e pannello»)
+- Stato: ramo `claude/importa-raw-pannello` (contiene anche la consegna della PR 4), in PR. Le miniature dei RAW vengono dall'anteprima JPEG dentro il file (`nucleo/src/miniature.rs`), senza dipendenze per i RAW; le cartelle si scelgono col pannello di sistema (`tauri-plugin-dialog`): primo avvio chiede l'archivio, Importa senza scheda apre il pannello, Foto di altri si chiede alla prima Copia che serve
+- Checklist:
+  - [x] Miniature su NEF (due Nikon) e ARW veri; 109 test verdi
+  - [x] Pannello provato nell'app vera (titolo, scelta, scheda letta); Annulla, «Scegli…» e foto di altri provati in un browser con risposte finte
+  - [x] Review in contesto pulito: 2 rilievi corretti (RAW rovinato che bloccava la scheda, «Scegli…» che salvava le bozze degli altri campi); correzioni coperte da test e prova, non riviste
+- Limite noto: non provate con file veri le miniature di DNG, CR3, RAF, ORF, RW2; CR3 verticale resta coricata; un DNG compresso con perdita potrebbe mostrare un riquadro
+- Limite noto: la data di scatto legge ogni RAW per intero (`kamadak-exif`), quindi una scheda grande si apre piano
+- Decisioni nuove: nessuna
+- Prossimo passo: le voci sotto
+
 ## Consegna 2026-12-22 (thread «Andare avanti con Archivista»)
-- Stato: PR 3 unita in `main` il 22/12 (5f2f1e6; il controllo Mac su GitHub era ancora in coda, test verdi in locale). Ramo `claude/tasto-dubbio` creato per il passo dopo (solo questa consegna, non inviato). I sì e i no della passata stanno in `archivista.db`, legati all'impronta della foto; `gusto.json` non si legge più (un file vecchio non si importa e non si tocca).
+- Stato: PR 3 e PR 4 unite in `main` il 22/12 (871acf9, 107 test verdi in locale). Alla PR 4 il controllo Mac su GitHub è fallito per un errore di rete del runner (test mai partiti): guardare la build di `main`. Ramo locale `claude/funzioni-d131` per il passo dopo (solo questa consegna, non inviato). I sì e i no della passata stanno in `archivista.db`, legati all'impronta della foto; `gusto.json` non si legge più (un file vecchio non si importa e non si tocca).
 - Checklist:
   - [x] Migrazione 2 (`impronte`, `risposte` a eventi, `passate`), schermata invariata → `nucleo/src/gusto.rs`, `db.rs`
   - [x] Due giri di revisione in contesto pulito; l'ultima correzione (copia di un file ritoccato vista prima dell'originale, `registra_tutte`) è coperta da un test ma non rivista; `cargo test -p nucleo` verde; app avviata su 3 foto finte con cartella utente a parte
@@ -10,14 +21,14 @@
 - Limite noto: due file con stessa dimensione e stessa data che si scambiano il nome non vengono riletti, quindi i giudizi restano al percorso
 - Limite noto: se il duplicato di un file ritoccato sta in un'altra cartella aperta prima dell'originale, le risposte non passano al file nuovo (restano nel database)
 - Proposte aperte (in attesa del sì): impronta più robusta (due TIFF non compressi, stesse misure, bordo uguale e senza metadati oggi risultano la stessa foto; aggiungere un pezzo a metà file cambia il formato condiviso con FotoTag)
-- Tasto «Dubbio» (D126) fatto il 22/12 sul ramo `claude/tasto-dubbio`: ⇧clic o D (gesto scelto qui), non conta fra le proposte giudicate; 107 test verdi, schermata provata in un browser con risposte finte
+- Tasto «Dubbio» (D126), PR 4: ⇧clic o D (gesto scelto qui), non conta fra le proposte giudicate; 107 test verdi, schermata provata in un browser con risposte finte
 - Difetto noto (criterio 23): togliere un giudizio non scala i conti delle proposte; se la foto torna fra le proposte conta due volte
-- Prossimo passo: le migrazioni delle funzioni D131-D160; il riconoscimento userà `registra` e `aggiorna` quando nascerà l'Analisi
+- Prossimo passo (thread nuovo): le migrazioni delle funzioni D131-D160; il riconoscimento userà `registra` e `aggiorna` quando nascerà l'Analisi
 
 ## Consegna 2026-12-15 (thread «Riordinare consegne e stato di Archivista»)
 - Stato: ramo `main` allineato con GitHub (storia riscritta il 15/12 senza dati personali: la PR #1 è il commit 8e9c385; backup locali `backup/*`, mai da inviare); v0.0.1 pubblicata con il .dmg per Mac. Repository, misura dello scorrimento e decisione su `lr:hierarchicalSubject` (D121) sono fatti. Consegne vecchie: docs/log-consegne.md
 - Checklist:
-  - [ ] Importa (unito in `main` il 20/12): nucleo (`nucleo/src/importa.rs`, criteri 2-9 coperti da test su cartelle finte) e prime schermate (`app/ui/importa.html`, ora pagina d'avvio; comandi in `app/src/importa.rs`) fatti il 20/12, provati in un browser con risposte finte; copia vera provata con `importa_prova` su 172 NEF (sha256 uguali, sorgente intatta, seconda importazione senza copie). Le schermate non hanno avuto una revisione in contesto pulito. Restano: prova dell'autore sull'app vera con una scheda finta, miniature dei RAW, pannello di sistema per scegliere le cartelle, selezione a rettangolo, «Stacca le selezionate», scatto vuoto in Dividi, «Cerca fra le foto importate» (aspetta Cerca)
+  - [ ] Importa (unito in `main` il 20/12): nucleo (`nucleo/src/importa.rs`, criteri 2-9 coperti da test su cartelle finte) e prime schermate (`app/ui/importa.html`, ora pagina d'avvio; comandi in `app/src/importa.rs`) fatti il 20/12, provati in un browser con risposte finte; copia vera provata con `importa_prova` su 172 NEF (sha256 uguali, sorgente intatta, seconda importazione senza copie). Le schermate non hanno avuto una revisione in contesto pulito. Restano: prova dell'autore sull'app vera con una scheda finta, selezione a rettangolo, «Stacca le selezionate», scatto vuoto in Dividi, «Cerca fra le foto importate» (aspetta Cerca)
   - [ ] Codice di D118 (Cerca: parola incompleta trova le voci che cominciano così, accenti ignorati)
   - [ ] Codice di D121: scrivere le parole (anche le parole mie) pure in `lr:hierarchicalSubject`
   - [ ] D119 (HEIC nella v0.1): scegliere la via, la libreria image non li legge
