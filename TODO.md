@@ -1,5 +1,5 @@
 ## Consegna 2026-12-22 (thread «Importa: miniature RAW e pannello»)
-- Stato: ramo `claude/importa-raw-pannello` (contiene anche la consegna della PR 4), in PR. Le miniature dei RAW vengono dall'anteprima JPEG dentro il file (`nucleo/src/miniature.rs`), senza dipendenze per i RAW; le cartelle si scelgono col pannello di sistema (`tauri-plugin-dialog`): primo avvio chiede l'archivio, Importa senza scheda apre il pannello, Foto di altri si chiede alla prima Copia che serve
+- Stato: PR 5 unita in `main` il 23/12 (594ee09), controlli Mac, Windows e Linux verdi sulla PR. Questa riga sta nel ramo locale `claude/dopo-pr5`, non inviato. Le miniature dei RAW vengono dall'anteprima JPEG dentro il file (`nucleo/src/miniature.rs`), senza dipendenze per i RAW; le cartelle si scelgono col pannello di sistema (`tauri-plugin-dialog`): primo avvio chiede l'archivio, Importa senza scheda apre il pannello, Foto di altri si chiede alla prima Copia che serve
 - Checklist:
   - [x] Miniature su NEF (due Nikon) e ARW veri; 109 test verdi
   - [x] Pannello provato nell'app vera (titolo, scelta, scheda letta); Annulla, «Scegli…» e foto di altri provati in un browser con risposte finte
