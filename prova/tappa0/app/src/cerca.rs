@@ -59,13 +59,14 @@ pub async fn cerca(app: tauri::AppHandle, testo: String) -> Result<Risultati, St
         let r = d.cerca(&testo);
         let trovate = crate::con_db(&app, |db| db.cerca(d, &r))?;
         let totale = trovate.len();
+        // un gruppo per blocco, anche se le sue foto non sono una dopo l'altra (una sottocartella di altro nome in mezzo)
         let mut gruppi: Vec<Gruppo> = vec![];
         for f in con_miniature(&app, trovate) {
             let c = f.percorso.as_deref().map(|p| blocco_di(Path::new(p))).unwrap_or_default();
             let cartella = c.display().to_string();
-            match gruppi.last_mut() {
-                Some(g) if g.cartella == cartella => g.foto.push(f),
-                _ => gruppi.push(Gruppo { nome: if f.percorso.is_some() { nome_cartella(&c) } else { "Foto non raggiungibili".into() }, cartella, foto: vec![f] }),
+            match gruppi.iter_mut().find(|g| g.cartella == cartella) {
+                Some(g) => g.foto.push(f),
+                None => gruppi.push(Gruppo { nome: if f.percorso.is_some() { nome_cartella(&c) } else { "Foto non raggiungibili".into() }, cartella, foto: vec![f] }),
             }
         }
         Ok(Risultati { gruppi, totale, libere: r.libere })

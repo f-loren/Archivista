@@ -178,7 +178,7 @@ async function aggiorna() {
   azzeraScelte();
   blocco = null;
   try {
-    if (!testo) return mostraVuoto(mio);
+    if (!testo) return await mostraVuoto(mio);
     $('vuoto').hidden = true;
     if (tema) {
       const r = await invoke('cerca', { testo });
@@ -192,13 +192,15 @@ async function aggiorna() {
 
 async function mostraVuoto(mio) {
   $('risultati').hidden = $('sessioni').hidden = true;
-  const [raccolte, recenti] = await Promise.all([invoke('raccolte'), invoke('sessioni', { testo: '' }).catch(() => [])]);
+  const [raccolte, recenti] = await Promise.all([invoke('raccolte'), invoke('sessioni', { testo: '' }).catch((e) => String(e))]);
   if (mio !== giro) return;
   $('vuoto').hidden = false;
   $('ultimeRaccolte').replaceChildren(...(raccolte.length
     ? raccolte.slice(0, 8).map((r) => el('button', { textContent: `${r.nome} · ${plurale(r.foto, 'foto', 'foto')}`, onclick: () => apriRaccolta(r.id) }))
     : [el('span', { className: 'secondario', textContent: 'Nessuna raccolta: scegli delle foto fra i risultati e premi ⌘L.' })]));
-  $('recenti').replaceChildren(...(recenti.length
+  $('recenti').replaceChildren(...(typeof recenti === 'string' // impostazioni o registro di Importa illeggibili: si dice, non si finge vuoto
+    ? [el('span', { className: 'errore', textContent: recenti })]
+    : recenti.length
     ? recenti.slice(0, 8).map(rigaSessione)
     : [el('span', { className: 'secondario', textContent: 'Nessun blocco importato con Archivista.' })]));
 }
@@ -342,14 +344,19 @@ async function sposta(da, a) {
   } catch (e) { $('erroreRaccolta').textContent = String(e); }
 }
 async function rinomina() {
-  const nome = $('nomeRaccolta').value;
-  if (nome.trim() === aperta.raccolta.nome) return;
+  if (!aperta) return;
+  const r = aperta.raccolta, nome = $('nomeRaccolta').value;
+  if (nome.trim() === r.nome) return;
   try {
-    await invoke('rinomina_raccolta', { id: aperta.raccolta.id, nome });
-    aperta.raccolta.nome = nome.trim();
+    await invoke('rinomina_raccolta', { id: r.id, nome });
+    r.nome = nome.trim();
     $('erroreRaccolta').textContent = '';
-    $('stato').textContent = `Raccolta rinominata in «${aperta.raccolta.nome}»`;
-  } catch (e) { $('erroreRaccolta').textContent = String(e); $('nomeRaccolta').value = aperta.raccolta.nome; }
+    $('stato').textContent = `Raccolta rinominata in «${r.nome}»`;
+  } catch (e) {
+    // si vede anche se intanto si è tornati a Cerca (il clic su «Torna a Cerca» arriva dopo il blur)
+    $('erroreRaccolta').textContent = $('stato').textContent = `Nome non cambiato: ${e}`;
+    if (aperta?.raccolta === r) $('nomeRaccolta').value = r.nome;
+  }
 }
 $('nomeRaccolta').onkeydown = (e) => { if (e.key === 'Enter') $('nomeRaccolta').blur(); if (e.key === 'Escape') { $('nomeRaccolta').value = aperta.raccolta.nome; $('nomeRaccolta').blur(); } };
 $('nomeRaccolta').onblur = rinomina;

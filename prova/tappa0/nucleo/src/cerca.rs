@@ -2,7 +2,6 @@
 //! Archivista ha scritto nel suo sidecar (`scritte`, campo `dc:subject`): finché il riconoscimento non le scrive, Cerca non trova niente.
 use crate::db::{sql, Db};
 use crate::dizionario::{normale, Dizionario, Ricerca};
-use rusqlite::OptionalExtension;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -123,11 +122,13 @@ impl Db {
         self.raccolte()?.into_iter().find(|r| r.id == id).ok_or_else(|| "la raccolta non c'è più".to_string())
     }
 
+    /// Maiuscole e minuscole non contano, anche accentate (NOCASE di SQLite conosce solo l'ASCII).
     fn nome_libero(&self, nome: &str, tranne: i64) -> Result<(), String> {
-        let c: Option<i64> = self.conn.query_row("SELECT id FROM raccolte WHERE nome = ?1 AND id != ?2", (nome, tranne), |r| r.get(0)).optional().map_err(sql)?;
-        match c {
-            Some(_) => Err(format!("C'è già una raccolta «{nome}»")),
-            None => Ok(()),
+        let mut st = self.conn.prepare("SELECT nome FROM raccolte WHERE id != ?1").map_err(sql)?;
+        let altri = st.query_map([tranne], |r| r.get::<_, String>(0)).map_err(sql)?.collect::<Result<Vec<_>, _>>().map_err(sql)?;
+        match altri.iter().any(|a| a.to_lowercase() == nome.to_lowercase()) {
+            true => Err(format!("C'è già una raccolta «{nome}»")),
+            false => Ok(()),
         }
     }
 
@@ -296,6 +297,9 @@ mod test {
         assert!(db.rinomina_raccolta(id, "MARE").is_err());
         db.rinomina_raccolta(id, "Boschi d'inverno").unwrap();
         db.rinomina_raccolta(id, "boschi d'inverno").unwrap(); // solo maiuscole: è la stessa
+        let citta = db.crea_raccolta("Città").unwrap();
+        assert!(db.crea_raccolta("CITTÀ").is_err()); // anche con l'accento
+        db.elimina_raccolta(citta).unwrap();
         assert_eq!(db.raccolte().unwrap().iter().map(|r| r.id).collect::<Vec<_>>(), [altra, id]);
         db.elimina_raccolta(id).unwrap();
         assert!(db.foto_raccolta(id).unwrap().is_empty());

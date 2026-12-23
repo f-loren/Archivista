@@ -1,3 +1,16 @@
+## Consegna 2026-12-23 (thread «Schermate di Cerca, Risultati e Raccolte»)
+- Stato: ramo `claude/cerca-schermate`, PR aperta su `main`. Inizio › Cerca apre `app/ui/cerca.html` (Cerca, Risultati e Raccolta in una pagina); la passata resta raggiungibile da «Parole mie» sotto il campo vuoto. Lavoro nel nucleo in `nucleo/src/cerca.rs`, comandi in `app/src/cerca.rs`, migrazione 3 (`raccolte`, `raccolta_foto`) in `db.rs`
+- Checklist:
+  - [x] Per tema sulle parole che Archivista ha scritto (`scritte`, `dc:subject`), con famiglie e italiano/inglese; risultati per blocco; pastiglie; Per sessione sui blocchi di `importa.json`; raccolte con aggiungi (⌘L), ordine a trascinamento, rinomina, togli, elimina; 113 test verdi
+  - [x] Prova in un browser con risposte finte (tutti i passi sopra); review in contesto pulito, 4 rilievi corretti (errore nascosto a campo vuoto, blocco spezzato in due gruppi, rinomina persa uscendo, maiuscole accentate nei nomi); correzioni non riviste
+  - [ ] App vera non avviata: aprirla sul database vero porterebbe `archivista.db` alla versione 3, e la versione di `main` poi non lo apre più. Provare dopo l'unione, o con una cartella dati a parte
+- Dipende dal riconoscimento: finché l'Analisi non scrive le parole in `scritte`, Per tema non trova niente sull'archivio vero (le parole mie della passata sì, se scritte con «Scrivi»)
+- Fuori da questo passo, da fare: `Serie|nome` nei sidecar (D103, criterio 16), zip (D144), nota (D146), «n foto nuove corrispondono», foto grande con Spazio, Non è questo, Trova simili, Mescola, «n risultati più deboli» e SigLIP per le parole fuori dizionario, albero delle parole (Aperta 17), «Cerca fra le foto importate» da Importa, blocchi vecchi coi profili in Per sessione
+- Limite noto: Per tema legge tutte le parole scritte a ogni ricerca (`shortcut:` in `cerca.rs`), da misurare col criterio 20
+- Limite noto: aprire un blocco da Per sessione calcola l'impronta di ogni foto la prima volta, tenendo occupato il database
+- Decisioni nuove: nessuna. Scelte fatte qui, cambiabili: Aggiungi alla raccolta è una barra sotto il conteggio, non una finestra; una parola fuori dal dizionario cerca fra le parole già scritte
+- Prossimo passo: unire la PR, poi `Serie|nome` nei sidecar
+
 ## Consegna 2026-12-22 (thread «Importa: miniature RAW e pannello»)
 - Stato: PR 5 unita in `main` il 23/12 (594ee09), controlli Mac, Windows e Linux verdi sulla PR. Questa riga sta nel ramo locale `claude/dopo-pr5`, non inviato. Le miniature dei RAW vengono dall'anteprima JPEG dentro il file (`nucleo/src/miniature.rs`), senza dipendenze per i RAW; le cartelle si scelgono col pannello di sistema (`tauri-plugin-dialog`): primo avvio chiede l'archivio, Importa senza scheda apre il pannello, Foto di altri si chiede alla prima Copia che serve
 - Checklist:
