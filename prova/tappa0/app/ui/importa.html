@@ -219,7 +219,7 @@ $('importa').onclick = async () => {
   const p = schedaCollegata?.percorso || await invoke('scegli_cartella', { titolo: 'Scegli una scheda o una cartella' });
   if (p) apriScheda(p);
 };
-$('cerca').onclick = () => { location.href = 'index.html'; };
+$('cerca').onclick = () => { location.href = 'cerca.html'; };
 let schermataImporta = 'sScheda';
 function vaiA(id) { ({ sScheda: schermataScheda, sDividi: dividi, sDettagli: mostraDettagli, sCopia: () => mostraSchermata('sCopia', 'Copia') })[id](); }
 

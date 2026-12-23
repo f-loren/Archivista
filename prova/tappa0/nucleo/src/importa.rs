@@ -81,7 +81,7 @@ fn giorno(d: &str) -> String {
     d.get(..10).unwrap_or("").replace(':', "-")
 }
 
-fn estensione(p: &Path) -> String {
+pub(crate) fn estensione(p: &Path) -> String {
     p.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase()
 }
 
@@ -89,7 +89,7 @@ pub(crate) fn e_raw(p: &Path) -> bool {
     RAW.contains(&estensione(p).as_str())
 }
 
-fn file_in(cartella: &Path, tutti: &mut Vec<PathBuf>) -> std::io::Result<()> {
+pub(crate) fn file_in(cartella: &Path, tutti: &mut Vec<PathBuf>) -> std::io::Result<()> {
     for e in std::fs::read_dir(cartella)? {
         let e = e?;
         // nascosti saltati: «._» del Mac, .Trashes (le foto cancellate dalla fotocamera), .Spotlight
