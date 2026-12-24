@@ -3,8 +3,9 @@
 - Traguardo chiesto dall'autore il 24/12: la prova su tutto l'archivio. Il disco col progetto, i modelli e le 200 foto etichettate non si può collegare. I passi:
   - [x] Comando in sola lettura; provato coi modelli veri (70 foto, circa 1 s l'una, cartella identica prima e dopo)
   - [x] Modelli in `~/archivista-modelli` del Mac principale: quelli di `scarica.rs` e `scarica_modelli`, `yolov8s-oiv7.onnx` da `server/esporta_oiv7.sh`, `vision_model_fisso.onnx` da `strumenti/modelli/fissa_siglip.py`
-  - [ ] Prova su tutto l'archivio: avviata il 24/12, risultati e registro in `~/archivista-prova` (`archivio.tsv`, `archivio.log`); se si ferma, rilanciare lo stesso comando
-  - [ ] Parole giuste o sbagliate: servono etichette messe a mano, quelle sul server del circolo le ha scritte Archivista stesso
+  - [x] Prova su tutto l'archivio (24/12): 15.394 foto, 0 errori, 175 senza parole, 1,01 s a foto, nessun file dell'archivio toccato; risultati in `~/archivista-prova/archivio.tsv`
+  - [x] Mac e server danno le stesse parole: identiche su 436 foto
+  - [ ] Parole giuste o sbagliate: campione casuale di 100 foto in una pagina locale (`~/archivista-prova/pagina`), le segna il proprietario; i numeri delle foto si ritrovano in `campione.json`
   - [ ] Scrittura nei sidecar, dopo i risultati e col via dell'autore
   - [ ] Cerca nell'app vera su quelle parole
 - Scrittura nei sidecar: una prima versione, con la migrazione 4, sta nel ramo locale `claude/analisi-scrittura`. Due review hanno trovato casi in cui toglie parole messe a mano (percorso riusato, copia su un disco staccato, `Mie|` uguale a una voce, modifica di un altro programma fra due letture, XML rotto a mano): l'impostazione va rivista prima di riprenderla, non rattoppata. Nodo: sapere quali parole di un sidecar sono di Archivista
