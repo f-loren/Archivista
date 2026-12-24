@@ -98,7 +98,9 @@ pub fn ambiente() -> R<&'static ort::environment::Environment> {
 
 fn sessione(file: &Path) -> R<Session> {
     let thread = std::env::var("ARCHIVISTA_THREAD").ok().and_then(|n| n.parse().ok()).unwrap_or(2usize);
-    let mut b = Session::builder(ambiente()?).map_err(e)?.with_intra_threads(thread).map_err(e)?.with_inter_threads(1).map_err(e)?;
+    let mut b = Session::builder(ambiente()?).map_err(e)?.with_intra_threads(thread).map_err(e)?.with_inter_threads(1).map_err(e)?
+        // se no sul Mac `ort` mette CoreML da solo, e D-FINE con CoreML fallisce a ogni foto
+        .with_auto_device(ort::session::builder::AutoDevicePolicy::PreferCPU).map_err(e)?;
     b.commit_from_file(file).map_err(|x| format!("{}: {x}", file.display()))
 }
 

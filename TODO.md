@@ -1,12 +1,14 @@
 ## Consegna 2026-12-24 (thread «Scansione dell'archivio»)
-- Stato: ramo `claude/analisi-archivio` da `main`: la metà che legge dell'Analisi dell'archivio (SPEC §4.9), in `nucleo/src/analisi.rs`; `parole.rs` spostato dal server al nucleo; comando `ARCHIVISTA_VISTA=vision_model.onnx cargo run --release -p nucleo --bin analisi -- <modelli> <cartella foto> <risultati.tsv>`, che accanto alle foto non scrive niente e riprende da dove era
+- Stato: ramo `claude/analisi-archivio` da `main`: la metà che legge dell'Analisi dell'archivio (SPEC §4.9), in `nucleo/src/analisi.rs`; `parole.rs` spostato dal server al nucleo; comando `cargo run --release -p nucleo --bin analisi -- <modelli> <cartella foto> <risultati.tsv>`, che accanto alle foto non scrive niente e riprende da dove era
 - Traguardo chiesto dall'autore il 24/12: la prova su tutto l'archivio. Il disco col progetto, i modelli e le 200 foto etichettate non si può collegare. I passi:
-  - [x] Comando in sola lettura; modelli veri mai provati
-  - [ ] Modelli: SigLIP e tre specialisti da Hugging Face, `yolov8s-oiv7.onnx` da rifare con `server/esporta_oiv7.sh`
-  - [ ] Prova su una cartella, poi su tutto: tempi, errori, parole da guardare
+  - [x] Comando in sola lettura; provato coi modelli veri (70 foto, circa 1 s l'una, cartella identica prima e dopo)
+  - [x] Modelli in `~/archivista-modelli` del Mac principale: quelli di `scarica.rs` e `scarica_modelli`, `yolov8s-oiv7.onnx` da `server/esporta_oiv7.sh`, `vision_model_fisso.onnx` da `strumenti/modelli/fissa_siglip.py`
+  - [ ] Prova su tutto l'archivio: avviata il 24/12, risultati e registro in `~/archivista-prova` (`archivio.tsv`, `archivio.log`); se si ferma, rilanciare lo stesso comando
+  - [ ] Parole giuste o sbagliate: servono etichette messe a mano, quelle sul server del circolo le ha scritte Archivista stesso
   - [ ] Scrittura nei sidecar, dopo i risultati e col via dell'autore
   - [ ] Cerca nell'app vera su quelle parole
 - Scrittura nei sidecar: una prima versione, con la migrazione 4, sta nel ramo locale `claude/analisi-scrittura`. Due review hanno trovato casi in cui toglie parole messe a mano (percorso riusato, copia su un disco staccato, `Mie|` uguale a una voce, modifica di un altro programma fra due letture, XML rotto a mano): l'impostazione va rivista prima di riprenderla, non rattoppata. Nodo: sapere quali parole di un sidecar sono di Archivista
+- Corretto: sul Mac `ort` metteva CoreML da solo negli specialisti e D-FINE falliva a ogni foto (niente «persona» né «gruppo», solo una riga su stderr); ora CoreML va solo dove lo chiede `siglip.rs`
 - Limite noto: si saltano solo le cartelle chiamate `raw` e `scansione`; HEIC (D119) non si leggono; schermata, ore di lavoro (D154) e processo aiutante (D153) non ci sono
 - Decisioni nuove: nessuna
 
