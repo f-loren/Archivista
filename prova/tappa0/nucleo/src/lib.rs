@@ -12,6 +12,8 @@ pub mod interprete;
 pub mod specialisti;
 pub mod importa;
 pub mod cerca;
+pub mod parole;
+pub mod analisi;
 
 use std::path::{Path, PathBuf};
 
@@ -42,14 +44,16 @@ fn raddrizza(mut d: impl image::ImageDecoder, giro: Option<image::metadata::Orie
 pub fn foto_in(cartella: &Path) -> std::io::Result<Vec<PathBuf>> {
     let mut v: Vec<PathBuf> = std::fs::read_dir(cartella)?
         .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| {
-            let nome = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            !nome.starts_with("._")
-                && matches!(p.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref(), Some("jpg" | "jpeg" | "tif" | "tiff"))
-        })
+        .filter(|p| e_foto_aperta(p))
         .collect();
     v.sort();
     Ok(v)
+}
+
+/// Una foto che `apri` sa leggere (JPG e TIFF), non un file «._» del Mac.
+pub fn e_foto_aperta(p: &Path) -> bool {
+    let nome = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+    !nome.starts_with("._") && matches!(p.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref(), Some("jpg" | "jpeg" | "tif" | "tiff"))
 }
 
 /// Legge un registro JSON; se il file non c'è ancora, quello vuoto. Un file rotto è un errore, mai un registro vuoto.

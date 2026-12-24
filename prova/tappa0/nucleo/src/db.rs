@@ -63,6 +63,12 @@ const MIGRAZIONI: &[&str] = &[
         ordine INTEGER NOT NULL,
         PRIMARY KEY (raccolta, impronta)
     );",
+    // 4: Analisi dell'archivio (SPEC §4.9, `crate::analisi`): le foto già analizzate, con la versione di dizionario e soglia.
+    "CREATE TABLE analizzate (
+        impronta TEXT PRIMARY KEY,
+        versione TEXT NOT NULL,
+        quando INTEGER NOT NULL
+    );",
 ];
 
 #[derive(Debug)]
@@ -322,6 +328,8 @@ impl Db {
         // le raccolte seguono la foto, allo stesso posto; la vecchia impronta esce solo quando nessun file la porta più
         tx.execute("INSERT OR IGNORE INTO raccolta_foto (raccolta, impronta, ordine) SELECT raccolta, ?2, ordine FROM raccolta_foto WHERE impronta = ?1", (vecchia, nuova)).map_err(sql)?;
         tx.execute("DELETE FROM raccolta_foto WHERE impronta = ?1 AND NOT EXISTS (SELECT 1 FROM foto WHERE impronta = ?1)", [vecchia]).map_err(sql)?;
+        // i pixel non cambiano scrivendo nel file: l'analisi vale anche per la nuova impronta (la vecchia resta, come le risposte)
+        tx.execute("INSERT OR IGNORE INTO analizzate (impronta, versione, quando) SELECT ?2, versione, quando FROM analizzate WHERE impronta = ?1", (vecchia, nuova)).map_err(sql)?;
         tx.commit().map_err(sql)
     }
 }
@@ -333,7 +341,7 @@ mod test {
 
     /// Le tabelle con una colonna `impronta` che `cambia_impronta` sa spostare. Chi aggiunge una tabella con
     /// quella colonna deve aggiornare `cambia_impronta` e poi questo elenco.
-    const TABELLE_CON_IMPRONTA: &[&str] = &["foto", "impronte", "raccolta_foto", "risposte", "scritte"];
+    const TABELLE_CON_IMPRONTA: &[&str] = &["analizzate", "foto", "impronte", "raccolta_foto", "risposte", "scritte"];
 
     fn cartella(nome: &str) -> std::path::PathBuf {
         static N: AtomicUsize = AtomicUsize::new(0);
