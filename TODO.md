@@ -7,7 +7,10 @@
   - [x] Mac e server danno le stesse parole: identiche su 436 foto
   - [x] Parole controllate dal proprietario su 100 foto a caso (24/12): 361 giuste su 373, 29 mancanti in 25 foto. Soglia lasciata a 0,01: a 0,005 tornano 5 mancanti con 79 parole in più, a 0,002 11 con 259
   - [x] Dizionario 2026-12-24: sei voci nuove (chiesa, bacio, abbraccio, rasoio, oliva, goccia); sulle stesse 100 foto 4 delle 6 mancanti tornano, non «chiesa» sullo sfondo né «goccia» sul vetro
-  - [ ] Scrittura nei `.xmp`: da riprogettare, serve prima il sì del proprietario
+  - [x] Scrittura nei `.xmp` rifatta (`nucleo/src/scrittura.rs`, `analisi … --scrivi`): che cosa ha messo Archivista sta nel sidecar (`archivista:trovate`, `messe`, `copiate`, `rifiutate`), non nel database. Due giri di review: 4 e 5 rilievi, tutti corretti con test (131 verdi); le correzioni del secondo giro non sono riviste, le copre anche una prova a caso
+  - [x] Prova su una copia di due cartelle: 95 foto, 69 sidecar nuovi, 23 di darktable aggiornati, nessuna parola persa, foto identiche, secondo giro identico
+  - [ ] Prova con darktable vero sui sidecar della copia
+  - [ ] Confermare l'indirizzo dello spazio dei nomi `https://archivista.app/ns/1.0/` (finisce nei file e non si cambia più)
   - [ ] Scrittura nei sidecar, dopo i risultati e col via dell'autore
   - [ ] Cerca nell'app vera su quelle parole
 - Scrittura nei sidecar: una prima versione, con la migrazione 4, sta nel ramo locale `claude/analisi-scrittura`. Due review hanno trovato casi in cui toglie parole messe a mano (percorso riusato, copia su un disco staccato, `Mie|` uguale a una voce, modifica di un altro programma fra due letture, XML rotto a mano): l'impostazione va rivista prima di riprenderla, non rattoppata. Nodo: sapere quali parole di un sidecar sono di Archivista
