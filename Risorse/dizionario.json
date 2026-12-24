@@ -1,7 +1,7 @@
 {
  "formato": "archivista-dizionario",
  "versione_schema": 1,
- "versione": "2026-12-09",
+ "versione": "2026-12-24",
  "stato": "prima stesura di Claude, rivista con l'autore il 9/12/2026 (SPEC §6 bis, D101)",
  "lingue": [
   "it",
@@ -27879,6 +27879,115 @@
     {
      "tipo": "siglip",
      "frase": "a photo of a hot air balloon"
+    }
+   ]
+  },
+  {
+   "id": "church",
+   "it": "chiesa",
+   "en": "church",
+   "sinonimi": {
+    "it": [
+     "chiese",
+     "basilica",
+     "cattedrale",
+     "duomo"
+    ]
+   },
+   "padre": "architecture",
+   "regole": [
+    {
+     "tipo": "siglip",
+     "frase": "a photo of a church"
+    }
+   ]
+  },
+  {
+   "id": "kiss",
+   "it": "bacio",
+   "en": "kiss",
+   "sinonimi": {
+    "it": [
+     "baci",
+     "baciarsi"
+    ]
+   },
+   "padre": "people",
+   "regole": [
+    {
+     "tipo": "siglip",
+     "frase": "a photo of a kiss"
+    }
+   ]
+  },
+  {
+   "id": "hug",
+   "it": "abbraccio",
+   "en": "hug",
+   "sinonimi": {
+    "it": [
+     "abbracci",
+     "abbracciarsi"
+    ]
+   },
+   "padre": "people",
+   "regole": [
+    {
+     "tipo": "siglip",
+     "frase": "a photo of a hug"
+    }
+   ]
+  },
+  {
+   "id": "razor",
+   "it": "rasoio",
+   "en": "razor",
+   "sinonimi": {
+    "it": [
+     "rasoi",
+     "lametta"
+    ]
+   },
+   "padre": "tool",
+   "regole": [
+    {
+     "tipo": "siglip",
+     "frase": "a photo of a razor"
+    }
+   ]
+  },
+  {
+   "id": "olive",
+   "it": "oliva",
+   "en": "olive",
+   "sinonimi": {
+    "it": [
+     "olive"
+    ]
+   },
+   "padre": "fruit",
+   "regole": [
+    {
+     "tipo": "siglip",
+     "frase": "a photo of olives"
+    }
+   ]
+  },
+  {
+   "id": "water_drop",
+   "it": "goccia",
+   "en": "water drop",
+   "sinonimi": {
+    "it": [
+     "gocce",
+     "gocciolina"
+    ]
+   },
+   "padre": "water",
+   "regole": [
+    {
+     "tipo": "siglip",
+     "frase": "a photo of water drops"
     }
    ]
   }
