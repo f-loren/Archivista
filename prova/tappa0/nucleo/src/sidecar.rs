@@ -124,9 +124,9 @@ pub fn scrivi(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Resu
         let (sogg, fam) = (leggi_lista(t, NS_DC, "subject")?, leggi_lista(t, NS_LR, "hierarchicalSubject")?);
         // di questa strada sono solo i rami «Mie|…» e le loro parole: quelle dell'Analisi restano, e le altre anche
         // shortcut: togliendo una parola mia va via anche la stessa parola messa a mano prima; da segnare come in `scrittura.rs` se capita
-        let dell_analisi: Vec<String> = leggi_lista(t, NS_ARCHIVISTA, "trovate")?.iter().map(|r| nfc(foglia(r))).collect();
+        let dell_analisi: Vec<String> = leggi_lista(t, NS_ARCHIVISTA, "trovate")?.iter().map(|r| nfc(foglia(r)).to_lowercase()).collect();
         let mie: Vec<String> = fam.iter().filter(|f| f.starts_with("Mie|")).cloned().collect();
-        let mie_p: Vec<String> = mie.iter().map(|f| foglia(f).to_string()).filter(|p| !dell_analisi.contains(&nfc(p))).collect();
+        let mie_p: Vec<String> = mie.iter().map(|f| foglia(f).to_string()).filter(|p| !dell_analisi.contains(&nfc(p).to_lowercase())).collect();
         Ok(vec![
             Campo { ns: NS_DC, prefisso: "dc", nome: "subject", valore: Some(Valore::Bag(unisci(&sogg, &mie_p, &nuove(parole)))) },
             Campo { ns: NS_LR, prefisso: "lr", nome: "hierarchicalSubject", valore: Some(Valore::Bag(unisci(&fam, &mie, &nuove(gerarchia)))) },

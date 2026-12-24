@@ -154,7 +154,14 @@ fn cerca(descs: &[Node], ns: &str, nome: &str, esatto: bool) -> (Vec<Dove>, Vec<
 /// in tutti gli rdf:Description. Il testo semplice si legge senza spazi attorno, come FotoTag.
 pub fn leggi_lista(xmp: &str, ns: &str, nome: &str) -> Result<Vec<String>, String> {
     let doc = analizza(xmp)?;
-    Ok(cerca(&descrizioni(&doc)?, ns, nome, false).1.into_iter().map(|(_, t)| t).collect())
+    let descs = descrizioni(&doc)?;
+    let del_campo = |e: &Node| e.is_element() && e.tag_name().namespace() == Some(ns) && e.tag_name().name() == nome;
+    let mut li = descs.iter().flat_map(|d| d.children()).filter(del_campo).flat_map(|e| e.descendants()).filter(|n| e_rdf(n, "li"));
+    if li.any(|l| l.children().any(|c| c.is_element())) {
+        // letta come testo sarebbe vuota, e riscrivere il campo la perderebbe
+        return Err(format!("{nome}: ha voci che non sono semplici parole"));
+    }
+    Ok(cerca(&descs, ns, nome, false).1.into_iter().map(|(_, t)| t).collect())
 }
 
 /// Come `leggi_lista` ma con la lingua di ogni voce (`xml:lang`, `x-default` se manca): per un campo Alt.
