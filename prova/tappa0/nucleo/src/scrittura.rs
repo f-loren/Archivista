@@ -29,9 +29,15 @@ fn ha_simile(lista: &[String], v: &str) -> bool {
 /// - Una parola trovata in una passata qualunque (`trovate`) che ora manca, anche da uno solo dei due campi, l'ha tolta qualcuno: è
 ///   rifiutata, non torna, e ciò che ne resta non si tocca. Vale anche per le parole che c'erano già a mano.
 // shortcut: se un altro programma butta via i campi `archivista:`, i rifiuti si perdono e le parole tolte tornano; da tenere
-// anche nel database quando l'app rileggerà i sidecar cambiati fuori (D151).
+// anche nel database quando l'app rileggerà i sidecar cambiati fuori (D151). Lo stesso per una parola a mano tolta prima che
+// una passata l'abbia mai trovata: nel file non ne resta traccia.
 fn campi(xmp: &str, trovate: &[(String, String)]) -> Result<Vec<Campo<'static>>, String> {
     let (mut sogg, mut fam) = (leggi_lista(xmp, NS_DC, "subject")?, leggi_lista(xmp, NS_LR, "hierarchicalSubject")?);
+    if fam.is_empty() && !sogg.is_empty() {
+        // darktable, se c'è la gerarchia, ignora `dc:subject`: creandola, le parole che stanno solo lì gli sparirebbero.
+        // shortcut: questi sidecar si saltano (nell'archivio provato non ce n'è); se capitano, copiare quelle parole nella gerarchia.
+        return Err("ha parole solo in dc:subject, senza gerarchia: non lo tocco".into());
+    }
     let mut rifiutate = leggi_lista(xmp, NS_ARCHIVISTA, "rifiutate")?;
     let mut viste = leggi_lista(xmp, NS_ARCHIVISTA, "trovate")?;
     for r in &viste {
@@ -43,10 +49,6 @@ fn campi(xmp: &str, trovate: &[(String, String)]) -> Result<Vec<Campo<'static>>,
     let trovate: Vec<_> = trovate.iter().filter(|(p, _)| !ha_simile(&rifiutate, p)).collect();
 
     viste.retain(|r| !ha_simile(&rifiutate, foglia(r)));
-    // le parole a mano copiate da noi nella gerarchia: tolte da `dc:subject`, se ne va anche la copia
-    let mut copiate = leggi_lista(xmp, NS_ARCHIVISTA, "copiate")?;
-    copiate.retain(|x| ha(&fam, x));
-    fam.retain(|x| !ha(&copiate, x) || ha_simile(&sogg, x));
 
     let mut messe = vec![];
     for r in leggi_lista(xmp, NS_ARCHIVISTA, "messe")? {
@@ -66,11 +68,6 @@ fn campi(xmp: &str, trovate: &[(String, String)]) -> Result<Vec<Campo<'static>>,
     for (p, ramo) in &trovate {
         let (c_e, c_e_ramo) = (ha_simile(&sogg, p), ha_simile(&fam, ramo));
         if !c_e_ramo {
-            if fam.is_empty() {
-                // darktable, se c'è la gerarchia, ignora `dc:subject`: le parole che stanno solo lì gli sparirebbero
-                fam.extend(sogg.iter().filter(|x| !ha_simile(std::slice::from_ref(p), x)).cloned());
-                copiate = fam.clone();
-            }
             fam.push(ramo.clone());
         }
         if !c_e {
@@ -84,14 +81,13 @@ fn campi(xmp: &str, trovate: &[(String, String)]) -> Result<Vec<Campo<'static>>,
     viste.extend(trovate.iter().map(|(_, r)| r.clone()));
     let segno_trovate = fam.iter().filter(|x| ha_simile(&viste, x) && ha_simile(&sogg, foglia(x))).cloned().collect();
     // qui il confronto è esatto: «Natura|Albero» messo a mano accanto al nostro non diventa nostro
-    let [segno_messe, segno_copiate] = [&messe, &copiate].map(|v| fam.iter().filter(|x| ha(v, x)).cloned().collect::<Vec<_>>());
+    let segno_messe = fam.iter().filter(|x| ha(&messe, x)).cloned().collect();
     let campo = |ns, prefisso, nome, v| Campo { ns, prefisso, nome, valore: Some(Valore::Bag(v)) };
     Ok(vec![
         campo(NS_DC, "dc", "subject", sogg),
         campo(NS_LR, "lr", "hierarchicalSubject", fam),
         campo(NS_ARCHIVISTA, "archivista", "trovate", segno_trovate),
         campo(NS_ARCHIVISTA, "archivista", "messe", segno_messe),
-        campo(NS_ARCHIVISTA, "archivista", "copiate", segno_copiate),
         campo(NS_ARCHIVISTA, "archivista", "rifiutate", rifiutate),
     ])
 }
@@ -143,10 +139,10 @@ mod test {
     #[test]
     fn una_parola_messa_a_mano_resta_anche_se_e_uguale_alla_nostra() {
         for mano in ["albero", "Albero"] {
-            let a = passa(&sogg(VUOTO, &[mano]), &["natura|albero"]);
+            let a = passa(&fam(&sogg(VUOTO, &[mano]), &["Mie|cosa"]), &["natura|albero"]);
             assert_eq!(c(&a)[0], [mano], "nessun doppione");
-            assert_eq!(c(&a)[1], ["natura|albero"]);
-            assert_eq!(c(&passa(&a, &[])), [vec![mano.to_string()], vec!["natura|albero".to_string()], vec![]], "la famiglia di una parola a mano resta con lei");
+            assert_eq!(c(&a)[1], ["Mie|cosa", "natura|albero"]);
+            assert_eq!(c(&passa(&a, &[])), [vec![mano.to_string()], vec!["Mie|cosa".to_string(), "natura|albero".to_string()], vec![]], "la famiglia di una parola a mano resta con lei");
         }
     }
 
@@ -175,7 +171,7 @@ mod test {
     #[test]
     fn una_parola_a_mano_tolta_non_torna() {
         // prima c'era a mano in un campo solo, o in tutti e due; poi l'utente la toglie da dove la vede
-        for (s, f) in [(vec!["albero", "x"], vec![]), (vec!["Albero", "x"], vec![]), (vec!["x"], vec!["natura|albero", "x"]), (vec!["albero", "x"], vec!["natura|albero", "x"])] {
+        for (s, f) in [(vec!["albero", "x"], vec!["x"]), (vec!["Albero", "x"], vec!["x"]), (vec!["x"], vec!["natura|albero", "x"]), (vec!["albero", "x"], vec!["natura|albero", "x"])] {
             let a = passa(&fam(&sogg(VUOTO, &s), &f), &["natura|albero"]);
             let b = passa(&sogg(&a, &["x"]), &["natura|albero"]);
             assert_eq!((&c(&b)[0], &c(&b)[2]), (&vec!["x".to_string()], &vec!["albero".to_string()]), "{s:?} {f:?}");
@@ -186,19 +182,8 @@ mod test {
     }
 
     #[test]
-    fn creare_la_gerarchia_non_nasconde_le_parole_a_mano_a_darktable() {
-        let a = passa(&sogg(VUOTO, &["Mario", "albero"]), &["natura|albero", "persona"]);
-        assert_eq!(c(&a), [vec!["Mario", "albero", "persona"], vec!["Mario", "natura|albero", "persona"], vec![]]);
-        assert_eq!(c(&passa(&a, &[]))[1], ["Mario", "natura|albero"]);
-    }
-
-    #[test]
-    fn la_copia_nella_gerarchia_segue_la_parola_a_mano() {
-        let a = passa(&sogg(VUOTO, &["Mario", "x"]), &["natura|albero"]);
-        assert_eq!(c(&a)[1], ["Mario", "x", "natura|albero"]);
-        let b = passa(&sogg(&a, &["x", "albero"]), &["natura|albero"]);
-        assert_eq!(c(&b), [vec!["x", "albero"], vec!["x", "natura|albero"], vec![]]);
-        assert_eq!(passa(&b, &["natura|albero"]), b);
+    fn parole_solo_in_dc_subject_il_file_si_salta() {
+        assert!(campi(&sogg(VUOTO, &["Mario"]), &t(&["natura|albero"])).is_err());
     }
 
     #[test]
@@ -210,14 +195,21 @@ mod test {
 
     #[test]
     fn una_voce_strutturata_e_un_errore_non_si_svuota() {
-        let x = VUOTO.replace("rdf:about=\"\"/>", "rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:subject><rdf:Bag><rdf:li rdf:parseType=\"Resource\"><rdf:value>Mario</rdf:value></rdf:li></rdf:Bag></dc:subject></rdf:Description>");
-        assert!(campi(&x, &t(&["natura|albero"])).is_err());
+        for v in [
+            r#"<rdf:Bag><rdf:li rdf:parseType="Resource"><rdf:value>Mario</rdf:value></rdf:li></rdf:Bag>"#,
+            r#"<rdf:Bag><rdf:li rdf:value="Mario"/></rdf:Bag>"#,
+            r#"<rdf:Description><rdf:value><rdf:Bag><rdf:li>Mario</rdf:li></rdf:Bag></rdf:value></rdf:Description>"#,
+        ] {
+            let x = VUOTO.replace(r#"rdf:about=""/>"#, &format!(r#"rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:subject>{v}</dc:subject></rdf:Description>"#));
+            assert!(leggi_lista(&x, NS_DC, "subject").is_err_and(|e| e.contains("semplici parole")), "{v}");
+        }
     }
 
     /// Sequenze a caso di passate, parole messe a mano (anche in maiuscolo, in uno o due campi) e tolte.
     #[test]
     fn a_caso_niente_a_mano_si_perde_e_niente_di_tolto_torna() {
-        let voc = ["natura|albero", "natura|fiore", "persona", "luogo|chiesa"];
+        // l'ultima è fuori dal dizionario: solo a mano; «natura|pianta|fiore» è lo stesso «fiore» con un dizionario nuovo
+        let voc = ["natura|albero", "natura|fiore", "persona", "luogo|chiesa", "Gente|mario"];
         let mut s: u64 = 42;
         let mut r = |n: usize| {
             s ^= s << 13;
@@ -226,19 +218,21 @@ mod test {
             (s % n as u64) as usize
         };
         for _ in 0..1000 {
-            let (mut x, mut diario) = (VUOTO.to_string(), vec![]);
+            let (mut x, mut diario) = (fam(&sogg(VUOTO, &["base"]), &["base"]), vec![]);
             let (mut mano, mut tolte): (Vec<(usize, String)>, Vec<String>) = (vec![], vec![]);
             for _ in 0..7 {
                 let [mut a, mut b, _] = c(&x);
-                let ramo = voc[r(4)];
+                let ramo = voc[r(5)];
                 let p = foglia(ramo);
                 match r(3) {
                     0 => {
-                        let v: Vec<&str> = voc.iter().copied().filter(|_| r(2) == 0).collect();
+                        let nuovo = r(2) == 0;
+                        let v: Vec<&str> = voc[..4].iter().map(|x| if nuovo && *x == "natura|fiore" { "natura|pianta|fiore" } else { x }).filter(|_| r(2) == 0).collect();
                         diario.push(format!("passa {v:?}"));
                         x = passa(&x, &v);
                         assert_eq!(passa(&x, &v), x, "ripetuta cambia: {diario:?}");
                         let [a, b, _] = c(&x);
+                        assert!(ha(&a, "base") && ha(&b, "base"), "{diario:?}");
                         mano.iter().for_each(|(k, m)| assert!(ha([&a, &b][*k], m), "{m} persa: {diario:?}"));
                         tolte.iter().for_each(|p| assert!(!ha_simile(&a, p) && !b.iter().any(|f| foglia(f).to_lowercase() == *p), "{p} tornata: {diario:?}"));
                         continue;
@@ -254,7 +248,7 @@ mod test {
                         }
                         diario.push(format!("+{w} {dove}"));
                     }
-                    2 if ha_simile(&leggi_lista(&x, NS_ARCHIVISTA, "trovate").unwrap(), ramo) => {
+                    2 if leggi_lista(&x, NS_ARCHIVISTA, "trovate").unwrap().iter().any(|t| foglia(t).to_lowercase() == p) => {
                         a.retain(|z| z.to_lowercase() != p);
                         b.retain(|z| foglia(z).to_lowercase() != p);
                         mano.retain(|(_, m)| foglia(m).to_lowercase() != p);

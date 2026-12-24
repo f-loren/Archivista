@@ -156,8 +156,13 @@ pub fn leggi_lista(xmp: &str, ns: &str, nome: &str) -> Result<Vec<String>, Strin
     let doc = analizza(xmp)?;
     let descs = descrizioni(&doc)?;
     let del_campo = |e: &Node| e.is_element() && e.tag_name().namespace() == Some(ns) && e.tag_name().name() == nome;
-    let mut li = descs.iter().flat_map(|d| d.children()).filter(del_campo).flat_map(|e| e.descendants()).filter(|n| e_rdf(n, "li"));
-    if li.any(|l| l.children().any(|c| c.is_element())) {
+    let semplice = |e: Node| {
+        let mut figli = e.children().filter(|c| c.is_element());
+        figli.all(|c| ["Bag", "Seq", "Alt"].iter().any(|n| e_rdf(&c, n)) && c.children().filter(|l| l.is_element()).all(|l| {
+            e_rdf(&l, "li") && !l.children().any(|x| x.is_element()) && l.attributes().all(|a| a.namespace() == Some(NS_XML))
+        }))
+    };
+    if !descs.iter().flat_map(|d| d.children()).filter(del_campo).all(semplice) {
         // letta come testo sarebbe vuota, e riscrivere il campo la perderebbe
         return Err(format!("{nome}: ha voci che non sono semplici parole"));
     }
