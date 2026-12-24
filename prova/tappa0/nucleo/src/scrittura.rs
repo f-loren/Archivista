@@ -1,9 +1,8 @@
 //! Le parole dell'Analisi nel sidecar (SPEC §4.9 e §6, D99, D121, D151). Quali parole ha messo Archivista sta scritto nel
-//! sidecar stesso (`archivista:soggetti`, `archivista:famiglie`), non nel database: così vale anche se la foto si sposta,
+//! sidecar stesso (`archivista:trovate`, `archivista:messe`), non nel database: così vale anche se la foto si sposta,
 //! si copia, si riesporta, o se il database si perde. Nel dubbio una parola è di chi usa il file, e resta.
 use crate::dizionario::Dizionario;
 use crate::xmp::{aggiorna_con, leggi_lista, nfc, Aggiornamento, Campo, Valore, NS_ARCHIVISTA, NS_DC, NS_LR};
-use std::collections::BTreeSet;
 use std::path::Path;
 
 /// Una parola e la sua famiglia («albero», «natura|pianta|albero»), per ogni id che si scrive.
@@ -26,57 +25,63 @@ fn ha_simile(lista: &[String], v: &str) -> bool {
 }
 
 /// I campi da scrivere, dato il sidecar com'è adesso e le parole trovate nella foto.
-/// - Una parola non segnata come nostra non si toglie mai.
-/// - Una nostra che qualcuno ha tolto, anche da uno solo dei due campi, è rifiutata: non torna, e ciò che ne resta non si tocca.
-/// - Una nostra che la foto non ha più (dizionario nuovo) si toglie, salvo che un altro ramo («Mie|albero») la usi.
+/// - Si toglie solo una parola che abbiamo messo noi per intero (`messe`), se la foto non l'ha più o se è rifiutata.
+/// - Una parola trovata l'altra volta (`trovate`) che ora manca, anche da uno solo dei due campi, l'ha tolta qualcuno: è
+///   rifiutata, non torna, e ciò che ne resta non si tocca. Vale anche per le parole che c'erano già a mano.
+// shortcut: se un altro programma butta via i campi `archivista:`, i rifiuti si perdono e le parole tolte tornano; da tenere
+// anche nel database quando l'app rileggerà i sidecar cambiati fuori (D151).
 fn campi(xmp: &str, trovate: &[(String, String)]) -> Result<Vec<Campo<'static>>, String> {
     let (mut sogg, mut fam) = (leggi_lista(xmp, NS_DC, "subject")?, leggi_lista(xmp, NS_LR, "hierarchicalSubject")?);
-    let (nostri_s, nostre_f) = (leggi_lista(xmp, NS_ARCHIVISTA, "soggetti")?, leggi_lista(xmp, NS_ARCHIVISTA, "famiglie")?);
     let mut rifiutate = leggi_lista(xmp, NS_ARCHIVISTA, "rifiutate")?;
-    let (mut segna_s, mut segna_f) = (vec![], vec![]);
-
-    let nostre: BTreeSet<String> = nostri_s.iter().map(String::as_str).chain(nostre_f.iter().map(|f| foglia(f))).map(nfc).collect();
-    for p in &nostre {
-        let (s, f): (Vec<_>, Vec<_>) = (nostri_s.iter().filter(|x| nfc(x) == *p).collect(), nostre_f.iter().filter(|x| nfc(foglia(x)) == *p).collect());
-        if !s.iter().all(|x| ha(&sogg, x)) || !f.iter().all(|x| ha(&fam, x)) {
-            if !ha(&rifiutate, p) {
-                rifiutate.push(p.clone());
-            }
-            continue;
-        }
-        let ramo = trovate.iter().find(|(t, _)| nfc(t) == *p && !ha_simile(&rifiutate, p)).map(|(_, r)| r);
-        for x in f {
-            if ramo.is_some_and(|r| nfc(r) == nfc(x)) {
-                segna_f.push(x.clone());
-            } else {
-                fam.retain(|y| nfc(y) != nfc(x));
-            }
-        }
-        if ramo.is_some() {
-            segna_s.extend(s.into_iter().cloned());
-        } else if !s.is_empty() && !fam.iter().any(|y| nfc(foglia(y)) == *p) {
-            sogg.retain(|y| nfc(y) != *p);
+    for r in leggi_lista(xmp, NS_ARCHIVISTA, "trovate")? {
+        let p = foglia(&r);
+        if !(ha_simile(&sogg, p) && ha_simile(&fam, &r)) && !ha_simile(&rifiutate, p) {
+            rifiutate.push(p.to_string());
         }
     }
-    for (p, ramo) in trovate.iter().filter(|(p, _)| !ha_simile(&rifiutate, p)) {
-        if !ha_simile(&sogg, p) {
-            sogg.push(p.clone());
-            segna_s.push(p.clone());
+    let trovate: Vec<_> = trovate.iter().filter(|(p, _)| !ha_simile(&rifiutate, p)).collect();
+
+    let mut messe = vec![];
+    for r in leggi_lista(xmp, NS_ARCHIVISTA, "messe")? {
+        let p = foglia(&r);
+        if !ha(&fam, &r) || !ha(&sogg, p) {
+            continue; // qualcuno l'ha cambiata: non è più nostra
         }
-        if !ha_simile(&fam, ramo) {
+        if trovate.iter().any(|(_, n)| nfc(n) == nfc(&r)) {
+            messe.push(r);
+            continue;
+        }
+        fam.retain(|x| nfc(x) != nfc(&r));
+        if !fam.iter().any(|x| nfc(foglia(x)) == nfc(p)) {
+            sogg.retain(|x| nfc(x) != nfc(p)); // se no la usa un altro ramo («Mie|albero»)
+        }
+    }
+    for (p, ramo) in &trovate {
+        let (c_e, c_e_ramo) = (ha_simile(&sogg, p), ha_simile(&fam, ramo));
+        if !c_e_ramo {
+            if fam.is_empty() {
+                // darktable, se c'è la gerarchia, ignora `dc:subject`: le parole che stanno solo lì gli sparirebbero
+                fam.extend(sogg.iter().filter(|x| !ha_simile(std::slice::from_ref(p), x)).cloned());
+            }
             fam.push(ramo.clone());
-            segna_f.push(ramo.clone());
+        }
+        if !c_e {
+            sogg.push(p.clone());
+        }
+        if !c_e && !c_e_ramo {
+            messe.push(ramo.clone());
         }
     }
     // l'ordine dei segni è quello del campo, così rifare l'analisi lascia il file identico
-    let come = |lista: &[String], segni: Vec<String>| lista.iter().filter(|x| ha(&segni, x)).cloned().collect::<Vec<_>>();
-    let (segna_s, segna_f) = (come(&sogg, segna_s), come(&fam, segna_f));
+    let rami: Vec<String> = trovate.iter().map(|(_, r)| r.clone()).collect();
+    let segni = |v: &[String]| fam.iter().filter(|x| ha_simile(v, x)).cloned().collect::<Vec<_>>();
+    let (segno_trovate, segno_messe) = (segni(&rami), segni(&messe));
     let campo = |ns, prefisso, nome, v| Campo { ns, prefisso, nome, valore: Some(Valore::Bag(v)) };
     Ok(vec![
         campo(NS_DC, "dc", "subject", sogg),
         campo(NS_LR, "lr", "hierarchicalSubject", fam),
-        campo(NS_ARCHIVISTA, "archivista", "soggetti", segna_s),
-        campo(NS_ARCHIVISTA, "archivista", "famiglie", segna_f),
+        campo(NS_ARCHIVISTA, "archivista", "trovate", segno_trovate),
+        campo(NS_ARCHIVISTA, "archivista", "messe", segno_messe),
         campo(NS_ARCHIVISTA, "archivista", "rifiutate", rifiutate),
     ])
 }
@@ -131,7 +136,7 @@ mod test {
             let a = passa(&sogg(VUOTO, &[mano]), &["natura|albero"]);
             assert_eq!(c(&a)[0], [mano], "nessun doppione");
             assert_eq!(c(&a)[1], ["natura|albero"]);
-            assert_eq!(c(&passa(&a, &[])), [vec![mano.to_string()], vec![], vec![]]);
+            assert_eq!(c(&passa(&a, &[])), [vec![mano.to_string()], vec!["natura|albero".to_string()], vec![]], "la famiglia di una parola a mano resta con lei");
         }
     }
 
@@ -155,6 +160,38 @@ mod test {
         // rimessa a mano dopo il rifiuto: resta
         let b = passa(&fam(&sogg(&a, &["persona"]), &["persona"]), &["persona"]);
         assert_eq!(c(&passa(&sogg(&b, &["persona", "albero"]), &[]))[0], ["albero"]);
+    }
+
+    #[test]
+    fn una_parola_a_mano_tolta_non_torna() {
+        // prima c'era a mano in un campo solo, o in tutti e due; poi l'utente la toglie da dove la vede
+        for (s, f) in [(vec!["albero", "x"], vec![]), (vec!["Albero", "x"], vec![]), (vec!["x"], vec!["natura|albero", "x"]), (vec!["albero", "x"], vec!["natura|albero", "x"])] {
+            let a = passa(&fam(&sogg(VUOTO, &s), &f), &["natura|albero"]);
+            let b = passa(&sogg(&a, &["x"]), &["natura|albero"]);
+            assert_eq!((&c(&b)[0], &c(&b)[2]), (&vec!["x".to_string()], &vec!["albero".to_string()]), "{s:?} {f:?}");
+            assert_eq!(passa(&b, &["natura|albero"]), b);
+            let b = passa(&fam(&a, &["x"]), &["natura|albero"]);
+            assert_eq!((&c(&b)[1], &c(&b)[2]), (&vec!["x".to_string()], &vec!["albero".to_string()]), "{s:?} {f:?}");
+        }
+    }
+
+    #[test]
+    fn creare_la_gerarchia_non_nasconde_le_parole_a_mano_a_darktable() {
+        let a = passa(&sogg(VUOTO, &["Mario", "albero"]), &["natura|albero", "persona"]);
+        assert_eq!(c(&a), [vec!["Mario", "albero", "persona"], vec!["Mario", "natura|albero", "persona"], vec![]]);
+        assert_eq!(c(&passa(&a, &[]))[1], ["Mario", "natura|albero"]);
+    }
+
+    #[test]
+    fn accenti_scomposti_e_maiuscole() {
+        let nfd = "citta\u{300}";
+        let a = passa(VUOTO, &["città"]);
+        assert_eq!(passa(&a, &[nfd]), a);
+        let b = fam(&sogg(&a, &[nfd]), &[nfd]);
+        assert_eq!(c(&passa(&b, &["città"]))[2], Vec::<String>::new(), "riscritta scomposta non è tolta");
+        // la nostra corretta in maiuscolo diventa di chi l'ha corretta
+        let b = passa(&fam(&sogg(&a, &["Città"]), &["Città"]), &["città"]);
+        assert_eq!(c(&passa(&b, &[])), [vec!["Città"], vec!["Città"], vec![]]);
     }
 
     #[test]
@@ -192,6 +229,15 @@ mod test {
         assert_eq!(c(&std::fs::read_to_string(&sc).unwrap())[0], ["albero", "calma"]);
         crate::sidecar::scrivi(&foto, &[], &[]).unwrap();
         assert_eq!(c(&std::fs::read_to_string(&sc).unwrap())[0], ["albero"]);
+        // una parola mia uguale a una dell'Analisi, anche con l'accento scomposto: tolta la mia, l'altra resta
+        let ids = ["coffee".to_string()];
+        assert_eq!(nomi(&d, &ids)[0].0, "caffè");
+        scrivi(&d, &foto, &ids).unwrap();
+        crate::sidecar::scrivi(&foto, &["caffe\u{300}"], &["Mie|caffe\u{300}"]).unwrap();
+        crate::sidecar::scrivi(&foto, &[], &[]).unwrap();
+        scrivi(&d, &foto, &ids).unwrap();
+        assert_eq!((nfc(&c(&std::fs::read_to_string(&sc).unwrap())[0][0]), c(&std::fs::read_to_string(&sc).unwrap())[2].len()), ("caffè".to_string(), 0));
+        let ids = ["tree".to_string(), "church".to_string()];
         std::fs::write(&sc, "<x:xmpmeta x:xmptk=\"Archivista\"><rotto").unwrap();
         assert!(scrivi(&d, &foto, &ids).is_err());
         assert_eq!(std::fs::read_to_string(&sc).unwrap(), "<x:xmpmeta x:xmptk=\"Archivista\"><rotto");
