@@ -1,5 +1,5 @@
 //! Analisi dell'archivio (SPEC §4.9), prima parte: trova le foto sviluppate e convertite e dà loro le parole del
-//! dizionario. Qui si legge soltanto: la scrittura nei sidecar non c'è ancora.
+//! dizionario. Qui si legge soltanto: nei sidecar scrive `scrittura.rs`.
 use crate::dizionario::Dizionario;
 use crate::interprete::Regole;
 use crate::parole;

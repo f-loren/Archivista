@@ -80,7 +80,7 @@ pub fn unisci(esistenti: &[String], gia_scritte: &[String], nuove: &[String]) ->
     v
 }
 
-fn nfc(s: &str) -> String {
+pub(crate) fn nfc(s: &str) -> String {
     use tokenizers::{normalizers::NFC, NormalizedString, Normalizer};
     let mut n = NormalizedString::from(s);
     NFC.normalize(&mut n).ok(); // NFC non fallisce: se mai, resta la stringa com'è
@@ -527,6 +527,12 @@ fn crea_nuovo(p: &Path, testo: &str) -> io::Result<()> {
 /// Se nulla cambia il file non si riscrive (la data di modifica resta). Un sidecar illeggibile o non UTF-8 è un errore e resta com'è.
 // shortcut: un sidecar che è un collegamento simbolico viene sostituito da un file vero; da rivedere se qualcuno li usa.
 pub fn aggiorna(foto: &Path, campi: &[Campo]) -> io::Result<Aggiornamento> {
+    aggiorna_con(foto, |_| Ok(campi.to_vec()))
+}
+
+/// Come `aggiorna`, ma i campi si decidono dal testo del sidecar appena letto: se il file cambia fra quella lettura e la
+/// scrittura è un errore, quindi una parola messa nel frattempo da un altro programma non si perde.
+pub fn aggiorna_con<'a>(foto: &Path, campi: impl FnOnce(&str) -> Result<Vec<Campo<'a>>, String>) -> io::Result<Aggiornamento> {
     if !foto.is_file() {
         return Err(Error::new(ErrorKind::NotFound, format!("{}: la foto non c'è", foto.display())));
     }
@@ -536,7 +542,7 @@ pub fn aggiorna(foto: &Path, campi: &[Campo]) -> io::Result<Aggiornamento> {
         Err(e) if e.kind() == ErrorKind::NotFound => (VUOTO.to_string(), None),
         Err(e) => return Err(e),
     };
-    let nuovo = modifica(&attuale, campi).map_err(|m| Error::new(ErrorKind::InvalidData, format!("{}: {m}", p.display())))?;
+    let nuovo = campi(&attuale).and_then(|c| modifica(&attuale, &c)).map_err(|m| Error::new(ErrorKind::InvalidData, format!("{}: {m}", p.display())))?;
     if nuovo == attuale {
         return Ok(Aggiornamento::Invariato); // anche con il sidecar assente: nulla da scrivere, nessun file vuoto
     }

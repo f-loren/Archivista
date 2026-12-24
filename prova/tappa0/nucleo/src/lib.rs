@@ -14,6 +14,7 @@ pub mod importa;
 pub mod cerca;
 pub mod parole;
 pub mod analisi;
+pub mod scrittura;
 
 use std::path::{Path, PathBuf};
 

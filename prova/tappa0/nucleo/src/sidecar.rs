@@ -118,12 +118,19 @@ pub fn scrivi(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Resu
         crate::xmp::sostituisci(&p, &testo(parole, gerarchia), &visto)?;
         return Ok(Scrittura::Aggiornato);
     }
-    let bag = |v: &[&str]| Some(Valore::Bag(v.iter().map(|s| s.to_string()).collect()));
-    let campi = [
-        Campo { ns: NS_DC, prefisso: "dc", nome: "subject", valore: bag(parole) },
-        Campo { ns: NS_LR, prefisso: "lr", nome: "hierarchicalSubject", valore: bag(gerarchia) },
-    ];
-    aggiorna(foto, &campi).map(|_| Scrittura::Aggiornato)
+    let nuove = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    crate::xmp::aggiorna_con(foto, |t| {
+        let (sogg, fam) = (leggi_lista(t, NS_DC, "subject")?, leggi_lista(t, NS_LR, "hierarchicalSubject")?);
+        let dell_analisi = leggi_lista(t, NS_ARCHIVISTA, "soggetti")?;
+        // di questa strada sono solo i rami «Mie|…» e le loro parole: quelle dell'Analisi e quelle messe a mano restano
+        let mie: Vec<String> = fam.iter().filter(|f| f.starts_with("Mie|")).cloned().collect();
+        let mie_p: Vec<String> = mie.iter().map(|f| crate::scrittura::foglia(f).to_string()).filter(|p| !dell_analisi.contains(p)).collect();
+        Ok(vec![
+            Campo { ns: NS_DC, prefisso: "dc", nome: "subject", valore: Some(Valore::Bag(unisci(&sogg, &mie_p, &nuove(parole)))) },
+            Campo { ns: NS_LR, prefisso: "lr", nome: "hierarchicalSubject", valore: Some(Valore::Bag(unisci(&fam, &mie, &nuove(gerarchia)))) },
+        ])
+    })
+    .map(|_| Scrittura::Aggiornato)
 }
 
 #[cfg(test)]
