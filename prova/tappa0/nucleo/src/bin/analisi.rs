@@ -1,103 +1,95 @@
-//! Analisi dell'archivio da riga di comando, finché non c'è la sua schermata (SPEC §4.9).
-//! Uso: analisi <cartella modelli> <database> <cartella foto> [--scrivi] [--soglia 0.01]
-//! Senza `--scrivi` accanto alle foto non scrive niente: stampa per ogni foto, separati da tabulazioni, percorso, di chi è
-//! il sidecar (nuovo, nostro, di altri) e le parole; alla fine il resoconto (D152). Il database registra solo le impronte.
-//! Con `--scrivi` scrive i sidecar e riprende da dove era: le foto già analizzate con lo stesso dizionario e la stessa soglia si saltano.
-use nucleo::analisi::{foto_da_analizzare, nomi, scrivi, Riconoscitore};
-use nucleo::xmp::{proprietario, Proprietario};
+//! Prova dell'Analisi dell'archivio (SPEC §4.9), in sola lettura: accanto alle foto non scrive niente.
+//! Uso: analisi <cartella modelli> <cartella foto> <risultati.tsv> [--soglia 0.01]
+//! Scrive in `risultati.tsv` una riga per foto: percorso, secondi, parole. Rilanciato con lo stesso file riprende da dove era;
+//! le foto non lette stanno solo su stderr e al giro dopo si ritentano.
+use nucleo::analisi::{foto_da_analizzare, Riconoscitore};
+use std::collections::HashSet;
+use std::io::Write;
 use std::path::Path;
 use std::time::Instant;
 
 fn main() {
+    if let Err(e) = prova() {
+        eprintln!("{e}");
+        std::process::exit(1);
+    }
+}
+
+fn prova() -> Result<(), String> {
     std::env::set_var("ORT_DISABLE_TELEMETRY", "1"); // D2
-    let (mut pos, mut scrivere, mut soglia) = (vec![], false, 0.01_f32);
+    let (mut pos, mut soglia) = (vec![], 0.01_f32);
     let mut a = std::env::args().skip(1);
     while let Some(x) = a.next() {
         match x.as_str() {
-            "--scrivi" => scrivere = true,
             "--soglia" => soglia = a.next().and_then(|s| s.parse().ok()).unwrap_or(f32::NAN),
             _ => pos.push(x),
         }
     }
     if pos.len() != 3 || !(soglia > 0.0 && soglia < 1.0) {
-        eprintln!("uso: analisi <cartella modelli> <database> <cartella foto> [--scrivi] [--soglia 0.01]");
-        std::process::exit(2);
+        return Err("uso: analisi <cartella modelli> <cartella foto> <risultati.tsv> [--soglia 0.01]".into());
     }
-    let (modelli, db_file, radice) = (Path::new(&pos[0]), Path::new(&pos[1]), Path::new(&pos[2]));
-
-    let t = Instant::now();
-    let mut r = Riconoscitore::carica(modelli, soglia).unwrap_or_else(|e| esci(&e));
-    let versione = r.versione();
-    let mut db = nucleo::db::Db::apri(db_file).unwrap_or_else(|e| esci(&e));
-    let (foto, errori_cartelle) = foto_da_analizzare(radice);
-    eprintln!("modelli pronti in {:.0} s · {} foto sotto {} · {}", t.elapsed().as_secs_f32(), foto.len(), radice.display(), if scrivere { "scrivo i sidecar" } else { "prova: non scrivo niente accanto alle foto" });
-    for e in &errori_cartelle {
-        eprintln!("cartella non letta: {e}");
+    let (radice, risultati) = (Path::new(&pos[1]), Path::new(&pos[2]));
+    // il file dei risultati non deve finire fra le foto
+    let cartella = risultati.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let vera = |p: &Path| p.canonicalize().map_err(|e| format!("{}: {e}", p.display()));
+    if vera(cartella)?.starts_with(vera(radice)?) {
+        return Err("il file dei risultati è dentro la cartella delle foto: scegline un'altra".into());
     }
 
-    let (mut gia, mut fatte, mut senza_parole, mut errori) = (0, 0, 0, 0);
-    let (mut nuovi, mut nostri, mut di_altri) = (0, 0, 0);
     let t = Instant::now();
-    for (i, f) in foto.iter().enumerate() {
+    let mut r = Riconoscitore::carica(Path::new(&pos[0]), soglia)?;
+    let testata = format!("# analisi {}", r.versione());
+    let prima = match std::fs::read_to_string(risultati) {
+        Ok(s) => s,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(format!("{}: {e}", risultati.display())),
+    };
+    if !prima.is_empty() && prima.lines().next() != Some(testata.as_str()) {
+        return Err(format!("{}: non è di questa analisi (dizionario o soglia diversi): usa un file nuovo", risultati.display()));
+    }
+    // una riga tagliata da un'interruzione non finisce con «a capo»: non conta, e la foto si rifà
+    let intere = prima.rfind('\n').map_or(0, |i| i + 1);
+    let gia: HashSet<&str> = prima[..intere].lines().filter_map(|l| l.split('\t').next()).collect();
+    let mut out = std::fs::OpenOptions::new().create(true).append(true).open(risultati).map_err(|e| e.to_string())?;
+    out.set_len(intere as u64).map_err(|e| e.to_string())?;
+    if prima.is_empty() {
+        writeln!(out, "{testata}").map_err(|e| e.to_string())?;
+    }
+
+    let (foto, cartelle_non_lette) = foto_da_analizzare(radice);
+    eprintln!("modelli pronti in {:.0} s · {} foto sotto {}", t.elapsed().as_secs_f32(), foto.len(), radice.display());
+    cartelle_non_lette.iter().for_each(|e| eprintln!("cartella non letta: {e}"));
+    let nome = |f: &Path| f.to_string_lossy().replace(['\t', '\n', '\r'], " ");
+    let da_fare: Vec<_> = foto.iter().filter(|f| !gia.contains(nome(f).as_str())).collect();
+
+    let (mut fatte, mut senza_parole, mut errori) = (0, 0, 0);
+    let t = Instant::now();
+    for (i, f) in da_fare.iter().enumerate() {
         if i % 100 == 0 && i > 0 {
-            let s = t.elapsed().as_secs_f32() / fatte.max(1) as f32;
-            eprintln!("{i} di {} · {s:.2} s a foto · ne mancano circa {:.0} min", foto.len(), s * (foto.len() - i) as f32 / 60.0);
+            let s = t.elapsed().as_secs_f32() / i as f32;
+            eprintln!("{i} di {} · {s:.2} s a foto · ne mancano circa {:.0} min", da_fare.len(), s * (da_fare.len() - i) as f32 / 60.0);
         }
-        let imp = match db.registra(f) {
-            Ok(i) => i,
+        let t1 = Instant::now();
+        // un decoder che va in panico davanti a un file strano non ferma l'analisi
+        let esito = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| nucleo::apri(f).map_err(|e| e.to_string()).and_then(|img| r.parole(&img))));
+        match esito.unwrap_or_else(|_| Err("errore interno leggendo la foto".into())) {
+            Ok(ids) => {
+                fatte += 1;
+                senza_parole += ids.is_empty() as usize;
+                let parole: Vec<&str> = ids.iter().filter_map(|id| r.dizionario.voce(id)).map(|v| v.it.as_str()).collect();
+                writeln!(out, "{}\t{:.2}\t{}", nome(f), t1.elapsed().as_secs_f32(), parole.join(", ")).map_err(|e| format!("{}: {e}", risultati.display()))?;
+            }
             Err(e) => {
                 errori += 1;
-                eprintln!("{e}");
-                continue;
-            }
-        };
-        if db.analizzata(f, &imp, &versione).unwrap_or(false) {
-            gia += 1;
-            continue;
-        }
-        // un decoder che va in panico davanti a un file strano non ferma l'analisi
-        let ids = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| nucleo::apri(f).map_err(|e| e.to_string()).and_then(|img| r.parole(&img)))) {
-            Ok(Ok(ids)) => ids,
-            Ok(Err(e)) => {
-                errori += 1;
                 eprintln!("{}: {e}", f.display());
-                continue;
-            }
-            Err(_) => {
-                errori += 1;
-                eprintln!("{}: errore interno leggendo la foto", f.display());
-                continue;
-            }
-        };
-        let chi = proprietario(&nucleo::sidecar::percorso(f)); // prima di scrivere
-        if scrivere {
-            if let Err(e) = scrivi(&mut db, &r.dizionario, f, &imp, &ids, &versione) {
-                errori += 1;
-                eprintln!("{}: sidecar non scritto: {e}", f.display());
-                continue;
             }
         }
-        fatte += 1;
-        if ids.is_empty() {
-            senza_parole += 1;
-        }
-        match chi {
-            Proprietario::Assente => nuovi += 1,
-            Proprietario::Nostro => nostri += 1,
-            Proprietario::DiAltri => di_altri += 1,
-        }
-        let (soggetti, _) = nomi(&r.dizionario, &ids);
-        println!("{}\t{}\t{}", f.display(), match chi { Proprietario::Assente => "nuovo", Proprietario::Nostro => "nostro", Proprietario::DiAltri => "di altri" }, soggetti.join(", "));
     }
     eprintln!(
-        "fine: {} foto · analizzate ora {fatte} ({senza_parole} senza parole) · già fatte {gia} · errori {errori} · cartelle non lette {}",
+        "fine: {} foto · analizzate ora {fatte} ({senza_parole} senza parole) · già fatte {} · errori {errori} · cartelle non lette {}",
         foto.len(),
-        errori_cartelle.len()
+        foto.len() - da_fare.len(),
+        cartelle_non_lette.len()
     );
-    eprintln!("sidecar {}: {nuovi} nuovi, {nostri} di Archivista, {di_altri} di altri programmi", if scrivere { "scritti" } else { "che si scriverebbero" });
-}
-
-fn esci(e: &str) -> ! {
-    eprintln!("{e}");
-    std::process::exit(1)
+    Ok(())
 }

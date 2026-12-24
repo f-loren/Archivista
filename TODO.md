@@ -1,14 +1,13 @@
 ## Consegna 2026-12-24 (thread «Scansione dell'archivio»)
-- Stato: ramo `claude/analisi-archivio` da `main`. Prima parte dell'Analisi dell'archivio (SPEC §4.9): `nucleo/src/analisi.rs`, `parole.rs` spostato dal server al nucleo, migrazione 4 (`analizzate`, per percorso) e il comando `cargo run --release -p nucleo --bin analisi -- <modelli> <database> <cartella> [--scrivi] [--soglia 0.01]`. Senza `--scrivi` accanto alle foto non scrive niente
-- Traguardo chiesto dall'autore il 24/12: la prova su tutto l'archivio. I passi:
-  - [x] Comando con ripresa, parole altrui conservate, copie doppie; 124 test verdi su file finti
-  - [ ] Prova sulle 200 foto etichettate (criterio 13), coi modelli veri: mai fatta, serve il disco col materiale di prova
-  - [ ] Prova senza `--scrivi` su una cartella piccola, poi su tutto l'archivio: tempi, errori, parole da guardare
-  - [ ] `--scrivi` sull'archivio vero: solo col via dell'autore, dopo che ha visto i risultati
+- Stato: ramo `claude/analisi-archivio` da `main`: la metà che legge dell'Analisi dell'archivio (SPEC §4.9), in `nucleo/src/analisi.rs`; `parole.rs` spostato dal server al nucleo; comando `ARCHIVISTA_VISTA=vision_model.onnx cargo run --release -p nucleo --bin analisi -- <modelli> <cartella foto> <risultati.tsv>`, che accanto alle foto non scrive niente e riprende da dove era
+- Traguardo chiesto dall'autore il 24/12: la prova su tutto l'archivio. Il disco col progetto, i modelli e le 200 foto etichettate non si può collegare. I passi:
+  - [x] Comando in sola lettura; modelli veri mai provati
+  - [ ] Modelli: SigLIP e tre specialisti da Hugging Face, `yolov8s-oiv7.onnx` da rifare con `server/esporta_oiv7.sh`
+  - [ ] Prova su una cartella, poi su tutto: tempi, errori, parole da guardare
+  - [ ] Scrittura nei sidecar, dopo i risultati e col via dell'autore
   - [ ] Cerca nell'app vera su quelle parole
-- Da fare prima della v0.1: «Scrivi» delle parole mie (`sidecar::scrivi`) sostituisce tutto `dc:subject` in un sidecar nostro, quindi toglie le parole dell'Analisi; HEIC (D119) non si leggono; schermata, ore di lavoro (D154) e processo aiutante (D153) non ci sono
-- Limite noto: si saltano solo le cartelle chiamate `raw` e `scansione`; cambiare i modelli non fa rifare le foto (la versione conta dizionario e soglia)
-- Un'app compilata prima della migrazione 4 non apre un database usato da `analisi`: per le prove usare un database a parte
+- Scrittura nei sidecar: una prima versione, con la migrazione 4, sta nel ramo locale `claude/analisi-scrittura`. Due review hanno trovato casi in cui toglie parole messe a mano (percorso riusato, copia su un disco staccato, `Mie|` uguale a una voce, modifica di un altro programma fra due letture, XML rotto a mano): l'impostazione va rivista prima di riprenderla, non rattoppata. Nodo: sapere quali parole di un sidecar sono di Archivista
+- Limite noto: si saltano solo le cartelle chiamate `raw` e `scansione`; HEIC (D119) non si leggono; schermata, ore di lavoro (D154) e processo aiutante (D153) non ci sono
 - Decisioni nuove: nessuna
 
 ## Consegna 2026-12-23 (thread «Schermate di Cerca, Risultati e Raccolte»)

@@ -351,7 +351,7 @@ mod test {
     #[test]
     fn database_delle_fondamenta_si_aggiorna_e_le_passate_restano() {
         let (d, db) = prova("passate");
-        db.conn.execute_batch("DROP TABLE analizzate; DROP TABLE raccolta_foto; DROP TABLE raccolte; DROP TABLE impronte; DROP TABLE risposte; DROP TABLE passate; PRAGMA user_version = 1;").unwrap(); // com'era alla versione 1
+        db.conn.execute_batch("DROP TABLE raccolta_foto; DROP TABLE raccolte; DROP TABLE impronte; DROP TABLE risposte; DROP TABLE passate; PRAGMA user_version = 1;").unwrap(); // com'era alla versione 1
         drop(db);
         let mut db = Db::apri(&d.join("dati/a.db")).unwrap();
         let p = Passata { cartella: "/x".into(), parola: "calma".into(), data: "2026-12-22".into(), viste: 9, si: 4, no: 2,
