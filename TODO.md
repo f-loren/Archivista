@@ -10,6 +10,7 @@
   - [x] Scrittura nei `.xmp` rifatta (`nucleo/src/scrittura.rs`, `analisi … --scrivi`): che cosa ha messo Archivista sta nel sidecar (`archivista:trovate`, `messe`, `rifiutate`), non nel database. Due giri di review e un controllo delle ultime correzioni (4, 5 e 6 rilievi): corretti, o dichiarati come `shortcut:` nel codice; 130 test verdi, con una prova a caso. L'ultima semplificazione (via le copie nella gerarchia) non è rivista
   - [x] Prova su una copia di due cartelle: 95 foto, 69 sidecar nuovi, 23 di darktable aggiornati, nessuna parola persa, foto identiche, secondo giro identico
   - [ ] Prova con darktable vero sui sidecar della copia
+  - [ ] 62 foto dell'archivio hanno parole scritte dentro il file: vedere se darktable le nasconde quando nasce un `.xmp` accanto; fino ad allora lasciarle fuori da `--scrivi`
   - Limite noto: un sidecar con parole solo in `dc:subject`, senza gerarchia, si salta con un errore (nell'archivio provato: 0 su 323). I `.NEF.xmp` di darktable non si toccano; si aggiornano i suoi `.jpg.xmp`
   - [ ] Scrittura nei sidecar, dopo i risultati e col via dell'autore
   - [ ] Cerca nell'app vera su quelle parole
