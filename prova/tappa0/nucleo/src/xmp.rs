@@ -80,7 +80,7 @@ pub fn unisci(esistenti: &[String], gia_scritte: &[String], nuove: &[String]) ->
     v
 }
 
-fn nfc(s: &str) -> String {
+pub(crate) fn nfc(s: &str) -> String {
     use tokenizers::{normalizers::NFC, NormalizedString, Normalizer};
     let mut n = NormalizedString::from(s);
     NFC.normalize(&mut n).ok(); // NFC non fallisce: se mai, resta la stringa com'è

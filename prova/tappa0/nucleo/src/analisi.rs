@@ -1,7 +1,7 @@
 //! Analisi dell'archivio (SPEC §4.9): trova le foto sviluppate e convertite, dà loro le parole del dizionario e le scrive
 //! nel sidecar. Le foto non si toccano; si scrivono solo i sidecar (D99) e, nel database, che cosa Archivista ha scritto
 //! (`scritte`, che Cerca legge) e quali foto sono già analizzate (`analizzate`), così un'analisi interrotta riprende.
-use crate::db::{sql, Db};
+use crate::db::{chiave, sql, Db};
 use crate::dizionario::Dizionario;
 use crate::interprete::Regole;
 use crate::parole;
@@ -94,10 +94,17 @@ pub fn nomi(d: &Dizionario, ids: &[String]) -> (Vec<String>, Vec<String>) {
     (voci.map(|v| v.it.clone()).collect(), ids.iter().filter_map(|id| d.famiglia(id, "it")).collect())
 }
 
+/// Le parole di `nuove` che nel sidecar non ci sono già per mano d'altri: solo queste sono di Archivista.
+fn aggiunte(esistenti: &[String], gia: &[String], nuove: &[String]) -> Vec<String> {
+    let altrui: Vec<String> = xmp::unisci(esistenti, gia, &[]).iter().map(|s| xmp::nfc(s)).collect();
+    nuove.iter().filter(|n| !altrui.contains(&xmp::nfc(n))).cloned().collect()
+}
+
 /// Scrive le parole nel sidecar della foto, unite a quelle che ci sono (`xmp::unisci`): restano le parole di altri
-/// programmi e quelle messe a mano; le parole che Archivista aveva scritto prima per questa foto si sostituiscono.
-/// Poi ricorda nel database che cosa ha scritto. Un sidecar illeggibile resta com'è ed è un errore.
-pub fn scrivi(db: &mut Db, d: &Dizionario, foto: &Path, impronta: &str, ids: &[String]) -> Result<Aggiornamento, String> {
+/// programmi e quelle messe a mano; quelle che Archivista aveva aggiunto a questo sidecar si sostituiscono.
+/// Prima di toccare il file segna nel database che cosa sta per aggiungere: se si ferma a metà, al giro dopo le
+/// riconosce come sue. Un sidecar illeggibile resta com'è ed è un errore, salvo uno di Archivista rimasto troncato.
+pub fn scrivi(db: &mut Db, d: &Dizionario, foto: &Path, impronta: &str, ids: &[String], versione: &str) -> Result<Aggiornamento, String> {
     let (soggetti, famiglie) = nomi(d, ids);
     let sc = crate::sidecar::percorso(foto);
     let testo = match std::fs::read_to_string(&sc) {
@@ -105,33 +112,65 @@ pub fn scrivi(db: &mut Db, d: &Dizionario, foto: &Path, impronta: &str, ids: &[S
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => return Err(format!("{}: {e}", sc.display())),
     };
-    let mut campi = vec![];
-    for (ns, prefisso, nome, valori) in [(NS_DC, "dc", "subject", &soggetti), (NS_LR, "lr", "hierarchicalSubject", &famiglie)] {
-        let esistenti = match &testo {
-            Some(t) => xmp::leggi_lista(t, ns, nome).map_err(|e| format!("{}: {e}", sc.display()))?,
-            None => vec![],
-        };
-        let gia = db.scritte(impronta, &format!("{prefisso}:{nome}"))?;
-        campi.push(Campo { ns, prefisso, nome, valore: Some(Valore::Bag(xmp::unisci(&esistenti, &gia, valori))) });
+    let troncato = testo.as_ref().is_some_and(|t| roxmltree::Document::parse(t).is_err()) && crate::sidecar::nostro(&sc);
+    let leggi = |ns, nome| match &testo {
+        Some(t) if !troncato => xmp::leggi_lista(t, ns, nome).map_err(|e| format!("{}: {e}", sc.display())),
+        _ => Ok(vec![]),
+    };
+    let (ci_sono, ci_sono_f) = (leggi(NS_DC, "subject")?, leggi(NS_LR, "hierarchicalSubject")?);
+    let (gia, gia_f) = db.aggiunte_da_noi(foto, impronta)?;
+    let (mie, mie_f) = (aggiunte(&ci_sono, &gia, &soggetti), aggiunte(&ci_sono_f, &gia_f, &famiglie));
+
+    db.segna(foto, impronta, "", &xmp::unisci(&gia, &[], &mie), &xmp::unisci(&gia_f, &[], &mie_f))?;
+    let esito = if troncato {
+        let (s, f): (Vec<&str>, Vec<&str>) = (soggetti.iter().map(String::as_str).collect(), famiglie.iter().map(String::as_str).collect());
+        crate::sidecar::scrivi(foto, &s, &f).map(|_| Aggiornamento::Aggiornato)
+    } else {
+        let campo = |ns, prefisso, nome, v| Campo { ns, prefisso, nome, valore: Some(Valore::Bag(v)) };
+        let campi = [
+            campo(NS_DC, "dc", "subject", xmp::unisci(&ci_sono, &gia, &soggetti)),
+            campo(NS_LR, "lr", "hierarchicalSubject", xmp::unisci(&ci_sono_f, &gia_f, &famiglie)),
+        ];
+        xmp::aggiorna(foto, &campi)
     }
-    let esito = xmp::aggiorna(foto, &campi).map_err(|e| e.to_string())?;
+    .map_err(|e| e.to_string())?;
     db.imposta_scritte(impronta, "dc:subject", &soggetti)?;
     db.imposta_scritte(impronta, "lr:hierarchicalSubject", &famiglie)?;
+    db.segna(foto, impronta, versione, &mie, &mie_f)?; // per ultima: finché manca, la foto si rifà
     Ok(esito)
 }
 
+type Parole = (Vec<String>, Vec<String>);
+
 impl Db {
-    /// La foto è già stata analizzata con questa versione di dizionario e soglia.
-    pub fn analizzata(&self, impronta: &str, versione: &str) -> Result<bool, String> {
+    /// Il sidecar di questo percorso ha già le parole di questa foto, con questa versione di dizionario e soglia.
+    pub fn analizzata(&self, foto: &Path, impronta: &str, versione: &str) -> Result<bool, String> {
         self.conn
-            .query_row("SELECT EXISTS (SELECT 1 FROM analizzate WHERE impronta = ?1 AND versione = ?2)", (impronta, versione), |r| r.get(0))
+            .query_row("SELECT EXISTS (SELECT 1 FROM analizzate WHERE percorso = ?1 AND impronta = ?2 AND versione = ?3)", (chiave(foto)?, impronta, versione), |r| r.get(0))
             .map_err(sql)
     }
 
-    pub fn segna_analizzata(&mut self, impronta: &str, versione: &str) -> Result<(), String> {
+    /// Le parole (soggetti, famiglie) che Archivista ha aggiunto al sidecar di questa foto, anche se poi il file è stato
+    /// riesportato. Un percorso mai visto le prende da un file uguale che non c'è più: la foto è stata spostata col suo sidecar.
+    fn aggiunte_da_noi(&self, foto: &Path, impronta: &str) -> Result<Parole, String> {
+        let k = chiave(foto)?;
+        let mut st = self.conn.prepare("SELECT percorso, soggetti, famiglie FROM analizzate WHERE percorso = ?1 OR impronta = ?2 ORDER BY percorso <> ?1").map_err(sql)?;
+        let righe = st.query_map((&k, impronta), |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).map_err(sql)?.collect::<Result<Vec<(String, String, String)>, _>>().map_err(sql)?;
+        let json = |s: &str| serde_json::from_str(s).map_err(|e| format!("{k}: parole aggiunte illeggibili: {e}"));
+        match righe.iter().find(|(p, ..)| *p == k || !Path::new(p).exists()) {
+            Some((_, s, f)) => Ok((json(s)?, json(f)?)),
+            None => Ok(Default::default()),
+        }
+    }
+
+    fn segna(&mut self, foto: &Path, impronta: &str, versione: &str, soggetti: &[String], famiglie: &[String]) -> Result<(), String> {
         let ora = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+        let json = |v: &[String]| serde_json::to_string(v).map_err(|e| e.to_string());
         self.conn
-            .execute("INSERT INTO analizzate (impronta, versione, quando) VALUES (?1, ?2, ?3) ON CONFLICT(impronta) DO UPDATE SET versione = ?2, quando = ?3", (impronta, versione, ora))
+            .execute(
+                "INSERT OR REPLACE INTO analizzate (percorso, impronta, versione, soggetti, famiglie, quando) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                (chiave(foto)?, impronta, versione, json(soggetti)?, json(famiglie)?, ora),
+            )
             .map(|_| ())
             .map_err(sql)
     }
@@ -188,7 +227,7 @@ mod test {
         let (soggetti, famiglie) = nomi(&d, &ids);
         assert_eq!((soggetti.len(), famiglie.len()), (2, 2));
 
-        assert_eq!(scrivi(&mut db, &d, &foto, &imp, &ids).unwrap(), Aggiornamento::Creato);
+        assert_eq!(scrivi(&mut db, &d, &foto, &imp, &ids, "v1").unwrap(), Aggiornamento::Creato);
         let t = std::fs::read_to_string(crate::sidecar::percorso(&foto)).unwrap();
         assert_eq!(xmp::leggi_lista(&t, NS_DC, "subject").unwrap(), soggetti);
         assert_eq!(xmp::leggi_lista(&t, NS_LR, "hierarchicalSubject").unwrap(), famiglie);
@@ -196,10 +235,10 @@ mod test {
         assert_eq!(std::fs::read_to_string(&foto).unwrap(), "x", "la foto non si tocca");
 
         // una seconda analisi con una parola sola: quella vecchia di Archivista esce, nessun doppione
-        assert_eq!(scrivi(&mut db, &d, &foto, &imp, &ids[..1]).unwrap(), Aggiornamento::Aggiornato);
+        assert_eq!(scrivi(&mut db, &d, &foto, &imp, &ids[..1], "v2").unwrap(), Aggiornamento::Aggiornato);
         let t = std::fs::read_to_string(crate::sidecar::percorso(&foto)).unwrap();
         assert_eq!(xmp::leggi_lista(&t, NS_DC, "subject").unwrap(), soggetti[..1]);
-        assert_eq!(scrivi(&mut db, &d, &foto, &imp, &ids[..1]).unwrap(), Aggiornamento::Invariato);
+        assert_eq!(scrivi(&mut db, &d, &foto, &imp, &ids[..1], "v2").unwrap(), Aggiornamento::Invariato);
     }
 
     #[test]
@@ -212,7 +251,7 @@ mod test {
         let mut db = Db::in_memoria().unwrap();
         let imp = db.registra(&foto).unwrap();
         let ids = due_voci(&d);
-        scrivi(&mut db, &d, &foto, &imp, &ids).unwrap();
+        scrivi(&mut db, &d, &foto, &imp, &ids, "v1").unwrap();
         let t = std::fs::read_to_string(crate::sidecar::percorso(&foto)).unwrap();
         let mut attese = vec!["mia".to_string()];
         attese.extend(nomi(&d, &ids).0);
@@ -220,14 +259,103 @@ mod test {
         assert!(t.contains("darktable:xmp_version=\"5\""), "il resto del sidecar resta");
     }
 
+    fn soggetti_di(foto: &Path) -> Vec<String> {
+        xmp::leggi_lista(&std::fs::read_to_string(crate::sidecar::percorso(foto)).unwrap(), NS_DC, "subject").unwrap()
+    }
+
     #[test]
-    fn analizzata_dipende_dalla_versione() {
+    fn due_copie_della_stessa_foto_hanno_ognuna_il_suo_sidecar() {
+        let (r, d) = (cartella(), diz());
+        let (a, b) = (r.join("a/1.jpg"), r.join("b/1.jpg"));
+        file(&a, "x");
+        file(&b, "x");
         let mut db = Db::in_memoria().unwrap();
-        assert!(!db.analizzata("i1", "v1").unwrap());
-        db.segna_analizzata("i1", "v1").unwrap();
-        assert!(db.analizzata("i1", "v1").unwrap());
-        assert!(!db.analizzata("i1", "v2").unwrap(), "dizionario o soglia cambiati: si rifà");
-        db.segna_analizzata("i1", "v2").unwrap();
-        assert!(db.analizzata("i1", "v2").unwrap());
+        let imp = db.registra(&a).unwrap();
+        assert_eq!(db.registra(&b).unwrap(), imp);
+        let ids = due_voci(&d);
+        scrivi(&mut db, &d, &a, &imp, &ids, "v1").unwrap();
+        assert!(db.analizzata(&a, &imp, "v1").unwrap());
+        assert!(!db.analizzata(&a, &imp, "v2").unwrap(), "dizionario o soglia cambiati: si rifà");
+        assert!(!db.analizzata(&b, &imp, "v1").unwrap());
+        scrivi(&mut db, &d, &b, &imp, &ids, "v1").unwrap();
+        assert_eq!(soggetti_di(&b), soggetti_di(&a));
+    }
+
+    #[test]
+    fn una_parola_messa_a_mano_resta_anche_se_archivista_la_sceglie_e_poi_no() {
+        let (r, d) = (cartella(), diz());
+        let foto = r.join("1.jpg");
+        file(&foto, "x");
+        let ids = due_voci(&d);
+        let s = nomi(&d, &ids).0;
+        crate::sidecar::crea(&foto, &[&s[0]], &[]).unwrap();
+        let mut db = Db::in_memoria().unwrap();
+        let imp = db.registra(&foto).unwrap();
+        scrivi(&mut db, &d, &foto, &imp, &ids, "v1").unwrap();
+        assert_eq!(db.scritte(&imp, "dc:subject").unwrap().len(), 2, "Cerca le trova tutte e due");
+        scrivi(&mut db, &d, &foto, &imp, &[], "v2").unwrap();
+        assert_eq!(soggetti_di(&foto), s[..1]);
+    }
+
+    #[test]
+    fn riesportata_o_spostata_perde_solo_le_parole_vecchie_di_archivista() {
+        let (r, d) = (cartella(), diz());
+        let foto = r.join("1.jpg");
+        file(&foto, "x");
+        let mut db = Db::in_memoria().unwrap();
+        let ids = due_voci(&d);
+        let s = nomi(&d, &ids).0;
+        let imp = db.registra(&foto).unwrap();
+        scrivi(&mut db, &d, &foto, &imp, &ids[..1], "v1").unwrap();
+        file(&foto, "riesportata");
+        let imp = db.registra(&foto).unwrap();
+        assert!(!db.analizzata(&foto, &imp, "v1").unwrap());
+        scrivi(&mut db, &d, &foto, &imp, &ids[1..], "v1").unwrap();
+        assert_eq!(soggetti_di(&foto), s[1..]);
+
+        let altrove = r.join("altrove.jpg");
+        std::fs::rename(&foto, &altrove).unwrap();
+        std::fs::rename(crate::sidecar::percorso(&foto), crate::sidecar::percorso(&altrove)).unwrap();
+        let imp = db.registra(&altrove).unwrap();
+        scrivi(&mut db, &d, &altrove, &imp, &ids[..1], "v2").unwrap();
+        assert_eq!(soggetti_di(&altrove), s[..1]);
+    }
+
+    #[test]
+    fn interrotta_a_meta_riconosce_le_sue_parole_e_ripara_un_sidecar_nostro_troncato() {
+        let (r, d) = (cartella(), diz());
+        let foto = r.join("1.jpg");
+        file(&foto, "x");
+        let mut db = Db::in_memoria().unwrap();
+        let imp = db.registra(&foto).unwrap();
+        let ids = due_voci(&d);
+        let (s, f) = nomi(&d, &ids);
+        // fermata dopo il sidecar e prima dell'ultima riga nel database
+        scrivi(&mut db, &d, &foto, &imp, &ids[..1], "v1").unwrap();
+        db.segna(&foto, &imp, "", &s[..1], &f[..1]).unwrap();
+        assert!(!db.analizzata(&foto, &imp, "v1").unwrap());
+        scrivi(&mut db, &d, &foto, &imp, &ids[1..], "v2").unwrap();
+        assert_eq!(soggetti_di(&foto), s[1..]);
+
+        let sc = crate::sidecar::percorso(&foto);
+        let intero = std::fs::read_to_string(&sc).unwrap();
+        std::fs::write(&sc, &intero[..intero.len() - 20]).unwrap();
+        scrivi(&mut db, &d, &foto, &imp, &ids, "v3").unwrap();
+        assert_eq!(soggetti_di(&foto), s);
+        file(&sc, "<rotto di un altro programma");
+        assert!(scrivi(&mut db, &d, &foto, &imp, &ids, "v4").is_err());
+        assert_eq!(std::fs::read_to_string(&sc).unwrap(), "<rotto di un altro programma");
+    }
+
+    #[test]
+    fn scrivere_nel_file_non_fa_rifare_l_analisi() {
+        let (r, d) = (cartella(), diz());
+        let foto = r.join("1.jpg");
+        file(&foto, "x");
+        let mut db = Db::in_memoria().unwrap();
+        let imp = db.registra(&foto).unwrap();
+        scrivi(&mut db, &d, &foto, &imp, &due_voci(&d), "v1").unwrap();
+        db.cambia_impronta(&foto, &imp, "nuova").unwrap();
+        assert!(db.analizzata(&foto, "nuova", "v1").unwrap());
     }
 }

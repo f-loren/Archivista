@@ -63,12 +63,18 @@ const MIGRAZIONI: &[&str] = &[
         ordine INTEGER NOT NULL,
         PRIMARY KEY (raccolta, impronta)
     );",
-    // 4: Analisi dell'archivio (SPEC §4.9, `crate::analisi`): le foto già analizzate, con la versione di dizionario e soglia.
+    // 4: Analisi dell'archivio (SPEC §4.9, `crate::analisi`). Per percorso, non per impronta: due copie della stessa foto
+    // hanno due sidecar. `soggetti` e `famiglie` (JSON) sono le parole che Archivista ha aggiunto a quel sidecar: solo
+    // quelle si possono togliere. `versione` vuota = scrittura cominciata e non finita.
     "CREATE TABLE analizzate (
-        impronta TEXT PRIMARY KEY,
+        percorso TEXT PRIMARY KEY,
+        impronta TEXT NOT NULL,
         versione TEXT NOT NULL,
+        soggetti TEXT NOT NULL,
+        famiglie TEXT NOT NULL,
         quando INTEGER NOT NULL
-    );",
+    );
+    CREATE INDEX analizzate_impronta ON analizzate(impronta);",
 ];
 
 #[derive(Debug)]
@@ -328,8 +334,8 @@ impl Db {
         // le raccolte seguono la foto, allo stesso posto; la vecchia impronta esce solo quando nessun file la porta più
         tx.execute("INSERT OR IGNORE INTO raccolta_foto (raccolta, impronta, ordine) SELECT raccolta, ?2, ordine FROM raccolta_foto WHERE impronta = ?1", (vecchia, nuova)).map_err(sql)?;
         tx.execute("DELETE FROM raccolta_foto WHERE impronta = ?1 AND NOT EXISTS (SELECT 1 FROM foto WHERE impronta = ?1)", [vecchia]).map_err(sql)?;
-        // i pixel non cambiano scrivendo nel file: l'analisi vale anche per la nuova impronta (la vecchia resta, come le risposte)
-        tx.execute("INSERT OR IGNORE INTO analizzate (impronta, versione, quando) SELECT ?2, versione, quando FROM analizzate WHERE impronta = ?1", (vecchia, nuova)).map_err(sql)?;
+        // i pixel non cambiano scrivendo nel file: l'analisi di quel percorso resta valida
+        tx.execute("UPDATE analizzate SET impronta = ?3 WHERE percorso = ?1 AND impronta = ?2", (&p, vecchia, nuova)).map_err(sql)?;
         tx.commit().map_err(sql)
     }
 }

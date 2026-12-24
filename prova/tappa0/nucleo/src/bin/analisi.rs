@@ -51,7 +51,7 @@ fn main() {
                 continue;
             }
         };
-        if db.analizzata(&imp, &versione).unwrap_or(false) {
+        if db.analizzata(f, &imp, &versione).unwrap_or(false) {
             gia += 1;
             continue;
         }
@@ -69,11 +69,18 @@ fn main() {
                 continue;
             }
         };
+        let chi = proprietario(&nucleo::sidecar::percorso(f)); // prima di scrivere
+        if scrivere {
+            if let Err(e) = scrivi(&mut db, &r.dizionario, f, &imp, &ids, &versione) {
+                errori += 1;
+                eprintln!("{}: sidecar non scritto: {e}", f.display());
+                continue;
+            }
+        }
         fatte += 1;
         if ids.is_empty() {
             senza_parole += 1;
         }
-        let chi = proprietario(&nucleo::sidecar::percorso(f));
         match chi {
             Proprietario::Assente => nuovi += 1,
             Proprietario::Nostro => nostri += 1,
@@ -81,15 +88,6 @@ fn main() {
         }
         let (soggetti, _) = nomi(&r.dizionario, &ids);
         println!("{}\t{}\t{}", f.display(), match chi { Proprietario::Assente => "nuovo", Proprietario::Nostro => "nostro", Proprietario::DiAltri => "di altri" }, soggetti.join(", "));
-        if scrivere {
-            match scrivi(&mut db, &r.dizionario, f, &imp, &ids) {
-                Ok(_) => db.segna_analizzata(&imp, &versione).unwrap_or_else(|e| eprintln!("{e}")),
-                Err(e) => {
-                    errori += 1;
-                    eprintln!("{}: sidecar non scritto: {e}", f.display());
-                }
-            }
-        }
     }
     eprintln!(
         "fine: {} foto · analizzate ora {fatte} ({senza_parole} senza parole) · già fatte {gia} · errori {errori} · cartelle non lette {}",
