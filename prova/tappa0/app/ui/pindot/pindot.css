@@ -1,0 +1,1237 @@
+/* PindotUI: la libreria. © 2026 f-loren, AGPL-3.0-only (LICENZA.txt). Si carica dopo tema.css; i pezzi si aggiungono in fondo.
+   Solo nomi di tema.css: un valore si cambia in tokens.json. */
+
+@font-face{font-family:"Jost";src:url("Jost.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:"Jost";src:url("Jost-latin-ext.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20CF,U+2C60-2C7F,U+A720-A7FF}
+
+/* ---------- valori ---------- */
+:root{
+  color-scheme:light;
+  font-size:var(--corpo-testo);
+
+  --tela:var(--colore-tela);
+  --puntini:var(--colore-puntini);
+  --superficie:var(--colore-superficie);
+  --velo:var(--colore-velo);
+  --tasto:var(--colore-tasto);
+  --tasto-sopra:color-mix(in srgb,var(--colore-tasto) 44%,var(--colore-puntini));
+  --indietro-sopra:color-mix(in srgb,var(--colore-linea) 12%,var(--colore-tasto));
+  --riga-sopra:color-mix(in srgb,var(--colore-superficie) 27%,var(--colore-tela));
+  --linea:var(--colore-linea);
+  --bordo-controllo:var(--derivato-bordo-controllo);
+  --sw-off:color-mix(in srgb,var(--colore-grigio) 55%,var(--colore-linea)); /* interruttore spento, 3:1 sul bianco */
+  --inchiostro:var(--colore-inchiostro);
+  --inchiostro-sopra:var(--derivato-inchiostro-sopra);
+  --grigio:var(--colore-grigio);
+  --giallo:var(--colore-giallo);
+  --giallo-sopra:var(--colore-giallo-sopra);
+  --avviso:var(--colore-avviso);
+  --errore:var(--colore-errore);
+  --data:var(--colore-data);
+
+  /* fondo scuro: solo quando una foto si apre in grande */
+  --buio:var(--colore-buio);
+  --puntini-buio:var(--derivato-puntini-buio);
+  --buio-pannello:var(--derivato-buio-pannello);
+  --buio-testo:var(--derivato-buio-testo);
+  --buio-grigio:var(--derivato-buio-grigio);
+  --buio-tenue:var(--derivato-buio-tenue);
+  --buio-pericolo:color-mix(in srgb,var(--colore-superficie) 23.5%,var(--colore-data));
+  --buio-tasto:color-mix(in srgb,var(--colore-superficie) 14%,transparent);
+  --buio-tasto-lieve:color-mix(in srgb,var(--colore-superficie) 10%,transparent);
+  --buio-bordo:color-mix(in srgb,var(--colore-superficie) 28%,transparent);
+  --buio-tratto:color-mix(in srgb,var(--colore-superficie) 40%,transparent);
+  --buio-pillola:color-mix(in srgb,var(--derivato-puntini-buio) 86%,transparent);
+
+  /* veli */
+  --velo-barra:color-mix(in srgb,var(--colore-superficie) 82%,transparent);
+  --velo-barra-tel:color-mix(in srgb,var(--colore-superficie) 86%,transparent);
+  --velo-avviso:color-mix(in srgb,var(--colore-superficie) 92%,transparent);
+  --velo-area:color-mix(in srgb,var(--colore-superficie) 55%,transparent);
+  --velo-foto:var(--derivato-velo-foto);
+  --velo-foglio:var(--derivato-velo-foglio);
+  --velo-sopra:var(--derivato-velo-sopra);
+  --su-scuro-tenue:color-mix(in srgb,var(--colore-superficie) 78%,transparent);
+
+  --font:var(--carattere-famiglia);
+  --focus:color-mix(in srgb,var(--colore-inchiostro) 70%,transparent);
+}
+
+/* le misure dei comandi: di base quelle di sempre, la compatta le cambia */
+:root{
+  --pulsante-peso:var(--peso-risalto);
+  --pulsante-pri-peso:var(--pulsante-peso);
+  --pulsante-piccolo-peso:var(--pulsante-peso);
+  --pulsante-fianco:var(--spazio-4);
+  --pulsante-piccolo-fianco:var(--pulsante-fianco);
+  --pulsante-ampio-fianco:var(--pulsante-fianco);
+  --pulsante-piccolo-altezza:var(--pulsante-altezza);
+  --pulsante-ampio-altezza:var(--pulsante-altezza);
+  --accanto:0px; /* quanto l'icona di un pulsante sta più vicina al bordo */
+  --passo-altezza:var(--etichetta-altezza);
+  --scelta-altezza:var(--pulsante-altezza);
+  --chips-altezza:var(--pulsante-altezza);
+  --chips-fianco:var(--spazio-4);
+  --voce-peso:var(--peso-testo);
+  --voce-scelta-peso:var(--voce-peso);
+  --riga-menu-altezza:var(--campo-altezza);
+  --riga-menu-fondo:transparent;
+  --riga-menu-colore:var(--grigio);
+  --riga-menu-sopra:var(--velo);
+}
+
+/* compatta, per le app da computer. :not(.grande): con «testo grande» vince il grande, pesi e misure compresi.
+   Questo :root pesa più di quello di tema.css: --pulsante-altezza non si tocca mai, se no col dito si perdono i 44 */
+:root.compatta:not(.grande){
+  --corpo-didascalia:var(--compatta-corpo-didascalia);
+  --corpo-secondario:var(--compatta-corpo-secondario);
+  --corpo-testo:var(--compatta-corpo-testo);
+  --corpo-titolo-3:var(--compatta-corpo-titolo-3);
+  --corpo-titolo-2:var(--compatta-corpo-titolo-2);
+  --interlinea-didascalia:var(--compatta-interlinea-didascalia);
+  --interlinea-secondario:var(--compatta-interlinea-secondario);
+  --interlinea-testo:var(--compatta-interlinea-testo);
+  --interlinea-titolo-3:var(--compatta-interlinea-titolo-3);
+  --interlinea-titolo-2:var(--compatta-interlinea-titolo-2);
+  --peso-titolo-1:var(--compatta-peso-titolo-1);
+  --peso-titolo-2:var(--compatta-peso-titolo-2);
+  --peso-titolo-3:var(--compatta-peso-titolo-3);
+  --peso-risalto:var(--compatta-peso-risalto);
+  --peso-testo:var(--compatta-peso-testo);
+  --peso-secondario:var(--compatta-peso-secondario);
+  --peso-didascalia:var(--compatta-peso-didascalia);
+  --pulsante-corpo:var(--compatta-pulsante-corpo);
+  --pulsante-peso:var(--compatta-pulsante-peso);
+  --pulsante-pri-peso:var(--compatta-pulsante-pri-peso);
+  --pulsante-piccolo-peso:var(--compatta-pulsante-piccolo-peso);
+  --pulsante-fianco:var(--compatta-pulsante-fianco);
+  --pulsante-piccolo-fianco:var(--compatta-pulsante-piccolo-fianco);
+  --pulsante-ampio-fianco:var(--compatta-pulsante-ampio-fianco);
+  --accanto:var(--compatta-accanto);
+  --passo-altezza:var(--compatta-passo-altezza);
+  --chips-fianco:var(--compatta-chips-fianco);
+  --scelta-corpo:var(--compatta-scelta-corpo);
+  --scelta-interlinea:var(--compatta-scelta-interlinea);
+  --voce-peso:var(--compatta-voce-peso);
+  --voce-scelta-peso:var(--compatta-voce-scelta-peso);
+  --riga-menu-fondo:var(--tasto);
+  --riga-menu-colore:var(--inchiostro);
+  --riga-menu-sopra:var(--tasto-sopra);
+}
+/* col dito restano le misure da dito */
+@media not all and (pointer:coarse){
+  :root.compatta:not(.grande){
+    --pulsante-piccolo-altezza:var(--compatta-pulsante-piccolo-altezza);
+    --pulsante-ampio-altezza:var(--compatta-pulsante-ampio-altezza);
+    --scelta-altezza:var(--compatta-scelta-altezza);
+    --chips-altezza:var(--compatta-chips-altezza);
+    --interruttore-altezza:var(--compatta-interruttore-altezza);
+    --interruttore-larghezza:var(--compatta-interruttore-larghezza);
+    --riga-menu-altezza:var(--compatta-riga-menu-altezza);
+  }
+}
+
+/* testo grande: i corpi crescono di un sesto, le misure no */
+:root.grande{
+  --corpo-didascalia:var(--grande-corpo-didascalia);
+  --corpo-secondario:var(--grande-corpo-secondario);
+  --corpo-testo:var(--grande-corpo-testo);
+  --corpo-titolo-3:var(--grande-corpo-titolo-3);
+  --corpo-titolo-2:var(--grande-corpo-titolo-2);
+  --corpo-titolo-1:var(--grande-corpo-titolo-1);
+  --corpo-cifra:var(--grande-corpo-cifra);
+  --interlinea-didascalia:var(--grande-interlinea-didascalia);
+  --interlinea-secondario:var(--grande-interlinea-secondario);
+  --interlinea-testo:var(--grande-interlinea-testo);
+  --interlinea-titolo-3:var(--grande-interlinea-titolo-3);
+  --interlinea-titolo-2:var(--grande-interlinea-titolo-2);
+  --interlinea-titolo-1:var(--grande-interlinea-titolo-1);
+  --interlinea-cifra:var(--grande-interlinea-cifra);
+}
+
+/* ---------- base ---------- */
+*{box-sizing:border-box}
+[hidden]{display:none !important} /* nasconde [hidden] anche sopra display flex o grid */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--tela);overscroll-behavior-y:none} /* niente «tira per ricaricare» di Android */
+body{margin:0;min-height:100dvh;background:var(--tela) radial-gradient(circle,var(--puntini) 1px,transparent 1.3px) var(--spazio-3) var(--spazio-3)/var(--spazio-6) var(--spazio-6);
+  /* interlinea senza unità (28 su 18, come il ruolo «testo»): chi cambia corpo la eredita in proporzione */
+  color:var(--inchiostro);font:var(--peso-testo) var(--corpo-testo)/calc(28/18) var(--font);overflow-wrap:break-word;font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}
+a.link,button.link{text-decoration:underline;text-underline-offset:3px}
+button.link{appearance:none;border:0;background:none;padding:0;cursor:pointer;text-align:inherit}
+h1,h2,h3,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit;font-variant-numeric:tabular-nums}
+input,select,textarea{font-size:var(--corpo-testo)} /* sotto i 16 px iPhone ingrandisce la pagina */
+*,*::before,*::after{-webkit-tap-highlight-color:transparent} /* niente blu di sistema al tocco; su ogni elemento, ereditato non basta */
+:root,input,select,textarea,button{accent-color:var(--inchiostro)}
+button,[role=button],summary,label{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} /* solo i comandi: i testi veri restano selezionabili */
+a,button,label,summary,[role=button]{touch-action:manipulation} /* niente attesa del doppio tocco */
+:focus:not(:focus-visible){outline:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ic{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;flex:none;width:var(--icona-media);height:var(--icona-media);stroke-width:var(--icona-media-tratto)}
+.ic-piccola{width:var(--icona-piccola);height:var(--icona-piccola);stroke-width:var(--icona-piccola-tratto)}
+.ic-media{width:var(--icona-media);height:var(--icona-media);stroke-width:var(--icona-media-tratto)}
+.ic-grande{width:var(--icona-grande);height:var(--icona-grande);stroke-width:var(--icona-grande-tratto)}
+.ic-ampia{width:var(--icona-ampia);height:var(--icona-ampia);stroke-width:var(--icona-ampia-tratto)}
+strong,b{font-weight:var(--peso-risalto)}
+
+/* ---------- tinte: un pezzo usa le quattro --tinta-* senza sapere di che colore è ---------- */
+.tinta-rosa{--tinta-pastello:var(--tinta-rosa-pastello);--tinta-vetro:var(--tinta-rosa-vetro);--tinta-pieno:var(--tinta-rosa-pieno);--tinta-scritta:var(--tinta-rosa-scritta)}
+.tinta-arancio{--tinta-pastello:var(--tinta-arancio-pastello);--tinta-vetro:var(--tinta-arancio-vetro);--tinta-pieno:var(--tinta-arancio-pieno);--tinta-scritta:var(--tinta-arancio-scritta)}
+.tinta-giallo{--tinta-pastello:var(--tinta-giallo-pastello);--tinta-vetro:var(--tinta-giallo-vetro);--tinta-pieno:var(--tinta-giallo-pieno);--tinta-scritta:var(--tinta-giallo-scritta)}
+.tinta-verde{--tinta-pastello:var(--tinta-verde-pastello);--tinta-vetro:var(--tinta-verde-vetro);--tinta-pieno:var(--tinta-verde-pieno);--tinta-scritta:var(--tinta-verde-scritta)}
+.tinta-acqua{--tinta-pastello:var(--tinta-acqua-pastello);--tinta-vetro:var(--tinta-acqua-vetro);--tinta-pieno:var(--tinta-acqua-pieno);--tinta-scritta:var(--tinta-acqua-scritta)}
+.tinta-azzurro{--tinta-pastello:var(--tinta-azzurro-pastello);--tinta-vetro:var(--tinta-azzurro-vetro);--tinta-pieno:var(--tinta-azzurro-pieno);--tinta-scritta:var(--tinta-azzurro-scritta)}
+.tinta-viola{--tinta-pastello:var(--tinta-viola-pastello);--tinta-vetro:var(--tinta-viola-vetro);--tinta-pieno:var(--tinta-viola-pieno);--tinta-scritta:var(--tinta-viola-scritta)}
+/* sta dopo le classi per vincere a parità di peso */
+@media (prefers-reduced-transparency:reduce){:is(.tinta-rosa,.tinta-arancio,.tinta-giallo,.tinta-verde,.tinta-acqua,.tinta-azzurro,.tinta-viola){--tinta-vetro:var(--tinta-pastello)}}
+
+/* ---------- pezzi ---------- */
+
+/* ========== pulsante ========== */
+/* min-height: un testo lungo va a capo e il pulsante cresce (height:max-content: una riga più alta accanto non lo stira);
+   angolo di mezza altezza: pillola su una riga, ancora bello su due.
+   «anywhere»: nemmeno una parola lunghissima lo fa uscire. Le righe di pulsanti vanno a capo (flex-wrap), se no si stringono a metà parola */
+.btn{--alto:var(--pulsante-altezza);--fianco:var(--pulsante-fianco);--peso:var(--pulsante-peso);appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:var(--spazio-2);
+  min-height:var(--alto);height:max-content;max-width:100%;padding:var(--spazio-1) var(--fianco);border-radius:min(var(--pulsante-angolo),var(--alto) / 2);
+  background:var(--tasto);color:var(--inchiostro);font-size:var(--pulsante-corpo);font-weight:var(--peso);line-height:var(--interlinea-secondario);
+  text-align:center;overflow-wrap:anywhere;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  transition:transform var(--durata-rapida) var(--movimento-curva),background-color var(--durata-rapida) ease,color var(--durata-rapida) ease}
+/* piccolo: un comando dentro una riga; ampio: il principale della schermata. Fuori dalla compatta sono come gli altri.
+   .pri viene dopo: il suo peso vince su quello di .piccolo */
+.btn.piccolo{--alto:var(--pulsante-piccolo-altezza);--fianco:var(--pulsante-piccolo-fianco);--peso:var(--pulsante-piccolo-peso)}
+.btn.ampio{--alto:var(--pulsante-ampio-altezza);--fianco:var(--pulsante-ampio-fianco)}
+.btn.pri{--peso:var(--pulsante-pri-peso);background:var(--giallo)}
+.btn.nero{background:var(--inchiostro);color:var(--superficie)}
+.btn.pericolo{color:var(--errore)}
+.btn.ib{flex:none;width:var(--alto);padding:0}
+/* con la parola, l'icona sta --accanto più vicina al bordo dalla sua parte, prima o dopo (:first-child non conta il testo):
+   margini pari ai due lati, e il gap li rende verso la parola. L'anello d'attesa, che ne prende il posto, ha gli stessi.
+   min-width: con la sola icona, anche senza ib, non è mai più stretto che alto. :where: una regola dell'app vince come prima */
+.btn:where(:has(>.ic)){gap:calc(var(--spazio-2) + var(--accanto));min-width:var(--alto)}
+.btn:where(:has(>.ic))>.ic,.btn[aria-busy="true"]:where(:has(>.ic))::before{margin-inline:calc(var(--accanto) * -1)}
+/* :where non pesa: spento e in attesa non reagiscono */
+@media (hover:hover) and (pointer:fine){
+  .btn:where(:not(:disabled,[aria-disabled="true"],[aria-busy="true"])):hover{background:var(--tasto-sopra)}
+  .btn.pri:where(:not(:disabled,[aria-disabled="true"],[aria-busy="true"])):hover{background:var(--giallo-sopra)}
+  .btn.nero:where(:not(:disabled,[aria-disabled="true"],[aria-busy="true"])):hover{background:var(--inchiostro-sopra)}
+}
+.btn:where(:not(:disabled,[aria-disabled="true"],[aria-busy="true"])):active{transform:scale(.97)}
+/* armato (pindot.js): dopo il passaggio del mouse, per vincerlo */
+.btn.conferma,.btn.conferma:hover{background:var(--inchiostro);color:var(--superficie)}
+/* un nero armato sarebbe uguale a prima: diventa chiaro col contorno scuro */
+.btn.nero.conferma:not(.pericolo){background:var(--superficie);color:var(--inchiostro);box-shadow:inset 0 0 0 2px var(--inchiostro)}
+.btn.pericolo:where(:not(:disabled,[aria-disabled="true"],[aria-busy="true"])):active,
+.btn.pericolo.conferma,.btn.pericolo.conferma:hover{background:var(--errore);color:var(--superficie)}
+/* acceso (aria-pressed, lo cambia l'app): come le voci scelte. :is pesa come «.acts .btn», così vale anche nella barra */
+:is(.btn,.acts .btn):is([aria-pressed="true"],.passo[aria-current="step"]):not(.conferma):where(:not(.pericolo:active:not(:disabled,[aria-disabled="true"],[aria-busy="true"]))){background:var(--superficie);box-shadow:inset 0 0 0 2px var(--inchiostro)}
+.btn.nero:is([aria-pressed="true"],.passo[aria-current="step"]):not(.conferma){color:var(--inchiostro)} /* il fondo è diventato bianco */
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.4;cursor:default}
+/* col fuoco si sbiadisce meno: l'opacità vale anche per l'anello, che così (inchiostro al 70%) è quello normale */
+.btn[aria-disabled="true"]:focus-visible{opacity:.7;outline-color:var(--inchiostro)}
+/* in attesa: bloccato subito (pindot.js), ma l'anello compare solo dopo --durata-attesa, con una dissolvenza. Prende il posto dell'icona
+   alla stessa misura (il pulsante non cambia larghezza), o sta prima della parola. Il posto si scambia in 1ms: è uno scatto, non un movimento */
+.btn[aria-busy="true"]{cursor:progress;--anello:var(--icona-media)}
+.btn[aria-busy="true"]:has(>.ic-piccola){--anello:var(--icona-piccola)}
+.btn[aria-busy="true"]:has(>.ic-grande){--anello:var(--icona-grande)}
+.btn[aria-busy="true"]:has(>.ic-ampia){--anello:var(--icona-ampia)}
+.btn[aria-busy="true"]>svg:first-of-type{animation:icona-via 1ms var(--durata-attesa) forwards}
+.btn[aria-busy="true"]::before{content:"";box-sizing:border-box;flex:none;width:var(--anello);height:var(--anello);border:2px solid;border-right-color:transparent;border-radius:50%;
+  animation:anello-posto 1ms var(--durata-attesa) backwards,appare var(--durata-normale) ease var(--durata-attesa) backwards,gira calc(var(--durata-foglio) * 2) linear infinite}
+/* un posto largo zero toglie anche la sua distanza */
+@keyframes icona-via{to{width:0;margin-inline-end:calc(var(--spazio-2) * -1);opacity:0}}
+@keyframes anello-posto{from{width:0;border-width:0;margin-inline-end:calc(var(--spazio-2) * -1)}}
+@keyframes gira{to{transform:rotate(360deg)}}
+@keyframes parola-via{to{-webkit-text-fill-color:transparent}}
+/* il nome di un comando solo icona (pressione lunga, fuoco da tastiera) e il testo della sua conferma: lo crea pindot.js */
+.etichetta{position:fixed;inset:0 auto auto 0;margin:0;border:0;overflow:visible;z-index:var(--livello-avviso);width:max-content;max-width:calc(100% - var(--spazio-4));
+  padding:var(--spazio-1) var(--spazio-3);border-radius:min(var(--pillola-angolo),var(--interlinea-secondario) / 2 + var(--spazio-1));background:var(--inchiostro);color:var(--superficie);
+  font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario);text-align:center;pointer-events:none;animation:appare var(--durata-rapida) ease}
+@keyframes appare{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .btn{transition:background-color var(--durata-rapida) ease,color var(--durata-rapida) ease}
+  .btn:active{transform:none !important} /* ui-ok: blocca la scala alla pressione con «movimento ridotto» */
+  .btn[aria-busy="true"]::before{animation:anello-posto 1ms var(--durata-attesa) backwards,appare var(--durata-normale) ease var(--durata-attesa) backwards} /* compare ma non gira */
+  .etichetta{animation:none}
+}
+@media (forced-colors:active){
+  .btn,.etichetta{border:1px solid CanvasText}
+  .btn[aria-busy="true"]::before{border-width:2px;border-right-color:ButtonFace}
+  .btn.nero.conferma:not(.pericolo){forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none}
+  /* in attesa nella barra «fitta»: col testo ridipinto dal browser la parola resterebbe sotto l'anello */
+  .bar.fitta>.acts .btn[data-parola][aria-busy="true"]:not([aria-pressed="true"]){forced-color-adjust:none;background:ButtonFace;color:ButtonText}
+  /* acceso: pieno del colore di selezione, come le voci scelte; spento e acceso insieme, bordo doppio e testo di sempre */
+  :is(.btn,.acts .btn):is([aria-pressed="true"],.passo[aria-current="step"]):not(.conferma){forced-color-adjust:none;background:Highlight;color:HighlightText;outline-color:CanvasText}
+  :is(.btn,.acts .btn):is([aria-pressed="true"],.passo[aria-current="step"]):is(:disabled,[aria-disabled="true"]){background:Canvas;color:GrayText;border:2px solid GrayText}
+}
+/* passo: il numero in un tondo, in <b>, concentrico alla punta della pillola. Il passo in corso (aria-current="step") è come acceso, col tondo pieno */
+.btn.passo{padding-inline-start:calc((var(--alto) - var(--passo-altezza)) / 2)}
+.btn.passo>b{display:grid;place-items:center;flex:none;width:var(--passo-altezza);height:var(--passo-altezza);
+  border:var(--icona-tratto) solid var(--bordo-controllo);border-radius:50%;font-size:var(--corpo-didascalia);line-height:1}
+.btn.passo[aria-current="step"]>b{border-color:var(--inchiostro);background:var(--inchiostro);color:var(--superficie)}
+@media (forced-colors:active){.btn.passo[aria-current="step"]:not([aria-disabled="true"])>b{background:HighlightText;border-color:HighlightText;color:Highlight}}
+
+/* ========== etichetta e tondo ========== */
+/* angolo di mezza altezza: pillola su una riga, ancora bello su due */
+.pill{display:inline-flex;align-items:center;gap:var(--spazio-2);max-width:100%;min-height:var(--etichetta-altezza);height:max-content;padding:1px var(--spazio-3);
+  border:1px solid var(--linea);border-radius:min(var(--etichetta-angolo),var(--etichetta-altezza) / 2);background:var(--velo);color:var(--inchiostro);
+  font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario);font-weight:var(--peso-secondario);overflow-wrap:anywhere}
+/* 32 (36 con «testo grande»): a 28 due lettere larghe, «MW» o «WW», uscirebbero dal cerchio */
+.av{--lato:calc(var(--interlinea-didascalia) + var(--spazio-3));display:inline-grid;place-items:center;flex:none;width:var(--lato);height:var(--lato);border-radius:50%;
+  background:var(--superficie);box-shadow:var(--ombra-bassa);color:var(--inchiostro);font-size:var(--corpo-didascalia);line-height:1;font-weight:var(--peso-risalto);white-space:nowrap}
+/* il tondo di una riga: il colore è di una tinta, di --c passato dall'app, o neutro */
+:root{--c:initial} /* vuota finché l'app non la passa */
+.trow-ic{display:grid;place-items:center;flex:none;width:var(--pulsante-altezza);height:var(--pulsante-altezza);border-radius:50%;
+  background:color-mix(in srgb,var(--c,var(--grigio)) 12%,var(--superficie));color:var(--c,var(--inchiostro))}
+:is(.pill,.av,.trow-ic)[class*="tinta-"]{background:var(--tinta-vetro);color:var(--tinta-scritta)}
+.pill[class*="tinta-"]{border-color:transparent}
+.av[class*="tinta-"]{box-shadow:none}
+/* il numero va a capo dove c'è <wbr> (le migliaia); a metà cifra solo se un gruppo da solo non ci sta */
+.cifra{min-width:0;font-size:var(--corpo-cifra);line-height:var(--interlinea-cifra);font-weight:var(--peso-cifra);font-variant-numeric:tabular-nums}
+
+/* ========== barra ========== */
+/* Indietro e nome in una pillola; i comandi in una seconda: al centro dai 1000, a destra fra 760 e 1000, in basso sotto i 760.
+   Le due altezze le misura pindot.js (comandi o nome su più righe); senza script valgono una riga. */
+html{--barra-alta:var(--campo-altezza)}
+html,.bar{--comandi-alti:var(--riga-altezza)}
+html:has(.bar){scroll-padding-top:calc(var(--barra-alta) + var(--spazio-6) + env(safe-area-inset-top))} /* col Tab il comando scelto non resta sotto il velo */
+/* la barra invece sta sempre in quel margine: senza toglierlo, il fuoco su un suo comando riporta la pagina in cima */
+.bar :is(.bar-l,.bar-home,.acts>.btn,.acts>form>.btn){scroll-margin-top:calc((var(--barra-alta) + var(--spazio-6) + env(safe-area-inset-top)) * -1)}
+.bar{position:sticky;top:calc(var(--spazio-3) + env(safe-area-inset-top));z-index:var(--livello-barra);display:flex;align-items:center;gap:var(--spazio-3);min-height:var(--campo-altezza);
+  width:100%;max-width:calc(var(--larghezza-pagina) + var(--spazio-8));margin:calc(var(--spazio-3) + env(safe-area-inset-top)) auto 0;
+  padding:0 calc(var(--spazio-4) + env(safe-area-inset-right)) 0 calc(var(--spazio-4) + env(safe-area-inset-left));pointer-events:none}
+.bar>*{pointer-events:auto}
+/* ciò che scorre svanisce prima delle pillole, e il velo ferma i tocchi. border-image dipinge fino ai bordi della finestra senza allargare la pagina */
+.bar::before{content:"";position:absolute;z-index:calc(var(--livello-fisso) * -1);inset:calc(var(--spazio-3) * -1 - env(safe-area-inset-top)) 0 calc(var(--spazio-3) * -1);pointer-events:auto;
+  border-image:linear-gradient(var(--tela) calc(100% - var(--spazio-3)),transparent) fill 0/0/0 100vw}
+.bar-nav{display:flex;align-items:center;gap:var(--spazio-2);min-width:0;max-width:100%}
+.bar-l,.bar-home,.acts,.bar-stato{background:var(--velo-barra);-webkit-backdrop-filter:blur(var(--spazio-5));backdrop-filter:blur(var(--spazio-5));box-shadow:var(--ombra-alta)}
+.bar-l{display:inline-flex;align-items:center;gap:var(--spazio-1);min-width:0;max-width:100%;height:var(--campo-altezza);padding:0 var(--spazio-4);border-radius:var(--pillola-angolo)}
+.bar-back{padding-left:var(--spazio-3)}
+.bar-title{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--corpo-titolo-3);line-height:var(--interlinea-titolo-3);font-weight:var(--peso-titolo-3)}
+.bar-home{display:grid;place-items:center;flex:none;width:var(--campo-altezza);height:var(--campo-altezza);border-radius:50%}
+.bar-back[href="/"]~.bar-home{display:none} /* Indietro porta già alla Home: sarebbe lo stesso comando due volte */
+.bar-back,.bar-home{cursor:pointer;transition:transform var(--durata-rapida) var(--movimento-curva),background-color var(--durata-rapida) ease}
+.bar-back:active{transform:scale(.97)}
+.bar-home:active{transform:scale(.94)}
+.acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--spazio-1);min-width:0;max-width:100%;min-height:var(--campo-altezza);margin-left:auto;padding:var(--spazio-1);border-radius:var(--pannello-angolo)}
+/* «con comandi» = un btn che si vede, anche dentro un form (:empty non basta, e un form vuoto non conta) */
+.acts:not(:has(.btn:not([hidden],[hidden] *))){display:none}
+.acts form{display:contents}
+.acts .btn:where(:not(.pri,.nero,.conferma)){background:transparent}
+@media (hover:hover) and (pointer:fine){
+  .bar .bar-back:hover,.bar .bar-home:hover,
+  .acts .btn:where(:not(.pri,.nero,.conferma,:active,:disabled,[aria-disabled="true"],[aria-busy="true"])):hover{background:var(--indietro-sopra)}
+}
+/* informazioni, non comandi. Terza colonna: dove la barra ne ha due, la griglia ne aggiunge una; il nome cede coi puntini */
+.bar-stato{grid-column:3;flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--spazio-1) var(--spazio-3);max-width:60%;min-height:var(--campo-altezza);
+  margin-inline-start:auto;padding:var(--spazio-1) var(--spazio-3);border-radius:var(--pannello-angolo);color:var(--grigio);font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario);overflow-wrap:anywhere}
+:where(.bar-stato>*){display:inline-flex;align-items:center;gap:var(--spazio-2);min-width:0} /* non pesa: il tondo av resta una griglia */
+/* role="status" vuoto: c'è per i lettori di schermo, ma non prende posto; se nel gruppo non c'è altro, il gruppo non si vede (non display:none, che toglierebbe l'annuncio) */
+.bar-stato>[role="status"]:empty{position:absolute}
+.bar>.bar-stato:not(:has(>:not([role="status"]:empty,[hidden]))){min-height:0;padding:0;border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+@media (min-width:760px){ /* non 760.02: a 760 esatti resterebbe un buco */
+  .bar>.bar-stato{max-width:var(--larghezza-scheda)} /* in griglia una percentuale si riferirebbe alla sua stessa colonna */
+  /* il nome ha sempre un posto suo: se i comandi sono tanti vanno a capo loro */
+  .bar:has(>.acts .btn:not([hidden],[hidden] *)){display:grid;grid-template-columns:minmax(min(var(--larghezza-scheda),50%),1fr) minmax(0,auto)}
+  .bar-nav{justify-self:start}
+  .bar>.acts{justify-self:end}
+}
+@media (min-width:1000.02px){
+  .bar:has(>.acts .btn:not([hidden],[hidden] *)){grid-template-columns:minmax(min(var(--miniatura-larghezza),50%),1fr) minmax(0,auto) minmax(min(var(--miniatura-larghezza),50%),1fr)}
+  .bar>.acts{justify-self:center;margin:0}
+  /* «lunga» (pindot.js): il nome non ci sta coi comandi al centro */
+  .bar.lunga:has(>.acts .btn:not([hidden],[hidden] *)){grid-template-columns:minmax(min(var(--larghezza-scheda),50%),1fr) minmax(0,auto)}
+  .bar.lunga>.acts{justify-self:end}
+}
+@media (max-width:759.98px){
+  .bar>.acts{position:fixed;inset:auto 0 calc(var(--spazio-4) + env(safe-area-inset-bottom));width:fit-content;max-width:calc(100% - var(--spazio-8) - env(safe-area-inset-left) - env(safe-area-inset-right));
+    min-height:var(--riga-altezza);margin:0 auto;padding:var(--spazio-1) var(--spazio-2);background:var(--velo-barra-tel)}
+  .bar:has(>.acts .btn:not([hidden],[hidden] *))::after{content:"";position:fixed;z-index:calc(var(--livello-fisso) * -1);inset:auto 0 0;pointer-events:auto;
+    height:calc(var(--comandi-alti) + var(--spazio-4) + var(--spazio-3) + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--tela) var(--spazio-3))}
+  html:has(.bar>.acts .btn:not([hidden],[hidden] *)){scroll-padding-bottom:calc(var(--comandi-alti) + var(--spazio-4) + var(--spazio-3) + env(safe-area-inset-bottom))}
+  body:has(.bar>.acts .btn:not([hidden],[hidden] *)){padding-bottom:calc(var(--comandi-alti) + var(--spazio-8) + env(safe-area-inset-bottom))} /* l'ultima riga si raggiunge */
+}
+/* «fitta» (pindot.js): tre o più comandi con la parola. Al telefono lasciano l'icona e si stringono, per stare su una riga */
+@media (max-width:519.98px){
+  .bar.fitta>.acts .btn:not(.ib){--fianco:var(--spazio-3)}
+  .bar.fitta>.acts .btn[data-parola]>.ic{display:none}
+  /* in attesa non c'è un'icona di cui prendere il posto: l'anello va su quello della parola, e la larghezza resta.
+     Si svuota solo il riempimento del testo: l'anello segue «color» */
+  .bar.fitta>.acts .btn[data-parola][aria-busy="true"]{position:relative;animation:parola-via 1ms var(--durata-attesa) forwards}
+  .bar.fitta>.acts .btn[data-parola][aria-busy="true"]::before{position:absolute;inset:0;margin:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  .bar-back,.bar-home{transition:background-color var(--durata-rapida) ease}
+  .bar-back:active,.bar-home:active{transform:none}
+}
+@media (prefers-reduced-transparency:reduce){
+  .bar :is(.bar-l,.bar-home,.acts,.bar-stato){-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--superficie)}
+}
+@media (forced-colors:active){
+  .bar :is(.bar-l,.bar-home,.acts,.bar-stato){border:1px solid CanvasText}
+  /* i veli: il colore tela non segue il tema, e il gradiente di sfondo il browser lo toglie */
+  .bar::before{border-image-source:linear-gradient(Canvas,Canvas)}
+  .bar:has(>.acts .btn:not([hidden],[hidden] *))::after{background:Canvas}
+}
+
+/* ========== schede ========== */
+/* scheda a righe: trow si tocca (a o button), srow ha data e importo, drow i comandi */
+.card{background:var(--superficie);border-radius:var(--scheda-angolo);box-shadow:var(--ombra-bassa);overflow:hidden}
+.trow,.srow,.drow{position:relative;min-width:0;min-height:var(--riga-altezza);padding:var(--spazio-4) var(--spazio-5)}
+:is(.trow,.srow,.drow,.srighe,.card>form)+:is(.trow,.srow,.drow:where(:not(.sola)),.srighe,.card>form){border-top:1px solid var(--linea)}
+/* pieno: la scheda ha un titolo e dei campi, non righe */
+.card.pieno{padding:var(--scheda-spazio)}
+.card.pieno .scheda-t{margin-bottom:var(--spazio-4)}
+.card.pieno>:nth-last-child(1 of :not([type=hidden],[hidden],.err:empty)),.card.pieno>form>:nth-last-child(1 of :not([type=hidden],[hidden],.err:empty)){margin-bottom:0}
+.card.pieno>.err.blocco,.card.pieno>form>.err.blocco{margin:0 0 var(--spazio-4)}
+/* la prima e l'ultima riga che si vedono prendono l'angolo della scheda: l'anello del fuoco lo segue e non viene tagliato */
+.card:where(:not(.pieno))>:nth-child(1 of :not([type=hidden],[hidden],.err:empty)):not(.err),.card:where(:not(.pieno))>:is(form,.srighe):nth-child(1 of :not([type=hidden],[hidden],.err:empty))>:nth-child(1 of :not([type=hidden],[hidden],.err:empty)):not(.err){border-top-left-radius:inherit;border-top-right-radius:inherit}
+.card:where(:not(.pieno))>:nth-last-child(1 of :not([type=hidden],[hidden],.err:empty)):not(.err),.card:where(:not(.pieno))>:is(form,.srighe):nth-last-child(1 of :not([type=hidden],[hidden],.err:empty))>:nth-last-child(1 of :not([type=hidden],[hidden],.err:empty)):not(.err){border-bottom-left-radius:inherit;border-bottom-right-radius:inherit}
+.trow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--spazio-3)}
+:where(button).trow{appearance:none;border:0;background:none;width:100%;text-align:left} /* :where: un filo di una classe sola lo vince */
+.trow-tx{flex:1 1 calc(var(--spazio-12) * 2);min-width:0}
+.trow-t,.trow-s,.srow-t,.srow-s{display:block;overflow-wrap:break-word}
+.trow-t,.srow-t,.srow-a{font-weight:var(--peso-risalto)}
+.trow-s,.srow-s,.srow-d{font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario);color:var(--grigio)}
+.chev{display:grid;flex:none;color:var(--grigio)} /* grid: il disegno al centro della riga, non sulla linea di scrittura */
+:is(a,button).trow{cursor:pointer;transition:background-color var(--durata-rapida) ease}
+.card :is(a,button).trow:focus-visible{outline-offset:calc(var(--spazio-1) * -1)}
+/* flex che va a capo, non griglia: un importo che non sta accanto al testo scende sotto, a destra */
+.srow{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px var(--spazio-3)}
+.srow-d{flex:none;min-width:var(--riga-altezza);white-space:nowrap}
+/* max-width e non min-width:0: il testo non scende sotto la sua parola più lunga (è l'importo che va a capo), ma non esce dalla riga */
+.srow-tx{flex:1 1 calc(var(--spazio-12) * 2);max-width:100%}
+.srow-a{margin-inline-start:auto;white-space:nowrap;text-align:right}
+/* date con e senza l'anno nello stesso elenco: tutte larghe uguali, i testi partono allineati */
+.srighe .srow-d{min-width:calc(var(--corpo-secondario) * 6)}
+.srighe.brevi .srow-d{min-width:calc(var(--corpo-secondario) * 3.5)} /* solo date senza anno: basta per «30 mag», anche con «testo grande» */
+/* col ⋯ (riga-menu): il suo posto è a destra, al centro di tutta la riga; non va a capo e non la alza sopra il testo */
+.srow:has(>.riga-menu){padding-inline-end:calc(var(--spazio-5) + var(--riga-menu-altezza) + var(--spazio-3))}
+.srow>.riga-menu{position:absolute;top:0;bottom:0;inset-inline-end:var(--spazio-5);margin-block:auto}
+.drow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--spazio-3)}
+.drow-t{flex:1 1 calc(var(--spazio-12) * 3.75);min-width:0;overflow-wrap:anywhere}
+.drow-b{display:flex;flex-wrap:wrap;gap:var(--spazio-2);max-width:100%}
+.drow:has(>.riga-menu)>.drow-t{flex-basis:calc(var(--spazio-12) * 2)} /* si stringe come trow-tx: il ⋯ non va a capo da solo */
+
+/* riga-link: un collegamento dentro la riga che la copre tutta. ⋯, pulsanti e altri collegamenti restano sopra (:where: non cambia il loro posto) */
+:is(.drow,.srow):has(.riga-link){isolation:isolate;transition:background-color var(--durata-rapida) ease}
+:is(.drow,.srow) .riga-link::after{content:"";position:absolute;inset:0}
+:where(:is(.drow,.srow):has(.riga-link) :is(a,button,input,select,textarea,label,summary,[tabindex]):not(.riga-link,.sr)){position:relative;z-index:var(--livello-fisso)}
+:is(.drow,.srow) .riga-link:focus-visible{outline:none} /* ui-ok: l'anello è sulla riga (sotto), con gli angoli della scheda */
+:is(.drow,.srow):has(.riga-link:focus-visible){outline:3px solid var(--focus);outline-offset:calc(var(--spazio-1) * -1)}
+
+/* schede affiancate: colonne da almeno 272, una sola sul telefono */
+.schede{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--larghezza-scheda) + var(--spazio-8))),1fr));gap:var(--spazio-5);align-items:start}
+.scheda{display:flex;flex-direction:column;gap:var(--spazio-2);min-width:0;padding:var(--spazio-4) var(--spazio-5);background:var(--superficie);border-radius:var(--scheda-angolo);box-shadow:var(--ombra-bassa);overflow-wrap:anywhere}
+button.scheda{appearance:none;border:0;width:100%;text-align:left}
+:is(a,button).scheda{cursor:pointer;transition:transform var(--durata-rapida) var(--movimento-curva),box-shadow var(--durata-rapida) ease,background-color var(--durata-rapida) ease}
+.scheda-t{font-size:var(--corpo-titolo-3);line-height:var(--interlinea-titolo-3);font-weight:var(--peso-titolo-3)}
+.scheda-r{display:flex;align-items:flex-start;gap:var(--spazio-2);font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario);color:var(--grigio)}
+.scheda-r>.ic{margin-top:calc((var(--interlinea-secondario) - var(--icona-piccola)) / 2)} /* sulla prima riga, anche se il testo va a capo */
+.scheda-az{display:flex;flex-wrap:wrap;gap:var(--spazio-2);margin-top:var(--spazio-2)}
+.scheda>.pill{align-self:flex-start}
+
+/* vuoto: niente ancora, nessun risultato, non caricato */
+.empty{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:var(--spazio-2);padding:var(--spazio-4) var(--spazio-5);background:var(--superficie);border-radius:var(--scheda-angolo);box-shadow:var(--ombra-bassa);overflow-wrap:anywhere}
+.empty[role=alert]>.ic{color:var(--errore)}
+.empty-t{font-weight:var(--peso-risalto)}
+.empty-s{max-width:44ch;margin:0 0 var(--spazio-3);color:var(--grigio)}
+.empty-s:last-child{margin-bottom:0}
+
+@media (hover:hover) and (pointer:fine){
+  :is(a,button).trow:hover{background:var(--riga-sopra)}
+  :is(a,button).scheda:hover{box-shadow:var(--ombra-alta)}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  :is(a,button).scheda:hover{transform:translateY(-2px)}
+}
+/* dopo il passaggio del mouse, per vincerlo; la pressione si vede subito, il rilascio sfuma */
+:is(a,button).trow:active{background:var(--velo);transition:none}
+:is(a,button).scheda:active{transform:scale(.98)} /* solo la scheda che si tocca tutta: un pulsante dentro una div.scheda non la abbassa */
+/* la riga col collegamento steso, come a.trow. :hover e :active sono del collegamento: sul ⋯ e sui pulsanti la riga resta ferma */
+@media (hover:hover) and (pointer:fine){:is(.drow,.srow):has(.riga-link:hover){background:var(--riga-sopra)}}
+:is(.drow,.srow):has(.riga-link:active){background:var(--velo);transition:none}
+@media (max-width:519.98px){
+  .trow,.srow,.drow{padding:var(--spazio-4)}
+  .srow:has(>.riga-menu){padding-inline-end:calc(var(--spazio-4) + var(--riga-menu-altezza) + var(--spazio-3))}
+  .srow>.riga-menu{inset-inline-end:var(--spazio-4)}
+}
+@media (prefers-reduced-motion:reduce){
+  :is(a,button).scheda{transition:box-shadow var(--durata-rapida) ease,background-color var(--durata-rapida) ease}
+  :is(a,button).scheda:active{transform:none;background:var(--velo)} /* senza scala la pressione resta visibile */
+}
+@media (forced-colors:active){
+  .card,.scheda,button.scheda,.empty{border:1px solid CanvasText}
+}
+
+/* ========== campi ========== */
+.modulo{width:100%;max-width:var(--larghezza-modulo);margin:0 auto}
+.fld{display:block;min-width:0;border:0;padding:0;margin:0 0 var(--spazio-4)} /* min-width: un fieldset da solo non si stringe */
+.fld:last-child{margin-bottom:0}
+.fld-l,.hint,.err{font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario);overflow-wrap:anywhere}
+.fld-l{display:block;margin:0;padding:0 0 var(--spazio-2);color:var(--grigio)} /* padding: il margine di una legend non è affidabile */
+.hint{display:block;color:var(--grigio);margin:var(--spazio-2) 0 0}
+.modulo>.hint:has(+.fld){margin-bottom:var(--spazio-4)}
+.err{display:block;color:var(--errore);margin:var(--spazio-2) 0 0}
+.err:empty{display:none} /* il posto tenuto dalla pagina non occupa spazio finché è vuoto */
+.fld+.err{margin:calc(var(--spazio-2) - var(--spazio-4)) 0 var(--spazio-4)} /* il campo è la sua label: l'errore sta fuori, se no finisce nel nome */
+.inp{display:block;width:100%;min-width:0;height:var(--campo-altezza);margin:0;padding:0 var(--spazio-3);border:0;border-radius:var(--campo-angolo);background-color:var(--velo);color:var(--inchiostro);appearance:none;-webkit-appearance:none;line-height:var(--interlinea-secondario);text-overflow:ellipsis}
+.inp:is([type=date],[type=time],[type=month],[type=week],[type=datetime-local]){display:grid;align-items:center} /* WebKit li vuole centrati e display:block lo annullava; grid e non flex, che in Chrome sposta l'icona */
+.inp::placeholder{color:var(--grigio)}
+.inp::-webkit-date-and-time-value{margin:0;text-align:left} /* iPhone la centra */
+.inp[list]::-webkit-calendar-picker-indicator{display:none !important} /* ui-ok: il triangolo nero di sistema sui campi con elenco: la freccia delle tendine è una sola */
+textarea.inp,.inp.ta{height:auto;min-height:var(--area-altezza);padding:var(--spazio-3);line-height:var(--interlinea-testo);text-overflow:clip;resize:vertical}
+/* cresce col testo fino a mezzo schermo, poi scorre; dove manca il supporto restano le righe di rows */
+@supports (field-sizing:content){textarea.inp{field-sizing:content;max-height:50dvh}}
+/* unica eccezione ai colori dai token: in un data URI var() non entra; è --colore-grigio (una prova lo controlla) */
+select.inp{padding-right:var(--spazio-12);cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2345443f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right var(--spazio-3) center;background-size:var(--icona-media)}
+/* nella data il Tab arriva anche al bottone del calendario, che sta dentro: l'anello resta attorno al campo */
+input.inp:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+/* sola lettura: si legge e si copia, ma non sembra da scrivere */
+.inp[readonly],.fld-u:has(>[readonly]){background-color:transparent;box-shadow:inset 0 0 0 1px var(--linea)}
+.inp[aria-invalid="true"],.fld-u:has(>[aria-invalid="true"]){background-color:color-mix(in srgb,var(--errore) 8%,var(--velo));box-shadow:inset 0 0 0 2px var(--errore)}
+.inp:disabled,.fld-u:has(>:disabled){opacity:.4;cursor:default}
+/* unità dentro il campo: la scatola fa da campo, l'unità è una seconda label (un tocco porta il cursore) */
+.fld-u{display:flex;min-width:0;border-radius:var(--campo-angolo);background-color:var(--velo)}
+.fld-u>.inp{flex:1;width:auto;background:none;box-shadow:none;opacity:1}
+.fld-u>label{display:grid;place-items:center;flex:none;padding:0 var(--spazio-3) 0 var(--spazio-1);color:var(--grigio);cursor:text}
+.fld-u>.inp:focus-visible{outline:0} /* l'anello va attorno alla scatola, unità compresa */
+.fld-u:has(>.inp:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.fld-riga{display:flex;gap:var(--spazio-2);align-items:center}
+.fld-riga>:is(.inp,.fld-u){flex:1;min-width:0}
+.fld-riga>.btn{flex:none}
+/* elenco degli errori in cima al modulo */
+.err.blocco{margin:0 0 var(--spazio-4);padding:var(--spazio-3) var(--spazio-4);border-radius:var(--campo-angolo);background:var(--velo);font-size:var(--corpo-testo);line-height:var(--interlinea-testo)}
+/* in una scheda sta staccato dai bordi: se no la scheda ne taglia l'anello del fuoco */
+:is(.card,.card>form)>.err.blocco{margin:var(--spazio-4) var(--spazio-5)}
+@media (max-width:519.98px){:is(.card,.card>form)>.err.blocco{margin-inline:var(--spazio-4)}}
+.err.blocco:last-child{margin-bottom:0}
+.err.blocco strong{display:block}
+.err.blocco ul{margin:0;padding:0;list-style:none}
+.err.blocco a{display:flex;align-items:center;min-height:var(--tocco-minimo);text-decoration:underline;text-underline-offset:3px}
+/* chi arriva a un campo da un collegamento ne vede l'etichetta, anche con una barra in alto */
+.inp,.choice input,.chips input,.opt input{scroll-margin-top:calc(var(--riga-altezza) * 2)}
+.err.blocco{scroll-margin-top:var(--spazio-4)} /* alla barra pensa già lo scroll-padding della pagina */
+@media (forced-colors:active){
+  .inp,.fld-u,.err.blocco{border:1px solid CanvasText}
+  .fld-u>.inp{border:0}
+  .inp[aria-invalid="true"],.fld-u:has(>[aria-invalid="true"]){border-width:2px}
+  select.inp{appearance:auto;padding-right:var(--spazio-3);background-image:none} /* la freccia di sistema si vede su ogni tema */
+}
+
+/* ========== scelta e chips ========== */
+/* voci larghe uguali; vanno a capo solo se le parole intere non ci stanno. Angolo di mezza voce: pillola su una riga, ancora bello su più righe */
+.choice{--voce:var(--scelta-altezza);display:flex;flex-wrap:wrap;gap:2px;padding:var(--spazio-1);border-radius:min(var(--pillola-angolo),var(--voce) / 2 + var(--spazio-1));background:var(--velo)}
+.choice>*{flex:1 1 0;max-width:100%}
+.chips{--voce:var(--chips-altezza);display:flex;flex-wrap:wrap;gap:var(--spazio-2)}
+.chips>*{max-width:100%}
+/* colonna flex: la voce si allarga e si stringe con le parole intere, e una parola lunghissima va a capo dentro */
+.choice label,.chips label{position:relative;display:flex;flex-direction:column;cursor:pointer}
+/* l'input vero copre la voce: si tocca, si raggiunge con Tab e frecce, torna com'era con form.reset() */
+.choice input,.chips input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.choice label>span,.chips label>span{pointer-events:none} /* premuta (si stringe) la voce salirebbe sopra l'input e gli ruberebbe il rilascio */
+.choice>a,.chips>a{display:flex;flex-direction:column;border-radius:min(var(--pillola-angolo),var(--voce) / 2)} /* l'anello del fuoco segue la voce */
+.choice :where(label,a)>span,.chips :where(label,a)>span{flex:1 0 auto;min-height:var(--voce);border-radius:min(var(--pillola-angolo),var(--voce) / 2);
+  font-size:var(--scelta-corpo,inherit);line-height:var(--scelta-interlinea,inherit);font-weight:var(--voce-peso);text-align:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform var(--durata-rapida) var(--movimento-curva)}
+.choice :where(label,a)>span{display:block;align-content:center;padding:var(--spazio-1) var(--spazio-3);overflow-wrap:break-word}
+/* margini negativi sopra e sotto: l'icona non alza la voce, e resta al centro */
+.choice .ic{vertical-align:middle;margin-block:calc(var(--spazio-1) * -1);margin-inline-end:var(--spazio-2)}
+/* con una tinta sulla voce o sul gruppo: vetro e scritta della tinta */
+.chips :where(label,a)>span{display:flex;align-items:center;justify-content:center;gap:var(--spazio-2);min-width:var(--voce);padding:var(--spazio-1) var(--chips-fianco);
+  background:var(--tinta-vetro,var(--velo));color:var(--tinta-scritta,var(--inchiostro));overflow-wrap:anywhere}
+.choice small,.chips small{font-size:var(--corpo-secondario);color:var(--tinta-scritta,var(--grigio))} /* il conto */
+.choice input:checked+span,.choice a[aria-current]:not([aria-current="false"])>span{background:var(--superficie);box-shadow:var(--ombra-scelta);font-weight:var(--voce-scelta-peso)}
+/* la voce scelta ha il contorno, non il pieno nero */
+.chips input:checked+span,.chips a[aria-current]:not([aria-current="false"])>span{background:var(--tinta-vetro,var(--superficie));box-shadow:inset 0 0 0 2px var(--tinta-scritta,var(--inchiostro))}
+/* data-anello: lo mette pindot.js, Safari non dà :focus-visible al radio raggiunto con la freccia */
+.choice input:is(:focus-visible,[data-anello]:focus)+span,.chips input:is(:focus-visible,[data-anello]:focus)+span{outline:3px solid var(--focus);outline-offset:2px}
+.choice input:disabled,.chips input:disabled{cursor:default}
+.choice input:disabled+span,.chips input:disabled+span{opacity:.4}
+@media (hover:hover) and (pointer:fine){
+  .chips input:not(:checked,:disabled):hover+span,.chips a:not([aria-current]):hover>span{background:var(--tinta-pastello,var(--linea))}
+}
+.choice input:not(:disabled):active+span,.chips input:not(:disabled):active+span,.choice a:active>span,.chips a:active>span{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){
+  .choice :where(label,a)>span,.chips :where(label,a)>span{transition:none}
+  .choice input:active+span,.chips input:active+span,.choice a:active>span,.chips a:active>span{transform:none !important} /* ui-ok: blocca la scala alla pressione */
+}
+/* in colori forzati le ombre spariscono: la scelta è piena del colore di selezione */
+@media (forced-colors:active){
+  .choice,.chips :where(label,a)>span{border:1px solid CanvasText}
+  .choice input:checked:not(:disabled)+span,.chips input:checked:not(:disabled)+span,.choice a[aria-current]:not([aria-current="false"])>span,.chips a[aria-current]:not([aria-current="false"])>span{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none}
+  .choice input:checked:not(:disabled)+span small,.chips input:checked:not(:disabled)+span small{color:HighlightText}
+  .choice input:disabled+span,.chips input:disabled+span,.choice input:disabled+span small,.chips input:disabled+span small{color:GrayText;opacity:1}
+  .choice input:checked:disabled+span,.chips input:checked:disabled+span{border:2px solid GrayText} /* spenta: il bordo doppio dice quale, il testo si legge sul fondo di sempre */
+}
+
+/* ========== opzione e interruttore ========== */
+/* opzione: tutta la riga è l'etichetta, si tocca ovunque; scelta, bianca col contorno come le chips */
+.opt{display:flex;align-items:flex-start;gap:var(--spazio-3);padding:var(--spazio-4);border-radius:var(--tile-angolo);background:var(--velo);cursor:pointer;
+  transition:transform var(--durata-rapida) var(--movimento-curva)}
+.opt+.opt{margin-top:var(--spazio-2)}
+/* il controllo di sistema, al centro della prima riga */
+.opt>input{flex:none;width:var(--casella-altezza);height:var(--casella-altezza);margin:calc((var(--interlinea-testo) - var(--casella-altezza)) / 2) 0 0;cursor:inherit}
+.opt>span{min-width:0;overflow-wrap:anywhere}
+.opt strong{display:block}
+.opt span span{display:block;margin-top:var(--spazio-1);color:var(--grigio);font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario)}
+.opt:has(>input:checked){background:var(--superficie);box-shadow:inset 0 0 0 2px var(--inchiostro)}
+.opt:has(>input:disabled){cursor:default}
+/* si attenua solo il titolo: il motivo scritto resta a piena leggibilità */
+.opt:has(>input:disabled) strong{opacity:.55}
+.opt:has(>input:checked:disabled){background:var(--velo);box-shadow:inset 0 0 0 2px var(--grigio)}
+/* data-anello (pindot.js): in Safari il radio raggiunto con la freccia non ha :focus-visible */
+.opt>input[data-anello]:focus{outline:3px solid var(--focus);outline-offset:2px}
+.opt:has(>input:not(:disabled)):active{transform:scale(.98)}
+
+/* interruttore: sempre in una label.drow, che è tutta il bersaglio */
+.drow:has(>.sw){cursor:pointer;transition:background-color var(--durata-rapida) ease}
+.drow:has(>.sw:disabled){cursor:default}
+.drow>.sw{margin-inline-start:auto}
+.drow-t>.hint{margin-top:var(--spazio-1)}
+/* sola: fuori da una scheda, una pillola alta come un pulsante. Bianca: sul tasto l'interruttore spento scende sotto 3:1 */
+.drow.sola{display:inline-flex;flex-wrap:nowrap;width:fit-content;max-width:100%;min-height:var(--pulsante-altezza);height:max-content;padding:2px var(--spazio-2) 2px var(--spazio-4);border-radius:min(var(--pillola-angolo),var(--pulsante-altezza) / 2);
+  background:var(--superficie);box-shadow:var(--ombra-bassa);font-size:var(--pulsante-corpo);font-weight:var(--pulsante-peso);line-height:var(--interlinea-secondario)}
+.drow.sola>.drow-t{flex:0 1 auto}
+.sw{--tondo:calc(var(--interruttore-altezza) - 2px - 2px);--anello:min(var(--icona-piccola),var(--tondo) - var(--spazio-1));appearance:none;-webkit-appearance:none;position:relative;flex:none;width:var(--interruttore-larghezza);height:var(--interruttore-altezza);margin:0;border:0;border-radius:var(--pillola-angolo);
+  background:var(--sw-off);cursor:pointer;transition:transform var(--durata-rapida) var(--movimento-curva),background-color var(--durata-normale) ease}
+.sw::before{content:"";position:absolute;top:2px;left:2px;width:var(--tondo);height:var(--tondo);border-radius:50%;background:var(--superficie);box-shadow:var(--ombra-interruttore);
+  transition:transform var(--durata-normale) var(--movimento-curva)}
+.sw:checked{background:var(--inchiostro)}
+.sw:checked::before{transform:translateX(calc(var(--interruttore-larghezza) - var(--tondo) - 2px - 2px))}
+.sw:disabled{opacity:.4;cursor:default}
+/* in attesa (pindot.js, data-salva): l'anello gira dentro il tondo, dopo --durata-attesa. In un tondo piccolo si stringe, per restarne staccato dal fondo */
+.sw[aria-busy="true"],.drow:has(>.sw[aria-busy="true"]){cursor:progress}
+.sw[aria-busy="true"]::after{content:"";box-sizing:border-box;position:absolute;top:calc((var(--interruttore-altezza) - var(--anello)) / 2);left:calc(2px + (var(--tondo) - var(--anello)) / 2);
+  width:var(--anello);height:var(--anello);border:2px solid var(--inchiostro);border-right-color:transparent;border-radius:50%;
+  animation:appare var(--durata-normale) ease var(--durata-attesa) backwards,gira calc(var(--durata-foglio) * 2) linear infinite}
+.sw:checked[aria-busy="true"]::after{left:calc(var(--interruttore-larghezza) - 2px - (var(--tondo) + var(--anello)) / 2)}
+/* la pressione: l'interruttore si stringe e la riga si scurisce */
+.sw:where(:not(:disabled,[aria-busy="true"])):active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){
+  .opt:has(>input:not(:checked,:disabled)):hover{background:var(--tasto)}
+  .drow:has(>.sw:not(:disabled,[aria-busy="true"])):hover{background:var(--riga-sopra)}
+}
+.drow:has(>.sw:not(:disabled,[aria-busy="true"])):active{background:var(--velo);transition:none}
+@media (prefers-reduced-motion:reduce){
+  .opt{transition:none}
+  .opt:has(>input:not(:disabled)):active{transform:none}
+  .opt:has(>input:not(:checked,:disabled)):active{background:var(--tasto)} /* senza scala la pressione resta visibile */
+  .sw{transition:background-color var(--durata-normale) ease}
+  .sw::before{transition:none}
+  .sw:where(:not(:disabled,[aria-busy="true"])):active{transform:none}
+  .sw[aria-busy="true"]::after{animation:appare var(--durata-normale) ease var(--durata-attesa) backwards} /* compare ma non gira */
+}
+@media (forced-colors:active){
+  .drow.sola{border:1px solid CanvasText;padding-block:1px}
+  .opt{border:1px solid CanvasText}
+  .opt:has(>input:checked){border:2px solid Highlight;padding:calc(var(--spazio-4) - 1px)}
+  .opt:has(>input:disabled){border-color:GrayText}
+  /* i fondi sparirebbero: coi colori di sistema, spento è vuoto e acceso è pieno; il bordo da 1 sposta il tondo di 1 */
+  .sw{forced-color-adjust:none;border:1px solid CanvasText;background:Canvas}
+  .sw::before{top:1px;left:1px;background:CanvasText;box-shadow:none}
+  .sw:checked{border-color:Highlight;background:Highlight}
+  .sw:checked::before{background:HighlightText}
+  .sw:focus-visible{outline-color:CanvasText}
+  .sw[aria-busy="true"]::after{margin:-1px 0 0 -1px;border-color:Canvas;border-right-color:transparent}
+  .sw:checked[aria-busy="true"]::after{border-color:Highlight;border-right-color:transparent}
+  .sw:disabled{border-color:GrayText;opacity:1}
+  .sw:disabled::before{background:GrayText}
+  .sw:checked:disabled{background:GrayText}
+  .sw:checked:disabled::before{background:Canvas}
+}
+
+/* ========== messaggio fisso ========== */
+/* neutro a fondo pieno; con una tinta, in vetro. --prima è l'altezza della prima riga: il testo sta al centro del primo comando */
+.messaggio{--prima:var(--interlinea-testo);--lato:var(--spazio-5);position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--spazio-3) var(--spazio-4);min-width:0;padding:var(--spazio-4) var(--lato);
+  border-radius:var(--scheda-angolo);background:var(--superficie);color:var(--inchiostro);box-shadow:var(--ombra-bassa);overflow-wrap:anywhere}
+.messaggio+.messaggio{margin-top:var(--spazio-3)}
+.messaggio[class*="tinta-"]{background:var(--tinta-vetro);color:var(--tinta-scritta);box-shadow:none}
+.messaggio:has(>.messaggio-az){--prima:max(var(--interlinea-testo),var(--pulsante-altezza))}
+/* l'icona fuori dal flusso: il testo e i comandi andati sotto restano allineati */
+.messaggio:has(>.ic){padding-left:calc(var(--lato) + var(--icona-media) + var(--spazio-3))}
+.messaggio>.ic{position:absolute;left:var(--lato);top:calc(var(--spazio-4) + (var(--prima) - var(--icona-media)) / 2)}
+/* sotto questa larghezza il testo non si stringe: vanno sotto i comandi */
+.messaggio-t{flex:1 1 calc(var(--spazio-12) * 5);min-width:0;padding-block:calc((var(--prima) - var(--interlinea-testo)) / 2)}
+.messaggio-t strong{display:block}
+.messaggio-t p{max-width:44ch}
+.messaggio-az{display:flex;flex-wrap:wrap;gap:var(--spazio-2);max-width:100%}
+/* sul vetro il tasto si confonde col fondo: bianco con l'ombra, come le pillole */
+.messaggio[class*="tinta-"] .btn:where(:not(.pri,.nero,.conferma,.pericolo:active,[aria-pressed="true"])){background:var(--superficie);box-shadow:var(--ombra-bassa)}
+@media (hover:hover) and (pointer:fine){
+  .messaggio[class*="tinta-"] .btn:where(:not(.pri,.nero,.conferma,:active,[aria-pressed="true"],:disabled,[aria-disabled="true"],[aria-busy="true"])):hover{background:var(--riga-sopra)}
+}
+@media (max-width:519.98px){
+  .messaggio{--lato:var(--spazio-4)}
+  .messaggio-az{flex-basis:100%}
+}
+@media (forced-colors:active){
+  .messaggio{border:1px solid CanvasText}
+}
+
+/* ========== finestra ========== */
+/* position e z-index: dove «overlay» non c'è (Safari, Firefox), mentre esce resta al suo posto e sopra la barra.
+   Le --finestra-* le scrive pindot.js quando la tastiera del telefono copre la pagina senza accorciarla */
+.foglio{--finestra-sopra:0px;--finestra-sotto:0px;--finestra-alta:100dvh;position:fixed;z-index:var(--livello-foglio);inset:var(--finestra-sopra) 0 var(--finestra-sotto);margin:auto;height:fit-content;
+  width:min(var(--larghezza-modulo),calc(100% - var(--spazio-8) - env(safe-area-inset-left) - env(safe-area-inset-right)));max-width:none;
+  max-height:calc(var(--finestra-alta) - var(--spazio-8));padding:0;border:0;border-radius:var(--pannello-angolo);
+  background:var(--superficie);color:var(--inchiostro);box-shadow:var(--ombra-foglio);
+  opacity:0;transform:scale(.96);pointer-events:none;
+  flex-direction:column;overflow:hidden auto;overscroll-behavior:contain; /* fuori da [open]: mentre esce resta «flex» e non si deve scomporre */
+  transition:opacity var(--durata-rapida) ease,transform var(--durata-rapida) var(--movimento-curva),overlay var(--durata-rapida) allow-discrete,display var(--durata-rapida) allow-discrete}
+/* overflow: scorre tutta la finestra solo se nemmeno il minimo di sh-body ci sta (orizzontale con la tastiera) */
+.foglio[open]{display:flex;opacity:1;transform:none;pointer-events:auto;transition-duration:var(--durata-normale)}
+@starting-style{.foglio[open]{opacity:0;transform:scale(.96)}}
+.foglio:focus-visible{outline:0} /* col dito il fuoco sta sulla finestra intera: un anello lì non dice nulla */
+.foglio::backdrop{background:var(--velo-foglio);opacity:0;transition:opacity var(--durata-rapida) ease,overlay var(--durata-rapida) allow-discrete,display var(--durata-rapida) allow-discrete}
+.foglio[open]::backdrop{opacity:1;transition-duration:var(--durata-normale)}
+@starting-style{.foglio[open]::backdrop{opacity:0}}
+html:has(.foglio:modal){overflow:hidden} /* la pagina sotto non scorre, nemmeno sul velo */
+.foglio>form{display:flex;flex-direction:column;min-height:0;margin:0}
+/* un titolo lunghissimo non si mangia la finestra: oltre un terzo di schermo scorre lui */
+.sh-t{flex:none;max-height:30dvh;overflow-y:auto;margin:0;padding:var(--spazio-6) var(--spazio-6) var(--spazio-4);
+  font-size:var(--corpo-titolo-2);line-height:var(--interlinea-titolo-2);font-weight:var(--peso-titolo-2)}
+/* relative: i testi nascosti («.sr», assoluti) restano dentro e non allungano la finestra */
+.sh-body{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:var(--spazio-4);padding:var(--spazio-1) var(--spazio-6) var(--spazio-5)}
+.sh-body:has(input,select,textarea){min-height:var(--area-altezza)} /* etichetta e campo si vedono sempre */
+.sh-body>p+:is(p,.fld){margin-top:var(--spazio-3)}
+/* dentro la finestra basta lasciare in vista l'etichetta: il margine di pagina manderebbe il campo fuori */
+.foglio :is(.inp,.choice input,.chips input,.opt input){scroll-margin-top:calc(var(--interlinea-secondario) + var(--spazio-4))}
+.sh-foot{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--spazio-2);padding:var(--spazio-4) var(--spazio-6) var(--spazio-6);border-top:1px solid var(--linea)}
+@media (min-width:760px){
+  .foglio.largo{width:min(calc(var(--larghezza-modulo) + var(--spazio-12) * 2.5),calc(100% - var(--spazio-12)))}
+}
+/* sotto i 520 sale dal basso, largo quanto lo schermo */
+@media (max-width:519.98px){
+  .foglio{margin:auto 0 0;width:100%;max-height:calc(var(--finestra-alta) - var(--spazio-6) - env(safe-area-inset-top));
+    border-radius:var(--pannello-angolo) var(--pannello-angolo) 0 0;opacity:1;transform:translateY(100%);
+    transition:transform var(--durata-normale) var(--movimento-curva-foglio),overlay var(--durata-normale) allow-discrete,display var(--durata-normale) allow-discrete}
+  .foglio[open]{transition-duration:var(--durata-foglio)}
+  @starting-style{.foglio[open]{transform:translateY(100%)}}
+  .foglio::backdrop{transition-duration:var(--durata-normale)}
+  .foglio[open]::backdrop{transition-duration:var(--durata-foglio)}
+  .sh-t{padding:var(--spazio-5) var(--spazio-5) var(--spazio-3)}
+  .sh-body{padding:var(--spazio-1) var(--spazio-5) var(--spazio-4)}
+  .sh-foot{padding:var(--spazio-3) var(--spazio-5) calc(var(--spazio-5) + env(safe-area-inset-bottom))} /* sotto la barra dei gesti */
+  .sh-foot .btn{flex:1 1 auto}
+  .sh-body:not(:has(~.sh-foot)){padding-bottom:calc(var(--spazio-5) + env(safe-area-inset-bottom))}
+}
+/* schermo basso (telefono in orizzontale, tastiera aperta, zoom): meno aria, e due soli comandi stanno su una riga */
+@media (max-height:420px){
+  .sh-t{padding-block:var(--spazio-4) var(--spazio-2)}
+  .sh-foot{padding-block:var(--spazio-2) calc(var(--spazio-2) + env(safe-area-inset-bottom))}
+  .sh-foot:not(:has(>:nth-child(3))){flex-wrap:nowrap}
+  .sh-foot:not(:has(>:nth-child(3))) .btn{flex:1 1 auto;min-width:var(--pulsante-altezza);padding-inline:var(--spazio-2)} /* il nome lungo si prende il posto del ✕ */
+}
+@media (prefers-reduced-motion:reduce){
+  .foglio{opacity:0;transform:none;transition:opacity var(--durata-rapida) ease,overlay var(--durata-rapida) allow-discrete,display var(--durata-rapida) allow-discrete}
+  .foglio[open]{opacity:1;transition-duration:var(--durata-normale)}
+  @starting-style{.foglio[open]{opacity:0;transform:none}}
+}
+@media (forced-colors:active){
+  .foglio{border:1px solid CanvasText}
+}
+
+/* ========== menu ========== */
+/* Un dialog.menu solo: riquadro accanto al comando (popover) col mouse e la tastiera, foglio dal basso (showModal) col dito; data-modo lo mette pindot.js.
+   Senza script resta il popover del browser, al centro dello schermo. */
+.menu{flex-direction:column;width:fit-content;height:fit-content;min-width:min(calc(var(--spazio-12) * 4),calc(100% - var(--spazio-4)));max-width:min(var(--larghezza-pannello),calc(100% - var(--spazio-4)));max-height:calc(100% - var(--spazio-4));
+  padding:var(--spazio-1);border:0;border-radius:var(--tile-angolo);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;
+  background:var(--velo-avviso);-webkit-backdrop-filter:blur(var(--spazio-5));backdrop-filter:blur(var(--spazio-5));color:var(--inchiostro);box-shadow:var(--ombra-alta);
+  font-size:var(--corpo-testo);line-height:var(--interlinea-testo);font-weight:var(--peso-testo);text-align:left;white-space:normal;overflow-wrap:anywhere}
+.menu:is([open],:popover-open){display:flex} /* la direzione sta sopra: vale anche mentre esce */
+.menu>*,.menu-v{flex:none} /* in un menu che scorre le voci non si schiacciano */
+.menu:focus,.menu:focus-visible{outline:none}
+.menu form{display:contents}
+.menu-v{appearance:none;border:0;background:none;margin:0;display:flex;align-items:center;gap:var(--spazio-3);width:100%;min-height:var(--campo-altezza);padding:var(--spazio-2) var(--spazio-4);
+  border-radius:var(--campo-angolo);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.menu-v:focus-visible{outline-offset:calc(var(--spazio-1) * -1)}
+.menu-v.pericolo{color:var(--errore)}
+.menu-v:is(:disabled,[aria-disabled="true"]){opacity:.4;cursor:default}
+.menu-v[aria-disabled="true"]:focus-visible{opacity:.7;outline-color:var(--inchiostro)} /* col fuoco si sbiadisce meno: l'opacità vale anche per l'anello */
+.menu-v[aria-current]:not([aria-current="false"]){box-shadow:inset 0 0 0 2px var(--inchiostro)} /* voce scelta: contorno, non pieno nero */
+/* col mouse sopra: nel riquadro del computer l'evidenza è il fuoco, che segue il puntatore (una sola) */
+@media (hover:hover) and (pointer:fine){.menu:not([role="menu"]) .menu-v:where(:not(:disabled,[aria-disabled="true"])):hover{background:var(--velo)}}
+.menu[role="menu"] .menu-v:where(:not(:disabled,[aria-disabled="true"])):focus{background:var(--velo)}
+.menu .menu-v:where(:not(:disabled,[aria-disabled="true"])):active{background:var(--tasto)}
+.menu .menu-v.pericolo:where(:not(:disabled,[aria-disabled="true"])):active{background:var(--errore);color:var(--superficie)}
+.menu[data-modo] .menu-v.conferma{background:var(--inchiostro);color:var(--superficie)}
+.menu[data-modo] .menu-v.pericolo.conferma{background:var(--errore);color:var(--superficie)}
+/* il titolo serve al foglio dal basso: nel riquadro accanto al comando si sa già di che cosa si parla */
+.menu-t{margin:0;padding:var(--spazio-2) var(--spazio-4) var(--spazio-3);font-size:var(--corpo-titolo-3);line-height:var(--interlinea-titolo-3);font-weight:var(--peso-titolo-3)}
+.menu:is([data-modo="riquadro"],[data-modo="tasti"])>.menu-t{display:none}
+.menu-g{display:flex;flex-direction:column}
+.menu-g:not(:first-child){margin-top:var(--spazio-1);padding-top:var(--spazio-1);border-top:1px solid var(--linea)}
+.menu-g:not(:last-child){margin-bottom:var(--spazio-1);padding-bottom:var(--spazio-1);border-bottom:1px solid var(--linea)}
+.menu-g+.menu-g{margin-top:0;border-top:0} /* fra due gruppi un filo solo */
+.menu-t+.menu-g{margin-top:0;padding-top:0;border-top:0}
+.menu-gt{margin:0;padding:var(--spazio-1) var(--spazio-4);font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario);color:var(--grigio)}
+
+/* riquadro accanto al comando: nasce in fretta da lì (l'origine la mette pindot.js), se ne va subito; da tastiera non si muove */
+.menu:is([data-modo="riquadro"],[data-modo="tasti"]){position:fixed;inset:auto;margin:0}
+.menu[data-modo="riquadro"]{transition:opacity var(--durata-rapida) var(--movimento-curva),transform var(--durata-rapida) var(--movimento-curva)}
+@starting-style{.menu[data-modo="riquadro"]:popover-open{opacity:0;transform:scale(.96)}}
+
+/* foglio dal basso: entra come una finestra, esce più in fretta */
+.menu[data-modo="foglio"]{position:fixed;inset:auto 0 0;margin:0 auto;width:min(var(--larghezza-modulo),100%);max-width:100%;max-height:calc(100dvh - var(--spazio-12) - env(safe-area-inset-top));
+  padding:var(--spazio-3) calc(var(--spazio-3) + env(safe-area-inset-right)) calc(var(--spazio-4) + env(safe-area-inset-bottom)) calc(var(--spazio-3) + env(safe-area-inset-left));
+  border-radius:var(--pannello-angolo) var(--pannello-angolo) 0 0;background:var(--superficie);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--ombra-alta),var(--ombra-foglio);
+  transform:translateY(100%);transition:transform var(--durata-normale) var(--movimento-curva-foglio),overlay var(--durata-normale) allow-discrete,display var(--durata-normale) allow-discrete}
+.menu[data-modo="foglio"][open]{transform:none;transition-duration:var(--durata-foglio)}
+@starting-style{.menu[data-modo="foglio"][open]{transform:translateY(100%)}}
+.menu[data-modo="foglio"]:not([open]){pointer-events:none} /* mentre esce non si tocca */
+.menu[data-modo="foglio"] .menu-v{min-height:var(--riga-altezza)}
+/* un avviso che sopra il foglio non ci sta (--avviso-posto, da pindot.js): spazio per scorrere oltre */
+.menu[data-modo="foglio"]:has(>.toast){--avviso-posto:0px;padding-bottom:calc(var(--spazio-4) + env(safe-area-inset-bottom) + var(--avviso-posto))}
+.menu[data-modo="foglio"]::backdrop{background:var(--velo-foglio);opacity:0;transition:opacity var(--durata-normale) ease,overlay var(--durata-normale) allow-discrete,display var(--durata-normale) allow-discrete}
+.menu[data-modo="foglio"][open]::backdrop{opacity:1;transition-duration:var(--durata-foglio)}
+@starting-style{.menu[data-modo="foglio"][open]::backdrop{opacity:0}}
+html:has(.menu[data-modo="foglio"][open]){overflow:hidden} /* il dito sul velo non scorre la pagina */
+
+/* il ⋯ di un oggetto: senza fondo (col fondo tasto in compatta), si scalda premuto, aperto o col mouse sopra */
+.riga-menu{appearance:none;border:0;background:var(--riga-menu-fondo);margin:0;padding:0;flex:none;display:grid;place-items:center;width:var(--riga-menu-altezza);height:var(--riga-menu-altezza);border-radius:50%;color:var(--riga-menu-colore);cursor:pointer;
+  transition:background-color var(--durata-rapida) ease}
+@media (hover:hover) and (pointer:fine){.riga-menu:hover{background:var(--riga-menu-sopra)}}
+.riga-menu:active,.riga-menu[aria-expanded="true"]{background:var(--riga-menu-sopra)}
+/* col dito la pressione lunga apre il menu: su quell'oggetto niente selezione né fumetto di iPhone */
+@media (pointer:coarse){
+  [data-menu]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  [data-menu] :is(input,textarea,[contenteditable]){-webkit-user-select:text;user-select:text}
+}
+@media (prefers-reduced-motion:reduce){
+  .menu[data-modo="riquadro"]{transition:opacity var(--durata-rapida) ease}
+  @starting-style{.menu[data-modo="riquadro"]:popover-open{transform:none}}
+  .menu[data-modo="foglio"]{transform:none;opacity:0;transition:opacity var(--durata-normale) ease,overlay var(--durata-normale) allow-discrete,display var(--durata-normale) allow-discrete}
+  .menu[data-modo="foglio"][open]{opacity:1}
+  @starting-style{.menu[data-modo="foglio"][open]{transform:none;opacity:0}}
+  .riga-menu{transition:none}
+}
+@media (prefers-reduced-transparency:reduce){.menu{background:var(--superficie);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (forced-colors:active){
+  .menu,.riga-menu{border:1px solid CanvasText}
+  .menu-v[aria-current]:not([aria-current="false"]){border:2px solid CanvasText}
+}
+
+/* ========== tendina e cerca ========== */
+/* La tendina dei filtri: pillola bianca col valore e la freccia, apre un menu. Scelta = contorno, con la ✕ accanto. */
+.tendine{display:flex;flex-wrap:wrap;align-items:center;gap:var(--spazio-2)}
+.tendine>span{display:inline-flex;align-items:center;gap:var(--spazio-1);min-width:0;max-width:100%} /* la ✕ va a capo insieme alla sua tendina */
+.tendina{appearance:none;border:0;display:inline-flex;align-items:center;gap:var(--spazio-2);min-width:0;max-width:100%;min-height:var(--pulsante-altezza);height:max-content;margin:0;
+  padding:var(--spazio-1) var(--spazio-3) var(--spazio-1) var(--spazio-4);border-radius:min(var(--pillola-angolo),var(--pulsante-altezza) / 2);background:var(--superficie);box-shadow:var(--ombra-bassa);
+  color:var(--inchiostro);line-height:var(--interlinea-secondario);text-align:left;overflow-wrap:anywhere;cursor:pointer;transition:transform var(--durata-rapida) var(--movimento-curva)}
+.tendina .ic{color:var(--grigio);transition:transform var(--durata-normale) var(--movimento-curva)}
+.tendina.on{box-shadow:inset 0 0 0 2px var(--inchiostro)}
+.tendina[aria-expanded="true"] .ic{transform:rotate(180deg)}
+.tendina:focus-visible .ic{transition:none}
+.tendina:active{transform:scale(.97)}
+.tendina-x{display:grid;place-items:center;flex:none;width:var(--pulsante-altezza);height:var(--pulsante-altezza);border-radius:50%;color:var(--grigio);cursor:pointer;transition:background-color var(--durata-rapida) ease}
+@media (hover:hover) and (pointer:fine){.tendina-x:hover{background:var(--tasto)}}
+.tendina-x:active{background:var(--tasto)}
+.tendina-n{flex:none;max-width:50%;margin-left:auto;color:var(--grigio);font-variant-numeric:tabular-nums}
+/* Cerca: la lente dentro una pillola bianca, con la sua ✕ al posto di quella del browser. La larghezza la decide la pagina. */
+.cerca{position:relative;min-width:0}
+.cerca>.ic{position:absolute;left:var(--spazio-4);top:50%;transform:translateY(-50%);color:var(--grigio);pointer-events:none}
+.cerca>.inp{padding-inline:var(--spazio-12);border-radius:var(--pillola-angolo);background-color:var(--superficie);box-shadow:var(--ombra-bassa)}
+.cerca>.inp::-webkit-search-cancel-button,.cerca>.inp::-webkit-search-decoration{-webkit-appearance:none}
+.cerca-x{appearance:none;border:0;background:none;margin:0;padding:0;position:absolute;top:0;right:0;display:none;place-items:center;width:var(--campo-altezza);height:var(--campo-altezza);border-radius:50%;color:var(--grigio);cursor:pointer}
+.cerca-x:active{background:var(--velo)}
+/* compare solo con del testo, e solo se pindot.js c'è; vuoto = si vede il placeholder, che quindi ci vuole */
+:root[data-cerca] .cerca:has(>input[placeholder]:not(:placeholder-shown,:disabled,:read-only))>.cerca-x{display:grid}
+@media (prefers-reduced-motion:reduce){
+  .tendina,.tendina .ic{transition:none}
+  .tendina:active{transform:none}
+}
+@media (forced-colors:active){
+  .tendina,.tendina-x,.cerca-x{border:1px solid CanvasText}
+  .tendina.on{border-width:2px}
+}
+
+/* ========== avviso breve ========== */
+/* In basso al centro, sopra la pillola dei comandi del telefono (--comandi-alti, con la sola CSS una riga) e sopra ciò che
+   pindot.js segna in --sotto (tastiera, piede di una finestra). Senza script lo toglie toast-via; con lo script l'orologio è il suo (data-vita).
+   I margini, il bordo e lo scorrimento sono azzerati perché da aperto è un popover, che ne ha di suoi */
+.toast{--sotto:0px;position:fixed;z-index:var(--livello-avviso);inset:auto 0 max(var(--spazio-6) + env(safe-area-inset-bottom),var(--sotto) + var(--spazio-2));margin:0 auto;border:0;overflow:visible;
+  width:fit-content;height:fit-content;max-width:min(var(--larghezza-pannello),100% - var(--spazio-8) - env(safe-area-inset-left) - env(safe-area-inset-right));
+  display:flex;align-items:center;gap:var(--spazio-3);min-height:var(--campo-altezza);padding:var(--spazio-1) var(--spazio-4);border-radius:min(var(--pillola-angolo),var(--pulsante-altezza) / 2 + var(--spazio-1));
+  background-color:var(--velo-avviso);color:var(--inchiostro);-webkit-backdrop-filter:blur(var(--spazio-5));backdrop-filter:blur(var(--spazio-5));box-shadow:var(--ombra-alta);
+  font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario);
+  animation:toast-entra var(--durata-foglio) var(--movimento-curva),toast-via var(--durata-normale) ease var(--durata-avviso) forwards}
+.toast:has(button,a){padding-inline-end:var(--spazio-1);animation-delay:0s,var(--durata-avviso-azione)}
+.toast[data-vita]{animation:toast-entra var(--durata-foglio) var(--movimento-curva)}
+/* il testo si legge tutto: va a capo, e solo se è smisurato scorre */
+.toast>span{flex:1 1 auto;min-width:0;max-height:50dvh;overflow-y:auto;padding-block:var(--spazio-1);overflow-wrap:anywhere}
+.toast form{display:contents}
+/* il comando è pieno: ↶ o una parola, che al massimo prende mezzo avviso */
+.toast .btn{flex:none;max-width:calc(var(--larghezza-pannello) / 2);overflow-wrap:break-word;background:var(--inchiostro);color:var(--superficie)}
+/* la tinta sta sopra il velo bianco: ciò che galleggia non lascia leggere la pagina */
+.toast[class*="tinta-"]{background-image:linear-gradient(var(--tinta-vetro),var(--tinta-vetro));color:var(--tinta-scritta)}
+.toast:focus-within{animation-play-state:running,paused}
+@media (hover:hover) and (pointer:fine){
+  .toast:hover{animation-play-state:running,paused}
+  .toast .btn:hover{background:var(--inchiostro-sopra)}
+}
+@media (max-width:759.98px){
+  body:has(.bar>.acts .btn:not([hidden],[hidden] *)) .toast:not(dialog *){bottom:max(var(--comandi-alti) + var(--spazio-4) + var(--spazio-2) + env(safe-area-inset-bottom),var(--sotto) + var(--spazio-2))}
+}
+@keyframes toast-entra{from{opacity:0;transform:translateY(var(--spazio-3))}}
+@keyframes toast-via{to{opacity:0;visibility:hidden;transform:translateY(var(--spazio-3))}}
+@keyframes toast-spegne{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){
+  .toast{animation-name:appare,toast-spegne}
+  .toast[data-vita]{animation-name:appare}
+}
+/* spostato da pindot.js (dentro o fuori una finestra) non rientra in scena */
+.toast[data-entrato]{animation:none}
+@media (prefers-reduced-transparency:reduce){
+  .toast{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:var(--superficie)}
+}
+@media (forced-colors:active){
+  .toast{border:1px solid CanvasText}
+  .toast[class*="tinta-"]{background-image:none}
+}
+
+/* ========== linguette ========== */
+/* come la scelta a collegamenti, ma ogni voce è larga quanto la sua parola; tante voci vanno a capo, non scorrono di lato.
+   «anywhere»: nemmeno una parola lunghissima allarga la pagina. Aperta: aria-current (pagine) o aria-selected (pannelli, pindot.js) */
+.viste{display:flex;flex-wrap:wrap;gap:2px;width:fit-content;max-width:100%;margin:0 0 var(--spazio-4);padding:var(--spazio-1);
+  border-radius:min(var(--pillola-angolo),var(--scelta-altezza) / 2 + var(--spazio-1));background:var(--velo)}
+.viste:last-child{margin-bottom:0}
+.viste>a{position:relative;display:block;align-content:center;max-width:100%;min-width:var(--scelta-altezza);min-height:var(--scelta-altezza);padding:var(--spazio-1) var(--spazio-3);
+  border-radius:min(var(--pillola-angolo),var(--scelta-altezza) / 2);font-size:var(--scelta-corpo,inherit);line-height:var(--scelta-interlinea,inherit);font-weight:var(--voce-peso);text-align:center;overflow-wrap:anywhere;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  transition:transform var(--durata-rapida) var(--movimento-curva)} /* il fondo no: l'aperta non deve comparire in dissolvenza, come nella scelta */
+.viste small{font-size:var(--corpo-secondario);color:var(--grigio)} /* il conto */
+.viste .ic{vertical-align:middle;margin-block:calc(var(--spazio-1) * -1);margin-inline-end:var(--spazio-2)}
+.viste>a:is([aria-current]:not([aria-current="false"]),[aria-selected="true"]){background:var(--superficie);box-shadow:var(--ombra-scelta);font-weight:var(--voce-scelta-peso)}
+.viste>a:is([aria-disabled="true"],:not([href])){opacity:.4;cursor:default}
+@media (hover:hover) and (pointer:fine){
+  .viste>a:where([href]:not([aria-disabled="true"],[aria-current]:not([aria-current="false"]),[aria-selected="true"])):hover{background:var(--linea)}
+}
+.viste>a:where([href]:not([aria-disabled="true"])):active{transform:scale(.97)}
+/* il bersaglio è la voce stessa: premuta si stringe, e senza questo un clic sul bordo di una voce lunga cadrebbe fuori */
+.viste>a:active::after{content:"";position:absolute;inset:-2%}
+/* chi arriva a un pannello da un indirizzo ne vede anche le linguette */
+[role=tabpanel]{scroll-margin-top:calc(var(--riga-altezza) * 2)}
+@media (prefers-reduced-motion:reduce){
+  .viste>a{transition:none}
+  .viste>a:active{transform:none !important} /* ui-ok: blocca la scala alla pressione */
+}
+/* in colori forzati le ombre spariscono: l'aperta è piena del colore di selezione */
+@media (forced-colors:active){
+  .viste{border:1px solid CanvasText}
+  .viste>a:is([aria-current]:not([aria-current="false"]),[aria-selected="true"]){forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none}
+  .viste>a:is([aria-current]:not([aria-current="false"]),[aria-selected="true"]) small{color:HighlightText}
+  .viste>a:is([aria-disabled="true"],:not([href])),.viste>a:is([aria-disabled="true"],:not([href])) small{color:GrayText;opacity:1}
+}
+
+/* ========== tabella ========== */
+/* tab-w scorre di lato al posto della pagina. Che continua lo dicono quattro sfondi: due ombre ferme ai bordi, e due coperture
+   del colore della scheda che scorrono col contenuto (local) e le nascondono quando da quella parte non c'è altro.
+   A sinistra la coprono la prima colonna, che resta ferma, e al suo posto parla l'orlo della colonna (più sotto) */
+.tab-w{--tab-ombra:color-mix(in srgb,var(--inchiostro) 16%,transparent);
+  position:relative; /* il testo sr di una cella è absolute: senza, esce dal riquadro e allarga la pagina */
+  isolation:isolate; /* il livello delle celle ferme resta qui dentro: non passano sopra il piede di un riquadro, né sopra altro di fermo */
+  overflow-x:auto;overscroll-behavior-x:contain; /* in fondo alla tabella il dito non diventa «indietro» del browser */
+  /* un collegamento preso da tastiera non resta nascosto dalla colonna ferma: la sua larghezza massima (--tab-nome) più 32 dove c'è posto, zero dove non sta ferma */
+  scroll-padding-left:min(clamp(var(--spazio-12) * 4 - var(--spazio-4),100% - var(--spazio-12) * 2,var(--spazio-12) * 4 + var(--spazio-8)),max(0px,(100% - var(--larghezza-scheda) + 1px) * 999));
+  container-type:inline-size;contain-intrinsic-inline-size:var(--larghezza-scheda); /* 100cqw è la parte che si vede; dove la scheda si stringe sul contenuto resta larga 240 */
+  scrollbar-width:thin;scrollbar-color:var(--linea) transparent;
+  background:
+    linear-gradient(90deg,var(--superficie) 50%,transparent) left/var(--spazio-8) 100% no-repeat local,
+    linear-gradient(270deg,var(--superficie) 50%,transparent) right/var(--spazio-8) 100% no-repeat local,
+    linear-gradient(90deg,var(--tab-ombra),transparent) left/var(--spazio-4) 100% no-repeat,
+    linear-gradient(270deg,var(--tab-ombra),transparent) right/var(--spazio-4) 100% no-repeat,
+    var(--superficie)}
+/* chi sta nella prima colonna (anche il pulsante di una tabella vuota) è già in vista: col margine la tabella tornerebbe all'inizio */
+.tab-w:has(tr>:first-child :focus){scroll-padding-left:0}
+/* nella scheda l'anello va attorno alla scheda: dentro, la colonna ferma lo coprirebbe */
+.card:has(>.tab-w:focus-visible,>form>.tab-w:focus-visible){outline:3px solid var(--focus);outline-offset:1px} /* 1: in cima a una finestra c'è posto solo per 4 px */
+.card>.tab-w:focus-visible,.card>form>.tab-w:focus-visible{outline:0}
+.tab{--tab-lato:var(--spazio-5);--tab-fra:var(--spazio-3);
+  --tab-stretta:max(0px,(var(--larghezza-scheda) - 100cqw) * 999); /* zero da 240 visibili in su; sotto è enorme e spegne la colonna ferma: lì scorre tutto */
+  /* il nome fermo lascia 128 alle cifre, ma non scende sotto 176: lì «Amministrazione» si spezzerebbe, anche col testo grande */
+  --tab-nome:clamp(var(--spazio-12) * 4 - var(--spazio-4),100cqw - var(--spazio-12) * 2 - var(--spazio-8),var(--spazio-12) * 4);
+  width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums; /* separate: la riga sopra una cella ferma sta ferma con lei */
+  overflow-wrap:break-word} /* dentro un riquadro o un altro «anywhere» le parole non si riducono a una lettera per riga */
+.tab caption:not(.sr){padding:var(--spazio-4) var(--tab-lato) var(--spazio-1);text-align:left;font-weight:var(--peso-titolo-3)}
+.tab-w caption:not(.sr){position:sticky;left:0;width:100cqw} /* il titolo va a capo dove si vede e non scorre via */
+.tab :is(th,td){padding:var(--spazio-3) var(--tab-fra);text-align:left;vertical-align:baseline;font-weight:var(--peso-testo)}
+.tab :is(th,td):first-child{padding-left:var(--tab-lato)}
+.tab :is(th,td):last-child{padding-right:var(--tab-lato)}
+/* una parola senza spazi (email, codice) va a capo invece di allargare la colonna; le parole normali restano intere */
+.tab :is(th,td):not(.n){max-width:calc(var(--spazio-12) * 4)}
+/* la prima colonna (testa e titoli di riga, «Totale» compreso) resta ferma. In testa a due righe il suo titolo sta nella prima, con rowspan */
+/* z-index: un interruttore o un pulsante spento di un'altra cella, scorrendo, le passa sotto */
+.tab :is(thead tr:first-child>*,tbody th,tfoot th):first-child:not([colspan]){position:sticky;z-index:var(--livello-fisso);left:calc(var(--tab-stretta) * -1);max-width:var(--tab-nome);
+  background:linear-gradient(var(--superficie),var(--superficie)) 0 0/max(0px,100% - var(--tab-stretta)) 100% no-repeat} /* il fondo c'è solo quando sta ferma */
+/* il suo orlo. Dove il browser non sa quanto si è scorso (Firefox): una dissolvenza larga quanto il margine della cella accanto, che si vede solo su ciò che le passa sotto;
+   e l'ombra ferma di tab-w resta in vista accanto al titolo */
+.tab :is(thead tr:first-child>*,tbody th,tfoot th):first-child:not([colspan])::after{content:"";position:absolute;inset:0 auto 0 100%;width:max(0px,var(--tab-fra) - var(--tab-stretta));
+  background:linear-gradient(90deg,var(--superficie),transparent);pointer-events:none}
+/* dove lo sa: un'ombra, solo a tabella scorsa. Se la tabella ci sta l'animazione non parte e l'ombra resta invisibile */
+@supports (animation-timeline:scroll()){
+  .tab-w caption:not(.sr)::before{content:"";position:absolute;inset:0 auto 0 0;width:max(0px,var(--spazio-4) - var(--tab-stretta));background:var(--superficie)} /* lì parla l'orlo: niente mozzicone d'ombra accanto al titolo */
+  .tab :is(thead tr:first-child>*,tbody th,tfoot th):first-child:not([colspan])::after{top:-1px;width:max(0px,var(--spazio-4) - var(--tab-stretta));background:linear-gradient(90deg,var(--tab-ombra),transparent);
+    opacity:0;animation:tab-orlo linear both;animation-timeline:scroll(nearest inline);animation-range:0 var(--spazio-4)}
+}
+@keyframes tab-orlo{to{opacity:1}}
+/* a richiesta, per i nomi di più parole corte: senza, scorrendo il nome si stringe alla parola più lunga */
+.tab.nomi-lunghi tr>th[scope=row]{min-width:calc(var(--spazio-12) * 3)}
+.tab thead th{vertical-align:bottom;font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario);color:var(--grigio)}
+.tab :is(th,td).n{text-align:right}
+.tab td.n{white-space:nowrap} /* una cifra non si spezza mai; il titolo della colonna sì, fra le parole */
+.tab :is(tbody,tfoot) :is(th,td){border-top:1px solid var(--linea)}
+.tab tfoot :is(th,td){font-weight:var(--peso-risalto);border-top-color:var(--inchiostro)}
+/* vuota: il pezzo empty dentro una cella larga quanto la tabella, senza la sua scheda */
+.tab td:has(>.empty){max-width:none;padding:0}
+.tab td>.empty{position:sticky;left:0;max-width:100cqw;padding:var(--spazio-4) var(--tab-lato);background:none;border:0;box-shadow:none;border-radius:0}
+@media (max-width:519.98px){
+  .tab{--tab-lato:var(--spazio-4);--tab-fra:var(--spazio-2)}
+}
+@media (forced-colors:active){
+  /* col dito la barra di scorrimento compare solo mentre si scorre: gli stessi quattro sfondi in colori di sistema, una riga al posto dell'ombra.
+     Senza forced-color-adjust il browser cancella le sfumature; allora barra e anello (fuori dalla scheda) si riportano a mano ai colori di sistema */
+  .tab-w{forced-color-adjust:none;scrollbar-width:auto;scrollbar-color:auto;
+    background:
+      linear-gradient(90deg,Canvas 50%,transparent) left/var(--spazio-8) 100% no-repeat local,
+      linear-gradient(270deg,Canvas 50%,transparent) right/var(--spazio-8) 100% no-repeat local,
+      linear-gradient(CanvasText,CanvasText) left/2px 100% no-repeat,
+      linear-gradient(CanvasText,CanvasText) right/2px 100% no-repeat,
+      Canvas}
+  .tab-w:focus-visible{outline-color:CanvasText}
+  .tab{forced-color-adjust:auto}
+  .tab tfoot :is(th,td){border-top-width:2px}
+  .tab :is(thead tr:first-child>*,tbody th,tfoot th):first-child:not([colspan]){background-color:Canvas} /* lì la sfumatura del fondo si cancella */
+  .tab :is(thead tr:first-child>*,tbody th,tfoot th):first-child:not([colspan])::after{forced-color-adjust:none;background:linear-gradient(90deg,Canvas,transparent)}
+  @supports (animation-timeline:scroll()){
+    .tab :is(thead tr:first-child>*,tbody th,tfoot th):first-child:not([colspan])::after{width:max(0px,var(--spazio-1) / 2 - var(--tab-stretta));background:CanvasText}
+  }
+}
+
+/* sulla carta non si scorre: la tabella esce dal suo riquadro e il browser può rimpicciolire la pagina */
+@media print{
+  .tab-w{overflow:visible;background:none}
+  .card:has(.tab-w){overflow:visible}
+}
+
+/* ========== calendario ========== */
+/* il mese lo scrive l'app, in una table vera. Le righe sono alte quanto il pulsante: al dito ogni giorno è 44. Niente si sposta, quindi niente da ridurre col movimento */
+.cal{display:flex;flex-direction:column;gap:var(--spazio-4);min-width:0;padding:var(--spazio-5) min(var(--spazio-5),6%);background:var(--superficie);border-radius:var(--scheda-angolo);box-shadow:var(--ombra-bassa)}
+.cal-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--spazio-2) var(--spazio-3)}
+/* il nome sta accanto ai comandi solo se c'è posto per tutti e due, se no sta sopra */
+.cal-h>:is(h2,h3){flex:1 1 calc(var(--corpo-titolo-3) * 7.8);min-width:0;margin:0;font-size:var(--corpo-titolo-3);line-height:var(--interlinea-titolo-3);font-weight:var(--peso-titolo-3);overflow-wrap:anywhere}
+.cal-nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--spazio-1);margin-left:auto}
+.cal-nav-g{display:flex;gap:var(--spazio-1)} /* ‹ e › non si separano */
+.cal-posto{visibility:hidden} /* «Oggi» nel mese di oggi: tiene il posto, così ‹ › non si spostano da un mese all'altro */
+.cal-g{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 2px;text-align:center}
+.cal-h,.cal-g{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cal-g .wd{padding:0 0 var(--spazio-1);color:var(--grigio);font-size:var(--corpo-didascalia);line-height:var(--interlinea-didascalia);font-weight:var(--peso-didascalia)}
+/* 7cqi: a 195 px (zoom al 200%) due cifre stanno ancora staccate; senza un contenitore dichiarato è il 7% della finestra */
+.cal-d{position:relative;height:var(--pulsante-altezza);padding:0;font-size:min(var(--corpo-secondario),7cqi);line-height:1}
+.cal-d a{display:grid;place-items:center;height:var(--pulsante-altezza);border-radius:var(--pillola-angolo)} /* l'anello è tondo */
+.cal-d a::before{content:"";position:absolute;inset:0} /* si tocca tutta la casella, anche negli angoli */
+:is(.cal-d,.cal-d a)>span{display:grid;place-items:center;width:min(var(--avatar-altezza),100%);aspect-ratio:1;margin:0 auto;border-radius:50%;transition:background-color var(--durata-rapida) ease}
+.cal-d.pass{color:var(--grigio)}
+.cal-d.oggi>span,.cal-d.oggi a>span{background:var(--inchiostro);color:var(--superficie);font-weight:var(--peso-risalto)}
+/* in stampa senza «grafica in background» il tondo e il pallino sparirebbero, e oggi resterebbe il più chiaro dei giorni */
+.cal-d.oggi>span,.cal-d.oggi a>span,.cal-d.ev::after{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* il segno della data: subito sotto la sua cifra, dentro il tondo. Più giù, con le righe da 36 pare del giorno sotto. Non ruba il tocco */
+.cal-d.ev::after{content:"";position:absolute;top:calc(50% + .5em);left:50%;width:var(--barra-altezza);height:var(--barra-altezza);transform:translateX(-50%);border-radius:50%;background:var(--data);pointer-events:none}
+/* l'elenco: la data a sinistra; se al testo restano meno di 0,4 schede va sotto, su tutta la riga */
+.cal-l{list-style:none;display:flex;flex-direction:column;gap:var(--spazio-3);margin:0;padding:var(--spazio-4) 0 0;border-top:1px solid var(--linea)}
+.cal-l li{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--spazio-1) var(--spazio-3)}
+.cal-l .q{flex:0 0 calc(var(--corpo-secondario) * 3.5);color:var(--grigio);font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario);overflow-wrap:anywhere}
+.cal-l .q+span{flex:1 1 calc(var(--larghezza-scheda) * .4);min-width:0;overflow-wrap:anywhere}
+.cal-l strong{display:block}
+.cal-l strong a{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.cal-l .q+span>span{display:block;color:var(--grigio);font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario)}
+.cal-v{margin:0;padding-top:var(--spazio-4);border-top:1px solid var(--linea);color:var(--grigio)}
+.cal-sc{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--spazio-2) var(--spazio-3);padding-top:var(--spazio-4);border-top:1px solid var(--linea)}
+.cal-sc a{display:inline-flex;align-items:center;min-height:var(--pulsante-altezza);max-width:100%;color:var(--grigio);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+@media (hover:hover) and (pointer:fine){
+  .cal-d a:hover>span{background:var(--velo)}
+  .cal-d.oggi a:hover>span{background:var(--inchiostro-sopra)}
+}
+/* dopo il passaggio del mouse, per vincerlo; la pressione si vede subito */
+.cal-d a:active>span{background:var(--velo);transition:none}
+.cal-d.oggi a:active>span{background:var(--inchiostro-sopra)}
+@media (pointer:coarse){
+  .cal-l strong a{display:block;width:fit-content;max-width:100%;padding-block:var(--spazio-2);margin-block:calc(var(--spazio-2) * -1)} /* si tocca su 44 senza allargare la riga; la data resta sulla prima */
+  :is(.cal-l strong,.cal-sc) a{min-width:var(--tocco-minimo)}
+}
+/* sette giorni da 44 chiedono 308 px: sotto i 520 la griglia prende quasi tutto il bordo della scheda (a 360 px: 45 per giorno) */
+@media (max-width:519.98px){
+  .cal{--cal-bordo:min(var(--spazio-4),5%)}
+  .cal-g{width:calc(100% + var(--cal-bordo) * 2);margin-inline:calc(var(--cal-bordo) * -1)}
+}
+/* oggi è pieno del colore di selezione; il pallino resta */
+@media (forced-colors:active){
+  .cal{border:1px solid CanvasText}
+  .cal-d.oggi>span,.cal-d.oggi a[href]>span{forced-color-adjust:none;background:Highlight;color:HighlightText}
+  .cal-d.ev::after{forced-color-adjust:none;background:CanvasText}
+  .cal-d.oggi.ev::after{background:HighlightText}
+}
+
+/* ========== sezione che si apre ========== */
+/* details del browser, senza script: da sola ha la sua superficie, in una .card (o .card>form) è una riga fra le righe */
+.sezione{min-width:0;background:var(--superficie);border-radius:var(--scheda-angolo);box-shadow:var(--ombra-bassa)}
+/* senza angoli a metà card: il filo fra le righe resta dritto */
+:where(.card,.card>form)>.sezione{background:none;border-radius:0;box-shadow:none}
+/* il filo fra le righe. Un campo o una riga nascosti e l'elenco degli errori vuoto non contano: niente filo sopra la prima che si vede */
+:is(.card,.card>form)>:not([type=hidden],[hidden],.err:empty)~.sezione,:is(.card,.card>form)>:not([type=hidden],[hidden],.err:empty)~.sezione+*,:is(.card,.card>form)>.sezione:not([hidden])+*{border-top:1px solid var(--linea)}
+/* la freccia ha il suo posto a destra, fuori dal giro: titolo e conto vanno a capo senza toccarla. «anywhere»: nemmeno una parola lunghissima esce */
+.sezione>summary{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:2px var(--spazio-3);min-height:var(--riga-altezza);
+  padding:var(--spazio-4) calc(var(--spazio-5) + var(--icona-media) + var(--spazio-3)) var(--spazio-4) var(--spazio-5);border-radius:var(--scheda-angolo);list-style:none;cursor:pointer;
+  font-weight:var(--peso-risalto);overflow-wrap:anywhere;transition:background-color var(--durata-rapida) ease}
+.sezione>summary::-webkit-details-marker{display:none} /* il triangolo di Safari */
+/* gli angoli si scrivono: «inherit» non passa attraverso lo slot interno di details. In una card solo il primo e l'ultimo titolo */
+:where(.card,.card>form)>.sezione>summary{border-radius:0}
+.card>.sezione:where(:nth-child(1 of :not([type=hidden],[hidden],.err:empty)))>summary,.card>:where(form:nth-child(1 of :not([type=hidden],[hidden],.err:empty)))>.sezione:where(:nth-child(1 of :not([type=hidden],[hidden],.err:empty)))>summary{border-top-left-radius:var(--scheda-angolo);border-top-right-radius:var(--scheda-angolo)}
+.card>.sezione:where(:nth-last-child(1 of :not([type=hidden],[hidden],.err:empty)))>summary,.card>:where(form:nth-last-child(1 of :not([type=hidden],[hidden],.err:empty)))>.sezione:where(:nth-last-child(1 of :not([type=hidden],[hidden],.err:empty)))>summary{border-bottom-left-radius:var(--scheda-angolo);border-bottom-right-radius:var(--scheda-angolo)}
+.sezione[open]>summary,.card>.sezione[open]>summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.sezione>summary:focus-visible{outline-offset:calc(var(--spazio-1) * -1)} /* dentro: la card taglia ciò che esce */
+.sezione>summary>:is(h2,h3,h4){min-width:0;font:inherit}
+/* conto o stato: accanto al titolo se ci sta, se no sotto, a destra: non lo stringe e un numero non si spezza */
+.sezione>summary>small{max-width:100%;margin-inline-start:auto;font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario);font-weight:var(--peso-secondario);
+  color:var(--grigio);text-align:right;overflow-wrap:break-word}
+.sezione>summary>.chev{position:absolute;top:0;bottom:0;right:var(--spazio-5);margin:auto 0;transition:transform var(--durata-rapida) var(--movimento-curva)}
+.sezione[open]>summary>.chev{transform:rotate(180deg)}
+/* «anywhere»: in griglia o in flex una parola lunghissima non allarga la pagina. Nelle tabelle no: scenderebbero a una lettera per riga */
+.sezione-c{padding:0 var(--spazio-5) var(--spazio-4);overflow-wrap:anywhere}
+.sezione-c table{overflow-wrap:break-word}
+.sezione-c>:first-child{margin-top:0}
+.sezione-c>:last-child{margin-bottom:0}
+.sezione[open]>.sezione-c{animation:appare var(--durata-rapida) ease}
+@media (hover:hover) and (pointer:fine){
+  .sezione>summary:hover{background:var(--riga-sopra)}
+}
+.sezione>summary:active{background:var(--velo);transition:none}
+@media (max-width:519.98px){
+  .sezione>summary{padding-inline:var(--spazio-4) calc(var(--spazio-4) + var(--icona-media) + var(--spazio-3))}
+  .sezione>summary>.chev{right:var(--spazio-4)}
+  .sezione-c{padding-inline:var(--spazio-4)}
+}
+@media (prefers-reduced-motion:reduce){
+  .sezione>summary>.chev{transition:none} /* la freccia cambia di scatto */
+}
+@media (forced-colors:active){
+  .sezione{border:1px solid CanvasText}
+  :where(.card,.card>form)>.sezione{border:0}
+}
+
+/* ========== avanzamento ========== */
+/* il progress del browser, vestito. I comandi e l'errore stanno accanto alla barra e vanno sotto se non c'è posto */
+.avanzamento{--riempimento:var(--tinta-pieno,var(--inchiostro));--fondo-barra:var(--tasto);display:flex;flex-wrap:wrap;align-items:center;gap:var(--spazio-2) var(--spazio-3);min-width:0}
+.avanzamento-t{display:flex;flex:1 0 100%;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px var(--spazio-3);min-width:0;overflow-wrap:anywhere}
+.avanzamento-t>span{margin-inline-start:auto;font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario);color:var(--grigio);text-align:right}
+/* 8 px (pallino) e non 4 (barra): si guarda a lungo e dal telefono, e col contorno dei colori forzati resta del pieno dentro */
+.avanzamento>progress{-webkit-appearance:none;appearance:none;flex:1 1 calc(var(--spazio-12) * 2);width:100%;min-width:0;height:var(--pallino-altezza);margin:0;border:0;border-radius:var(--pillola-angolo);overflow:hidden;background:var(--fondo-barra)}
+.avanzamento>progress{-webkit-print-color-adjust:exact;print-color-adjust:exact} /* in stampa i fondi si tolgono, e la barra è solo fondo */
+/* un selettore per regola: quello che un motore non conosce butterebbe via tutta la regola */
+.avanzamento>progress::-webkit-progress-bar{background:var(--fondo-barra)}
+.avanzamento>progress::-webkit-progress-value{background:var(--riempimento);border-radius:var(--pillola-angolo)}
+.avanzamento>progress::-moz-progress-bar{background:var(--riempimento);border-radius:var(--pillola-angolo)}
+/* durata sconosciuta (senza value): un tratto che scorre, disegnato sul fondo dell'elemento perché vale in ogni motore */
+.avanzamento>progress:indeterminate{background:linear-gradient(90deg,transparent,var(--riempimento),transparent) no-repeat var(--fondo-barra);background-size:40% 100%;
+  animation:avanzamento-corre calc(var(--durata-foglio) * 4) linear infinite}
+.avanzamento>progress:indeterminate::-webkit-progress-bar{background:transparent}
+.avanzamento>progress:indeterminate::-webkit-progress-value{background:transparent}
+.avanzamento>progress:indeterminate::-moz-progress-bar{background:transparent}
+/* da tutto fuori a sinistra a tutto fuori a destra, col tratto largo il 40% */
+@keyframes avanzamento-corre{from{background-position:-67% 0}to{background-position:167% 0}}
+.avanzamento>.err{flex:1 1 calc(var(--spazio-12) * 3);min-width:0;margin:0;overflow-wrap:anywhere}
+/* con un errore scritto: la barra dice dove si è fermato, a tutta larghezza, e sotto stanno la riga e «Riprova» */
+.avanzamento:has(>.err:not(:empty,[hidden])){--riempimento:var(--errore)}
+.avanzamento:has(>.err:not(:empty,[hidden]))>progress{flex-basis:100%}
+/* durata sconosciuta: non c'è un punto dove fermarsi, resta ferma e piena */
+.avanzamento:has(>.err:not(:empty,[hidden]))>progress:indeterminate{animation:none;background:var(--riempimento)}
+/* in una .card fatta di righe (o in un suo form) prende il posto di una riga, con rientro e fili; se la card ha anche altro
+   (titolo, paragrafi) sta com'è. Pesano al massimo quanto una classe: quella dell'app vince */
+:where(.card:not(:has(>:not(form,.trow,.srow,.drow,.srighe,.sezione,.avanzamento,.err,.sr,[type=hidden],[hidden],[popover],dialog,template,script),>form>:not(.trow,.srow,.drow,.srighe,.sezione,.avanzamento,.err,.sr,[type=hidden],[hidden],[popover],dialog,template,script))),.card:not(:has(>:not(form,.trow,.srow,.drow,.srighe,.sezione,.avanzamento,.err,.sr,[type=hidden],[hidden],[popover],dialog,template,script),>form>:not(.trow,.srow,.drow,.srighe,.sezione,.avanzamento,.err,.sr,[type=hidden],[hidden],[popover],dialog,template,script)))>form)>:where(.avanzamento){padding:var(--spazio-4) var(--avanzamento-lati,var(--spazio-5))}
+:where(.card:not(:has(>:not(form,.trow,.srow,.drow,.srighe,.sezione,.avanzamento,.err,.sr,[type=hidden],[hidden],[popover],dialog,template,script),>form>:not(.trow,.srow,.drow,.srighe,.sezione,.avanzamento,.err,.sr,[type=hidden],[hidden],[popover],dialog,template,script))),.card:not(:has(>:not(form,.trow,.srow,.drow,.srighe,.sezione,.avanzamento,.err,.sr,[type=hidden],[hidden],[popover],dialog,template,script),>form>:not(.trow,.srow,.drow,.srighe,.sezione,.avanzamento,.err,.sr,[type=hidden],[hidden],[popover],dialog,template,script)))>form)>:is(:where(:not([type=hidden],[hidden],.err:empty))~.avanzamento,:where(:not([type=hidden],[hidden],.err:empty))~.avanzamento+*,.avanzamento:where(:not([hidden]))+*){border-top:1px solid var(--linea)}
+@media (max-width:519.98px){
+  .avanzamento{--avanzamento-lati:var(--spazio-4)}
+}
+/* niente spostamento: righe oblique ferme su tutta la barra, diverse dal pieno di un valore */
+@media (prefers-reduced-motion:reduce){
+  .avanzamento>progress:indeterminate{animation:none;background:repeating-linear-gradient(135deg,var(--riempimento) 0 var(--spazio-1),var(--fondo-barra) 0 var(--spazio-2))}
+}
+/* i fondi sparirebbero: colori di sistema e contorno */
+@media (forced-colors:active){
+  .avanzamento>progress{forced-color-adjust:none;--riempimento:CanvasText;--fondo-barra:Canvas;border:1px solid CanvasText}
+}
+
+/* ========== riquadro a comparsa ========== */
+/* div.riquadro[popover]: contenuto libero accanto al suo comando. Non è il menu (un elenco di azioni) né la finestra (ferma la pagina).
+   Apertura, Esc, tocco fuori, Indietro, ritorno del fuoco e «aperto» per i lettori di schermo li fa il browser.
+   Senza popovertarget + ancoraggio resta al centro dello schermo, dove lo mette il browser. */
+.riquadro{width:max-content;height:fit-content;min-width:min(calc(var(--spazio-12) * 4),calc(100% - var(--spazio-4)));max-width:min(var(--larghezza-pannello),calc(100% - var(--spazio-4)));max-height:calc(100% - var(--spazio-4));
+  flex-direction:column;gap:var(--spazio-3);padding:var(--scheda-spazio);border:0;border-radius:var(--tile-angolo);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;
+  background:var(--velo-avviso);-webkit-backdrop-filter:blur(var(--spazio-5));backdrop-filter:blur(var(--spazio-5));color:var(--inchiostro);box-shadow:var(--ombra-alta);
+  font-size:var(--corpo-testo);line-height:var(--interlinea-testo);font-weight:var(--peso-testo);text-align:left;white-space:normal;overflow-wrap:anywhere}
+.riquadro:is(:popover-open,:not([popover])){display:flex} /* senza popover è già aperto, fermo nella pagina */
+.riquadro>*,.riquadro>form>*{flex:none}
+.riquadro>form{display:contents} /* campi e piede sono righe del riquadro */
+.riquadro-t{margin:0;font-size:var(--corpo-titolo-3);line-height:var(--interlinea-titolo-3);font-weight:var(--peso-titolo-3)}
+/* dentro, le distanze le dà il riquadro; opzioni e ricerca stanno più strette e con l'angolo più piccolo del contenitore */
+.riquadro :is(.fld,.err.blocco){margin-bottom:0}
+.riquadro .fld+.err{margin:calc(var(--spazio-1) * -1) 0 0}
+.riquadro .err.blocco{scroll-margin-top:calc(var(--campo-altezza) + var(--scheda-spazio))} /* portato in vista, sopra l'elenco resta il titolo del riquadro */
+.riquadro .opt{padding:var(--spazio-2) var(--spazio-3);border-radius:var(--campo-angolo)}
+.riquadro .cerca>.inp{background-color:var(--velo);box-shadow:none}
+/* il piede resta in vista quando il resto scorre */
+.riquadro-foot{position:sticky;bottom:calc(var(--scheda-spazio) * -1);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--spazio-2);
+  margin:0 calc(var(--scheda-spazio) * -1) calc(var(--scheda-spazio) * -1);padding:var(--spazio-3) var(--scheda-spazio) var(--scheda-spazio);border-top:1px solid var(--linea);background:var(--superficie)}
+.riquadro:has(.riquadro-foot){scroll-padding-bottom:calc(var(--campo-altezza) + var(--spazio-12))} /* col Tab la casella, con la sua opzione, non resta sotto il piede. Vale per un piede di una riga: se va a capo la misura pindot.js */
+/* un collegamento su una riga sua è un bersaglio, non una parola dentro una frase */
+@media (pointer:coarse){.riquadro>a.link,.riquadro>form>a.link{display:flex;align-items:center;min-height:var(--tocco-minimo)}}
+@media (max-height:420px){.riquadro-foot{position:static}} /* in orizzontale il piede fisso si prenderebbe il posto del resto */
+
+/* accanto al comando: l'ancora è il popovertarget, il posto lo sceglie il browser. La seconda condizione è per Chrome 129-132, che ha
+   position-area ma non quell'ancora (e finirebbe in un angolo): text-box-trim è arrivato con la versione giusta (133), come in Safari 26 */
+@supports (position-area:bottom) and ((text-box-trim:trim-both) or (-moz-appearance:none)){
+  .riquadro[popover]{position-anchor:auto;position-area:bottom span-right;margin:0;inset:var(--spazio-1) calc(var(--spazio-2) + env(safe-area-inset-right)) calc(var(--spazio-2) + env(safe-area-inset-bottom)) 0;
+    max-width:min(var(--larghezza-pannello),calc(100vw - var(--spazio-4)));max-height:max(40dvh,calc(100% - var(--spazio-3) - env(safe-area-inset-bottom)));transform-origin:top left;
+    /* sopra, dall'altro lato, centrato sul comando. Cinque, quanti ogni browser deve provarne: quelli in più può ignorarli */
+    position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline,--riquadro-centro,--riquadro-centro flip-block}
+}
+@position-try --riquadro-centro{position-area:bottom span-all;inset:var(--spazio-1) calc(var(--spazio-2) + env(safe-area-inset-right)) calc(var(--spazio-2) + env(safe-area-inset-bottom)) calc(var(--spazio-2) + env(safe-area-inset-left))}
+
+/* entra come il menu, dal lato del comando (lo dice pindot.js); da tastiera non si muove */
+.riquadro[popover]:popover-open{transition:opacity var(--durata-rapida) var(--movimento-curva),transform var(--durata-rapida) var(--movimento-curva)}
+@starting-style{.riquadro[popover]:popover-open{opacity:0;transform:scale(.96)}}
+/* esce più svelto. Solo dove c'è «overlay»: altrove, mentre esce, finirebbe sotto la pagina e lontano dal comando */
+@supports (overlay:auto){
+  .riquadro[popover]:not(:popover-open){opacity:0;transform:scale(.96);pointer-events:none}
+  .riquadro[popover]{transition:opacity calc(var(--durata-rapida) * .6) ease,overlay calc(var(--durata-rapida) * .6) allow-discrete,display calc(var(--durata-rapida) * .6) allow-discrete,transform calc(var(--durata-rapida) * .6) ease}
+  .riquadro[popover]:popover-open{transition:opacity var(--durata-rapida) var(--movimento-curva),overlay var(--durata-rapida) allow-discrete,display var(--durata-rapida) allow-discrete,transform var(--durata-rapida) var(--movimento-curva)}
+}
+.riquadro[popover][data-tasti]{transition:none}
+@media (prefers-reduced-motion:reduce){
+  .riquadro[popover],.riquadro[popover]:not(:popover-open){transform:none}
+  .riquadro[popover],.riquadro[popover]:popover-open{transition-property:opacity,overlay,display} /* transform è l'ultima della fila: le altre tengono i loro valori */
+  @starting-style{.riquadro[popover]:popover-open{transform:none}}
+}
+@media (prefers-reduced-transparency:reduce){.riquadro{background:var(--superficie);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (forced-colors:active){
+  .riquadro{border:1px solid CanvasText}
+  .riquadro .opt:has(>input:checked){padding:calc(var(--spazio-2) - 1px) calc(var(--spazio-3) - 1px)} /* il bordo da 2 non sposta niente */
+}
+
+/* ========== pannello ========== */
+/* aside.pannello: una colonna di lavoro di lato (le colonne le fa l'app). Sta ferma sotto la barra e, se è alta, scorre da sé; sotto i 760 è un blocco nel flusso.
+   --barra-alta la misura pindot.js. align-self: in una griglia o in flex non si allunga, se no non avrebbe dove stare ferma */
+.pannello{--sopra:calc(var(--barra-alta) + var(--spazio-6));position:sticky;align-self:start;top:calc(var(--sopra) + env(safe-area-inset-top));
+  max-height:calc(100dvh - var(--sopra) - var(--spazio-3) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:auto;overscroll-behavior:contain;scroll-padding-block:var(--spazio-2);display:flex;flex-direction:column;gap:var(--spazio-3);min-width:0;padding:var(--spazio-4);border-radius:var(--pannello-angolo);
+  background:var(--velo-barra);-webkit-backdrop-filter:blur(var(--spazio-5));backdrop-filter:blur(var(--spazio-5));box-shadow:var(--ombra-alta)}
+html:not(:has(.bar)) .pannello{--sopra:var(--spazio-3)} /* senza barra sta in cima */
+.pannello>*,.pannello>form>*{flex:none} /* se no in una colonna alta le schede si schiacciano invece di far scorrere */
+.pannello>form{display:contents}
+.pannello>:is(.fld,.err.blocco),.pannello>form>:is(.fld,.err.blocco){margin-bottom:0}
+.pannello .fld+.err{margin:calc(var(--spazio-1) * -1) 0 0}
+@media print,(max-width:759.98px){.pannello{position:static;max-height:none;overflow:visible}}
+@media (prefers-reduced-transparency:reduce){.pannello{background:var(--superficie);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (forced-colors:active){.pannello{border:1px solid CanvasText}}
+
+/* ========== riduzioni di fine foglio ========== */

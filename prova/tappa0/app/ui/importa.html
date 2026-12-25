@@ -1,123 +1,137 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" class="compatta">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light">
 <title>Archivista</title>
+<link rel="stylesheet" href="pindot/tema.css"><link rel="stylesheet" href="pindot/pindot.css"><link rel="stylesheet" href="app.css">
+<script src="pindot/pindot.js" defer></script>
+<script src="app.js" defer></script>
 <style>
-  /* aspetto provvisorio, come la tappa 0: non c'è ancora un DESIGN.md né un mockup di Importa */
-  body { margin: 0; font: 14px/1.4 -apple-system, "Segoe UI", sans-serif; background: #1e1e1e; color: #ddd; }
-  header { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #2a2a2a; }
-  header h1 { font-size: 15px; margin: 0; }
-  button { font: inherit; }
-  .spinta { margin-left: auto; }
-  section { padding: 16px; display: grid; gap: 12px; max-width: 980px; }
-  section[hidden], [hidden] { display: none !important; }
-  .secondario { color: #9a9a9a; }
-  .errore { color: #f2726a; }
-  .grandi { display: flex; gap: 12px; }
-  .grandi button { font-size: 17px; padding: 14px 28px; }
-  .riga { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  label.campo { display: grid; grid-template-columns: 160px 1fr; gap: 8px; align-items: center; }
-  label.campo input { padding: 4px 6px; }
-  details .riga label.campo { flex: 1; }
-  details .riga { margin-top: 8px; }
-  .fila { display: flex; flex-wrap: wrap; gap: 0; padding: 4px 0; user-select: none; }
-  .f { position: relative; width: 120px; height: 120px; padding: 0; border: 0; background: #111; cursor: pointer; border-radius: 3px; color: #9a9a9a; font-size: 11px; overflow: hidden; }
-  .f img { width: 120px; height: 120px; object-fit: contain; display: block; }
-  .f:focus-visible { outline: 2px solid #3d8bfd; outline-offset: 2px; }
-  .f.sel { box-shadow: 0 0 0 3px #3d8bfd; }
+  .choice { max-width: var(--larghezza-modulo); }
+  .campi { align-items: start; }
+  #rPellicola { grid-template-columns: repeat(auto-fit, minmax(calc(var(--larghezza-scheda) * .75), 1fr)); } /* quattro in riga anche a 900 */
+  #dCliente { scroll-margin-bottom: var(--riga-altezza); } /* «Cliente mancante», sotto il campo, resta in vista */
+  #esitoImp { font-size: var(--corpo-secondario); color: var(--grigio); }
+  /* regioni annunciate ancora vuote: restano nella pagina senza prendere posto */
+  #righe:empty, #dErrore:empty { position: absolute; box-shadow: none; }
   .f.esclusa img, .f.importata img { opacity: .3; }
-  .f.esclusa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 49%, #f2726a 49% 51%, transparent 51%); }
-  .f .bollo { position: absolute; left: 4px; bottom: 3px; font-weight: 700; text-shadow: 0 0 3px #000; color: #ddd; }
-  .taglio { width: 14px; height: 120px; border: 0; padding: 0; background: none; cursor: col-resize; }
-  .taglio.si { background: linear-gradient(#e0b04a, #e0b04a) center / 3px 100% no-repeat; }
-  .taglio:hover { background-color: #333; }
-  .barra { width: 100%; height: 8px; background: #333; border-radius: 4px; overflow: hidden; }
-  .barra div { height: 100%; background: #5ac17a; width: 0; }
+  .f.esclusa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 49%, var(--errore) 49% 51%, transparent 51%); }
+  .f .bollo { z-index: 1; }
+  /* Dividi: fra due foto c'è solo il tasto del taglio */
+  #fila { --mini-lato: 140px; column-gap: 0; }
+  .taglio { width: var(--spazio-4); height: var(--mini-lato); flex: none; border: 0; padding: 0; background: none; cursor: col-resize; border-radius: var(--segno-angolo); }
+  .taglio:hover { background-color: var(--tasto); }
+  .taglio.si { background-image: linear-gradient(var(--inchiostro), var(--inchiostro)); background-position: center; background-size: 3px 100%; background-repeat: no-repeat; }
 </style>
 </head>
 <body>
-<header>
-  <button id="aInizio" title="⌘0">Inizio</button>
-  <h1 id="titolo">Che cosa vuoi fare?</h1>
-  <span id="stato" class="spinta" aria-live="polite"></span>
+<header class="bar">
+  <div class="bar-nav">
+    <div class="bar-l"><h1 class="bar-title" id="titolo">Archivista</h1></div>
+    <a class="bar-home" id="aInizio" href="importa.html" aria-label="Inizio" title="Inizio (⌘0)" hidden><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#home"/></svg></a>
+  </div>
+  <div class="acts">
+    <button type="button" class="btn pri" id="importa" data-di="sInizio">Importa</button>
+    <button type="button" class="btn" id="cerca" data-di="sInizio">Cerca</button>
+    <button type="button" class="btn pri" id="avanti" data-di="sScheda" disabled hidden>Avanti</button>
+    <button type="button" class="btn" id="nonImportare" data-di="sDividi" disabled hidden>Non importare</button>
+    <button type="button" class="btn pri" id="aDettagli" data-di="sDividi" hidden>Avanti</button>
+    <button type="button" class="btn" id="dPrima" data-di="sDettagli" hidden>Precedente</button>
+    <button type="button" class="btn" id="dDopo" data-di="sDettagli" hidden>Successivo</button>
+    <button type="button" class="btn pri" id="aCopia" data-di="sDettagli" hidden>Copia</button>
+    <button type="button" class="btn pri" id="riprendi" data-di="sCopia" hidden>Riprendi</button>
+    <button type="button" class="btn" id="chiudi" data-di="sCopia" hidden>Chiudi senza riprendere</button>
+    <button type="button" class="btn pri" id="mostra" data-di="sCopia" hidden>Mostra nella cartella</button>
+  </div>
+  <div class="bar-stato"><span id="stato" role="status"></span></div>
 </header>
+<main>
 
 <!-- 4.1 Inizio -->
-<section id="sInizio">
-  <div class="grandi"><button id="importa">Importa</button><button id="cerca">Cerca</button></div>
-  <div id="scheda" class="secondario"></div>
-  <div id="righe" class="secondario" aria-live="polite"></div>
-  <details id="impostazioni">
-    <summary>Dove tieni le tue foto</summary>
-    <p class="secondario">La copia di sicurezza e la cartella delle foto di altri sono facoltative: per toglierne una, svuota il campo e premi Salva.</p>
-    <div class="riga"><label class="campo">Archivio <input id="iArchivio"></label><button data-scegli="iArchivio" data-titolo="Dove tieni le tue foto?" aria-label="Scegli la cartella dell'archivio">Scegli…</button></div>
-    <div class="riga"><label class="campo">Copia di sicurezza <input id="iSicurezza"></label><button data-scegli="iSicurezza" data-titolo="Dove tenere la copia di sicurezza?" aria-label="Scegli la cartella della copia di sicurezza">Scegli…</button></div>
-    <div class="riga"><label class="campo">Foto di altri <input id="iAltri"></label><button data-scegli="iAltri" data-titolo="Dove mettere le foto di altri?" aria-label="Scegli la cartella delle foto di altri">Scegli…</button></div>
-    <div class="riga"><button id="salvaImp">Salva</button><span id="esitoImp" aria-live="polite"></span></div>
+<section id="sInizio" class="stretta">
+  <div id="scheda" class="card pieno nota"></div>
+  <div id="righe" class="card" aria-live="polite"></div>
+  <details id="impostazioni" class="sezione">
+    <summary>Cartelle <svg class="ic ic-media chev" aria-hidden="true"><use href="pindot/icone.svg#chevron-down"/></svg></summary>
+    <div class="sezione-c pila">
+      <p class="nota">Copia di sicurezza e foto di altri sono facoltative. Per rimuoverne una, svuota il campo e salva</p>
+      <div class="fld"><label class="fld-l" for="iArchivio">Archivio</label><div class="fld-riga"><input class="inp" id="iArchivio"><button type="button" class="btn" data-scegli="iArchivio" data-titolo="Cartella dell'archivio" aria-label="Scegli la cartella dell'archivio">Scegli…</button></div></div>
+      <div class="fld"><label class="fld-l" for="iSicurezza">Copia di sicurezza</label><div class="fld-riga"><input class="inp" id="iSicurezza"><button type="button" class="btn" data-scegli="iSicurezza" data-titolo="Cartella della copia di sicurezza" aria-label="Scegli la cartella della copia di sicurezza">Scegli…</button></div></div>
+      <div class="fld"><label class="fld-l" for="iAltri">Foto di altri</label><div class="fld-riga"><input class="inp" id="iAltri"><button type="button" class="btn" data-scegli="iAltri" data-titolo="Cartella delle foto di altri" aria-label="Scegli la cartella delle foto di altri">Scegli…</button></div></div>
+      <div class="fila"><button type="button" class="btn" id="salvaImp">Salva</button><span id="esitoImp" aria-live="polite"></span></div>
+    </div>
   </details>
 </section>
 
 <!-- 4.2 Scheda inserita -->
 <section id="sScheda" hidden>
-  <div id="infoScheda"></div>
-  <fieldset class="riga">
-    <legend>Che cosa c'è su questa scheda?</legend>
-    <label><input type="radio" name="tipo" value="pellicola"> Scansioni di pellicola</label>
-    <label><input type="radio" name="tipo" value="digitale"> Foto digitali</label>
-  </fieldset>
-  <div id="avvisiScheda" class="secondario"></div>
-  <div class="riga"><button id="avanti" disabled>Avanti</button></div>
-  <div id="anteprima" class="fila"></div>
+  <div class="card pieno pila">
+    <div id="infoScheda"></div>
+    <fieldset class="fld">
+      <legend class="fld-l">Contenuto della scheda</legend>
+      <div class="choice">
+        <label><input type="radio" name="tipo" value="pellicola"><span>Scansioni di pellicola</span></label>
+        <label><input type="radio" name="tipo" value="digitale"><span>Foto digitali</span></label>
+      </div>
+    </fieldset>
+    <div id="avvisiScheda" class="nota"></div>
+  </div>
+  <div class="card pieno pila"><div id="anteprima" class="foto-fila"></div></div>
 </section>
 
 <!-- 4.3 Dividi -->
 <section id="sDividi" hidden>
-  <div class="riga">
-    <button id="nonImportare" disabled>Non importare</button>
-    <span class="secondario">Clic fra due foto: mette o toglie un taglio · clic, ⌘ e ⇧ per scegliere le foto · ⌘A tutte · Esc nessuna</span>
-    <button id="aDettagli" class="spinta">Avanti</button>
+  <div class="card pieno pila">
+    <p class="nota">Clic fra due foto: taglio · Clic, ⌘, ⇧: selezione · ⌘A tutte · Esc nessuna</p>
+    <div id="fila" class="foto-fila"></div>
   </div>
-  <div id="fila" class="fila"></div>
 </section>
 
 <!-- 4.4 Dettagli -->
 <section id="sDettagli" hidden>
-  <div id="dBlocco" class="secondario"></div>
-  <label class="campo">Nome <input id="dNome" placeholder="senza nome la cartella prende il solo giorno"></label>
-  <div class="riga">Di chi:
-    <label><input type="radio" name="chi" value="mie" checked> Mie</label>
-    <label><input type="radio" name="chi" value="altri"> Di altri</label>
+  <div class="card pieno pila">
+    <div id="dBlocco" class="nota"></div>
+    <div class="fld"><label class="fld-l" for="dNome">Nome</label><input class="inp" id="dNome" placeholder="Facoltativo: la cartella prende il giorno"></div>
+    <div class="campi">
+      <fieldset class="fld">
+        <legend class="fld-l">Di chi</legend>
+        <div class="choice">
+          <label><input type="radio" name="chi" value="mie" checked><span>Mie</span></label>
+          <label><input type="radio" name="chi" value="altri"><span>Di altri</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="fld" id="rCosa">
+        <legend class="fld-l">Tipo</legend>
+        <div class="choice">
+          <label><input type="radio" name="cosa" value="personale" checked><span>Personale</span></label>
+          <label><input type="radio" name="cosa" value="lavoro"><span>Lavoro</span></label>
+        </div>
+      </fieldset>
+      <div class="fld" id="rCliente" hidden><label class="fld-l" for="dCliente">Cliente</label><input class="inp" id="dCliente" list="clienti"></div>
+    </div>
+    <datalist id="clienti"></datalist>
+    <div id="dErrore" class="errore" aria-live="assertive"></div>
+    <div id="rPellicola" class="campi">
+      <div class="fld"><label class="fld-l" for="dPellicola">Pellicola</label><input class="inp" id="dPellicola"></div>
+      <div class="fld"><label class="fld-l" for="dIso">ISO</label><input class="inp" id="dIso" inputmode="numeric"></div>
+      <div class="fld"><label class="fld-l" for="dSviluppo">Sviluppo</label><input class="inp" id="dSviluppo"></div>
+      <div class="fld"><label class="fld-l" for="dDiluizione">Diluizione</label><input class="inp" id="dDiluizione"></div>
+    </div>
   </div>
-  <div class="riga" id="rCosa">Che cosa:
-    <label><input type="radio" name="cosa" value="personale" checked> Personale</label>
-    <label><input type="radio" name="cosa" value="lavoro"> Lavoro</label>
-  </div>
-  <label class="campo" id="rCliente" hidden>Cliente <input id="dCliente" list="clienti"></label>
-  <datalist id="clienti"></datalist>
-  <div id="rPellicola" class="riga">
-    <label class="campo">Pellicola <input id="dPellicola"></label>
-    <label class="campo">ISO <input id="dIso" inputmode="numeric"></label>
-    <label class="campo">Sviluppo <input id="dSviluppo"></label>
-    <label class="campo">Diluizione <input id="dDiluizione"></label>
-  </div>
-  <div class="riga"><button id="dPrima">Blocco prima</button><button id="dDopo">Blocco dopo</button><button id="aCopia" class="spinta">Copia</button></div>
-  <div id="dErrore" class="errore" aria-live="assertive"></div>
-  <div id="dFoto" class="fila"></div>
+  <div class="card pieno pila"><div id="dFoto" class="foto-fila"></div></div>
 </section>
 
 <!-- 4.5 Copia -->
-<section id="sCopia" hidden>
-  <div id="cRiepilogo"></div>
-  <div class="barra"><div id="cBarra"></div></div>
-  <div id="cStato" aria-live="polite"></div>
-  <div id="cFine" hidden>
-    <div id="cCartelle" class="secondario"></div>
-    <div class="riga"><button id="mostra">Mostra nella cartella</button></div>
+<section id="sCopia" class="stretta" hidden>
+  <div class="card pieno pila">
+    <div id="cRiepilogo"></div>
+    <div class="avanzamento"><progress id="cBarra" max="100" value="0" aria-label="Avanzamento della copia"></progress><p id="cErrore" class="err" role="alert"></p></div>
+    <div id="cStato" aria-live="polite"></div>
+    <div id="cFine" hidden><div id="cCartelle" class="nota"></div></div>
   </div>
-  <div id="cErrore" class="errore" aria-live="assertive"></div>
-  <div class="riga" id="cRiprendi" hidden><button id="riprendi">Riprendi</button><button id="chiudi">Chiudi senza riprendere</button></div>
 </section>
+
+</main>
 
 <script>
 // Importa (SPEC §4.1-4.5): Inizio → Scheda inserita → Dividi → Dettagli → Copia. Il lavoro lo fa il nucleo (importa.rs).
@@ -136,9 +150,20 @@ let dettagli = [], bloccoOra = 0;
 let schermata = 'sInizio', cartelleFatte = [];
 
 function mostraSchermata(id, titolo) {
-  for (const s of document.querySelectorAll('body > section')) s.hidden = s.id !== id;
+  for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== id;
+  if (id !== schermata) scrollTo(0, 0); // i comandi stanno nella barra fissa: si premono anche a pagina scorsa
   schermata = id;
   $('titolo').textContent = titolo;
+  $('aInizio').hidden = id === 'sInizio';
+  comandi();
+}
+// i comandi stanno nella barra: si vedono quelli della schermata; in Copia dipende anche dall'esito
+let daRiprendere = false, inCopia = false;
+function comandi() {
+  for (const b of document.querySelectorAll('.acts [data-di]')) b.hidden = b.dataset.di !== schermata;
+  if (schermata !== 'sCopia') return;
+  $('mostra').hidden = $('cFine').hidden || daRiprendere; // un solo comando giallo
+  $('riprendi').hidden = $('chiudi').hidden = !daRiprendere;
 }
 
 function data(d) { // «2025:11:16 10:00:00» → «16 nov 2025»
@@ -162,7 +187,7 @@ function riempi(i) {
   $('iAltri').value = i.altri;
 }
 async function inizio() {
-  mostraSchermata('sInizio', 'Che cosa vuoi fare?');
+  mostraSchermata('sInizio', 'Archivista');
   // prima le impostazioni: leggere le schede può durare, e intanto i pulsanti funzionano
   try { riempi(await invoke('leggi_impostazioni')); }
   catch (e) { $('stato').textContent = String(e); return; }
@@ -173,21 +198,23 @@ async function inizio() {
     ? `Scheda collegata: ${schedaCollegata.modello || schedaCollegata.percorso} · ${schedaCollegata.foto} foto · ${quando(schedaCollegata.prima, schedaCollegata.ultima)}`
     : '';
   const righe = [];
-  if (scheda) righe.push(rigaBottone('Un\'importazione è a metà, qui: torna dove eri.', 'Continua', () => vaiA(schermataImporta)));
-  if (i.in_corso) righe.push(rigaBottone('Una copia si è fermata a metà.', 'Vedi', () => { mostraSchermata('sCopia', 'Copia'); $('cErrore').textContent = ''; $('cRiprendi').hidden = false; }));
-  if (i.da_completare) righe.push(rigaBottone(`La copia di sicurezza è da completare (${i.da_completare} ${i.da_completare === 1 ? 'blocco' : 'blocchi'}).`,
-    'Completa la copia', completa, !i.sicurezza_collegata, 'Collega il disco della copia di sicurezza'));
+  if (scheda) righe.push(rigaBottone('Importazione in corso', 'Continua', () => vaiA(schermataImporta)));
+  if (i.in_corso) righe.push(rigaBottone('Copia interrotta', 'Apri', () => { daRiprendere = !inCopia; $('cErrore').textContent = ''; mostraSchermata('sCopia', 'Copia'); }));
+  if (i.da_completare) righe.push(rigaBottone(`Copia di sicurezza incompleta (${i.da_completare} ${i.da_completare === 1 ? 'blocco' : 'blocchi'})`,
+    'Completa', completa, !i.sicurezza_collegata, 'Disco della copia di sicurezza non collegato'));
   $('righe').replaceChildren(...righe);
   $('importa').focus(); // Importa è il pulsante predefinito: ↩ lo preme. L'app non passa mai da sola a Importa.
 }
 function rigaBottone(testo, etichetta, azione, spento = false, perche = '') {
-  const d = document.createElement('div'); d.className = 'riga';
-  const b = document.createElement('button'); b.textContent = etichetta; b.onclick = azione; b.disabled = spento; b.title = perche;
-  d.append(testo, b, perche && spento ? ` ${perche}` : '');
+  const d = document.createElement('div'); d.className = 'drow';
+  const t = Object.assign(document.createElement('div'), { className: 'drow-t', textContent: testo });
+  if (perche && spento) t.append(Object.assign(document.createElement('span'), { className: 'hint', textContent: perche }));
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn piccolo'; b.textContent = etichetta; b.onclick = azione; b.disabled = spento; b.title = spento ? perche : '';
+  d.append(t, b);
   return d;
 }
 async function completa() {
-  $('stato').textContent = 'Completo la copia di sicurezza…';
+  $('stato').textContent = 'Completamento della copia di sicurezza…';
   try { const n = await invoke('completa'); $('stato').textContent = `Copia di sicurezza completa: ${n} file copiati`; }
   catch (e) { $('stato').textContent = String(e); }
   inizio();
@@ -215,8 +242,8 @@ $('salvaImp').onclick = async () => {
 $('importa').onclick = async () => {
   if (scheda) return vaiA(schermataImporta);
   if (!impostazioni) return;
-  if (!impostazioni.archivio && !(await scegliPer('iArchivio', 'Dove tieni le tue foto?'))) return; // primo avvio (§4.1)
-  const p = schedaCollegata?.percorso || await invoke('scegli_cartella', { titolo: 'Scegli una scheda o una cartella' });
+  if (!impostazioni.archivio && !(await scegliPer('iArchivio', 'Cartella dell\'archivio'))) return; // primo avvio (§4.1)
+  const p = schedaCollegata?.percorso || await invoke('scegli_cartella', { titolo: 'Scheda o cartella da importare' });
   if (p) apriScheda(p);
 };
 $('cerca').onclick = () => { location.href = 'cerca.html'; };
@@ -225,13 +252,14 @@ function vaiA(id) { ({ sScheda: schermataScheda, sDividi: dividi, sDettagli: mos
 
 // ---------- 4.2 Scheda inserita ----------
 async function apriScheda(percorso) {
-  $('stato').textContent = 'Leggo la scheda…';
+  $('stato').textContent = 'Lettura della scheda…';
   try { scheda = await invoke('apri_scheda', { percorso }); }
   catch (e) { $('stato').textContent = String(e); return; }
   $('stato').textContent = '';
   tipo = null; tagli = new Set(); sel = new Set(); dettagli = []; bloccoOra = 0;
   esclusi = new Set(scheda.foto.filter((f) => f.stato === 'esclusa').map((f) => f.chiave));
   for (const r of document.querySelectorAll('[name=tipo]')) r.checked = false;
+  $('avanti').disabled = true; // una scheda nuova chiede di nuovo il tipo
   schermataScheda();
 }
 function schermataScheda() {
@@ -241,28 +269,30 @@ function schermataScheda() {
   const gia = f.filter((x) => x.stato === 'importata').length, fuori = f.filter((x) => x.stato === 'esclusa').length;
   $('infoScheda').textContent = [scheda.modello, `${f.length} foto`, f.length ? quando(f[0].data, f[f.length - 1].data) : ''].filter(Boolean).join(' · ');
   const avvisi = [];
-  if (gia) avvisi.push(`${gia} già importate prima: non si ricopiano.`);
-  if (fuori) avvisi.push(`${fuori} lasciate fuori l'altra volta: restano fuori, a meno di «Importa lo stesso».`);
-  if (scheda.senza_data.length) avvisi.push(`${scheda.senza_data.length} file senza data non hanno una cartella e restano sulla scheda: ${scheda.senza_data.slice(0, 5).join(', ')}${scheda.senza_data.length > 5 ? '…' : ''}`);
+  if (gia) avvisi.push(gia === 1 ? '1 già importata, non si ricopia' : `${gia} già importate, non si ricopiano`);
+  if (fuori) avvisi.push(fuori === 1 ? '1 esclusa in precedenza, «Importa lo stesso» la include' : `${fuori} escluse in precedenza, «Importa lo stesso» le include`);
+  if (scheda.senza_data.length) avvisi.push(`${scheda.senza_data.length} file senza data restano sulla scheda: ${scheda.senza_data.slice(0, 5).join(', ')}${scheda.senza_data.length > 5 ? '…' : ''}`);
   $('avvisiScheda').replaceChildren(...avvisi.map((a) => Object.assign(document.createElement('div'), { textContent: a })));
   $('anteprima').replaceChildren(...f.map((x) => tessera(x)));
+  $('anteprima').parentElement.hidden = !f.length; // solo file senza data: niente scheda bianca vuota
 }
 for (const r of document.querySelectorAll('[name=tipo]')) r.onchange = () => {
   tipo = r.value;
   tagli = new Set(tipo === 'pellicola' ? scheda.tagli_pellicola : scheda.tagli_digitale);
   dettagli = [];
-  $('avanti').disabled = false;
+  $('avanti').disabled = !scheda.foto.length; // solo file senza data: non c'è niente da dividere
 };
 $('avanti').onclick = dividi;
 
 function tessera(f, i) {
   const b = document.createElement('button');
+  b.type = 'button';
   b.className = `f ${f.stato === 'importata' ? 'importata' : esclusi.has(f.chiave) ? 'esclusa' : ''}`;
   b.title = `${f.nome} · ${data(f.data)} ${f.data.slice(11, 16)}`;
   if (f.mini) { const img = document.createElement('img'); img.loading = 'lazy'; img.src = `mini://localhost/${f.mini}`; img.alt = f.nome; b.append(img); }
   else b.append(f.nome);
   const bollo = f.stato === 'importata' ? 'già importata' : esclusi.has(f.chiave) ? 'non importata' : '';
-  if (bollo) b.append(Object.assign(document.createElement('span'), { className: 'bollo', textContent: bollo }));
+  if (bollo) b.append(Object.assign(document.createElement('span'), { className: 'pill bollo', textContent: bollo }));
   if (i !== undefined) b.dataset.i = i;
   return b;
 }
@@ -282,8 +312,9 @@ function dividi() {
   scheda.foto.forEach((f, i) => {
     if (i > 0) {
       const t = document.createElement('button');
+      t.type = 'button';
       t.className = `taglio ${tagli.has(i) ? 'si' : ''}`;
-      t.setAttribute('aria-label', tagli.has(i) ? 'Togli il taglio' : 'Metti un taglio');
+      t.setAttribute('aria-label', tagli.has(i) ? 'Rimuovi il taglio' : 'Aggiungi un taglio');
       t.onclick = () => { tagli.has(i) ? tagli.delete(i) : tagli.add(i); dettagli = []; dividi(); };
       fila.push(t);
     }
@@ -339,13 +370,13 @@ function mostraDettagli() {
   document.querySelector(`[name=chi][value=${d.di_altri ? 'altri' : 'mie'}]`).checked = true;
   document.querySelector(`[name=cosa][value=${d.lavoro ? 'lavoro' : 'personale'}]`).checked = true;
   $('rPellicola').hidden = tipo !== 'pellicola';
-  $('dNome').previousSibling.textContent = d.di_altri ? 'Di chi sono ' : 'Nome ';
+  $('dNome').previousElementSibling.textContent = d.di_altri ? 'Proprietario' : 'Nome';
   $('rCosa').hidden = d.di_altri;
   $('rCliente').hidden = !d.lavoro || d.di_altri;
   $('clienti').replaceChildren(...JSON.parse(localStorage.getItem('clienti') || '[]').map((c) => new Option(c)));
   $('dPrima').disabled = bloccoOra === 0;
   $('dDopo').disabled = bloccoOra === bl.length - 1;
-  $('dDopo').textContent = tipo === 'pellicola' ? 'Rullino dopo' : 'Sessione dopo';
+  $('dDopo').textContent = tipo === 'pellicola' ? 'Rullino successivo' : 'Sessione successiva';
   $('dFoto').replaceChildren(...scheda.foto.slice(a, b).map((f) => tessera(f)));
   $('dErrore').textContent = '';
 }
@@ -359,16 +390,18 @@ function leggiDettagli() {
   });
 }
 for (const r of document.querySelectorAll('[name=chi], [name=cosa]')) r.onchange = () => { leggiDettagli(); mostraDettagli(); };
-$('dPrima').onclick = () => { leggiDettagli(); bloccoOra--; mostraDettagli(); };
-$('dDopo').onclick = () => { leggiDettagli(); bloccoOra++; mostraDettagli(); };
+$('dPrima').onclick = () => { leggiDettagli(); bloccoOra--; mostraDettagli(); scrollTo(0, 0); };
+$('dDopo').onclick = () => { leggiDettagli(); bloccoOra++; mostraDettagli(); scrollTo(0, 0); };
+// «Copia» si preme anche a pagina scorsa: l'errore si porta in vista
+function errore(testo) { $('dErrore').textContent = testo; $('dErrore').scrollIntoView({ block: 'nearest' }); }
 $('aCopia').onclick = async () => {
   leggiDettagli();
   // a un lavoro manca il cliente: Copia porta a quel blocco e indica il campo
   const k = dettagli.findIndex((d) => d.lavoro && !d.di_altri && !d.cliente.trim());
-  if (k >= 0) { bloccoOra = k; mostraDettagli(); $('dErrore').textContent = 'Scrivi il cliente di questo lavoro'; $('dCliente').focus(); return; }
+  if (k >= 0) { bloccoOra = k; mostraDettagli(); $('dErrore').textContent = 'Cliente mancante'; $('dCliente').focus(); return; }
   // la cartella delle foto di altri si chiede la prima volta che serve (§4.5)
-  if (dettagli.some((d) => d.di_altri) && !impostazioni.altri && !(await scegliPer('iAltri', 'Dove mettere le foto di altri?'))) {
-    $('dErrore').textContent = 'Serve una cartella per le foto di altri';
+  if (dettagli.some((d) => d.di_altri) && !impostazioni.altri && !(await scegliPer('iAltri', 'Cartella delle foto di altri'))) {
+    errore('Cartella delle foto di altri mancante');
     return;
   }
   try {
@@ -378,38 +411,50 @@ $('aCopia').onclick = async () => {
     for (const d of dettagli) if (d.cliente.trim()) clienti.add(d.cliente.trim());
     localStorage.setItem('clienti', JSON.stringify([...clienti]));
     copia(r);
-  } catch (e) { $('dErrore').textContent = String(e); }
+  } catch (e) { errore(String(e)); }
 };
 
 // ---------- 4.5 Copia ----------
 async function copia(r) {
   schermataImporta = 'sCopia';
+  $('cFine').hidden = true; daRiprendere = false; $('cErrore').textContent = '';
   mostraSchermata('sCopia', 'Copia');
-  $('cFine').hidden = true; $('cRiprendi').hidden = true; $('cErrore').textContent = '';
   if (r) $('cRiepilogo').textContent = `${r.file} file, ${byte(r.byte)}, in ${r.cartelle.length} ${r.cartelle.length === 1 ? 'cartella' : 'cartelle'}` +
     (r.sicurezza_collegata ? ' · nell\'archivio e nella copia di sicurezza' : ' · solo nell\'archivio: la copia di sicurezza resta da completare');
-  $('cBarra').style.width = '0';
+  $('cBarra').value = 0;
+  inCopia = true;
   try {
     const e = await invoke('copia');
     cartelleFatte = e.cartelle;
     const fuori = scheda ? scheda.foto.filter((f) => esclusi.has(f.chiave)).length : 0;
-    $('cStato').textContent = `Fatto: ${e.copiati} copie verificate` + (e.gia_presenti ? `, ${e.gia_presenti} già presenti e uguali` : '') +
+    $('cStato').textContent = `${e.copiati} copie verificate` + (e.gia_presenti ? `, ${e.gia_presenti} già presenti e uguali` : '') +
       (fuori ? ` · ${fuori === 1 ? '1 foto non importata resta' : `${fuori} foto non importate restano`} solo sulla scheda` : '');
     $('cCartelle').replaceChildren(...e.cartelle.map((c) => Object.assign(document.createElement('div'), { textContent: c })));
     $('cFine').hidden = !e.cartelle.length;
+    comandi();
     scheda = null; schermataImporta = 'sScheda';
+    if (schermata === 'sInizio') inizio(); // le righe della copia e dell'importazione in corso non valgono più
   } catch (e) {
     $('cErrore').textContent = String(e);
-    $('cRiprendi').hidden = false;
-  }
+    daRiprendere = true;
+    comandi();
+  } finally { inCopia = false; }
 }
-listen('copia', (ev) => { const [n, t] = ev.payload; $('cBarra').style.width = `${(100 * n) / t}%`; $('cStato').textContent = `${n} di ${t}`; });
+listen('copia', (ev) => { const [n, t] = ev.payload; $('cBarra').value = (100 * n) / t; $('cStato').textContent = `${n} di ${t}`; });
 $('riprendi').onclick = () => copia(null);
 $('chiudi').onclick = async () => { await invoke('chiudi_senza_riprendere'); scheda = null; inizio(); };
 $('mostra').onclick = () => invoke('mostra', { percorso: cartelleFatte[0] }).catch((e) => { $('cErrore').textContent = String(e); });
 
+// il secondo clic di un doppio clic non preme il comando comparso al posto del primo (Avanti, Avanti, Copia);
+// sullo stesso comando i clic ravvicinati valgono, per scorrere i rullini
+let premuto;
+document.querySelector('.acts').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (e.pindotDoppio && b !== premuto) e.stopPropagation(); else premuto = b; // pindot.js: vale anche col dito
+}, true);
+
 // ---------- tastiera ----------
-$('aInizio').onclick = inizio;
+$('aInizio').onclick = (e) => { e.preventDefault(); inizio(); }; // senza ricaricare: l'importazione a metà resta in memoria
 document.addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey;
   if (mod && e.key === '0') { e.preventDefault(); inizio(); }

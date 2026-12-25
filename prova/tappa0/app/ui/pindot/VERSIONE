@@ -1,0 +1,36 @@
+2026.12.5
+
+2026.12.5
+- Cambiato: con compatta pulsanti, scelte, interruttore, ⋯ e passi hanno misure loro e i pesi sono più leggeri; col dito le altezze restano da dito. Togli le regole dell'app che li rimpicciolivano o alleggerivano.
+- Aggiunto: piccolo e ampio, le grandezze del pulsante. Metti piccolo sui comandi dentro le righe e ampio sul principale della schermata.
+- Aggiunto: in compatta l'icona di un pulsante, prima o dopo la parola, sta più vicina al bordo. Togli i ritocchi dell'app.
+- Corretto: il tondo del passo è concentrico alla pillola, anche senza compatta: al telefono in una barra fitta il passo è 4 px più largo. Togli le regole che lo spostavano.
+
+2026.12.4
+- Corretto: ricaricando una pagina d'errore il testo torna anche se il suo indirizzo non è l'action del modulo, e non torna più dopo l'errore di un altro gesto.
+- Aggiunto: passo, i passi numerati nei comandi della barra. Togli le regole dell'app che li disegnavano.
+- Aggiunto: bar-stato, il terzo gruppo della barra per le informazioni. Mettilo al posto del gruppo dell'app, e togli la regola che lo nascondeva al telefono.
+- Aggiunto: pannello, la colonna di lato ferma sotto la barra. Usa aside class="pannello" e tieni nell'app solo le colonne.
+- Aggiunto: card pieno, per una scheda con titolo e campi. Togli la regola dell'app con lo stesso nome.
+- Aggiunto: drow sola, l'interruttore accanto ai pulsanti. Togli la card messa attorno.
+- Aggiunto: icone arrow-right, arrow-left-right, crop, download, info, redo-2. Togli il file di icone dell'app.
+
+2026.12.3
+- Aggiunto: licenza AGPL, in LICENZA.txt e in testa a pindot.js, gesti.js e pindot.css. Nessun cambio a stile e comportamenti; citala nel README dell'app.
+
+2026.12.2
+- Aggiunto: classe compatta, corpi più piccoli per le app da computer. Mettila su <html>.
+- Corretto: l'avanzamento in una card con titolo o paragrafi non ha più fili né rientro. Togli le regole che li annullavano.
+- Corretto: in drow con etichetta il ⋯ non va a capo. Togli il trow-tx messo al posto di drow-t, se serviva solo a questo.
+- Corretto: nella srow il ⋯ sta al centro della riga. Togli l'align-self sul ⋯.
+- Aggiunto: srighe brevi, per le date corte. Mettilo dove non c'è mai l'anno.
+- Corretto: al telefono tre comandi con la parola lasciano l'icona e stanno su una riga. Togli le regole che la nascondevano.
+- Cambiato: nei comandi della barra la conferma non allarga il pulsante, la domanda compare accanto. Aggiorna le prove che leggevano la parola nel pulsante.
+- Aggiunto: riga-link, il collegamento steso su tutta la riga. Togli lo ::after dell'app, il suo anello del fuoco e il position sul ⋯.
+- Aggiunto: window.pindot.disarma(). Togli il blur() usato per disarmare.
+- Corretto: con la ✕ della ricerca type="submit", Invio invia la ricerca invece di svuotarla. Usala per l'elenco filtrato dal server; togli il codice che ricaricava.
+- Aggiunto: data-resta, per un avviso che non va coperto. Mettilo su «Sessione scaduta».
+- Corretto: dopo un errore il testo torna anche con Indietro del browser.
+
+2026.12.1
+Prima versione: base, quindici pezzi, messaggio fisso, sezione che si apre, avanzamento, riquadro a comparsa, gesti di pagina.
