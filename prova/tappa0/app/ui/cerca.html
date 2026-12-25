@@ -1,113 +1,126 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" class="compatta">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light">
 <title>Archivista</title>
+<link rel="stylesheet" href="pindot/tema.css"><link rel="stylesheet" href="pindot/pindot.css"><link rel="stylesheet" href="app.css">
+<script src="pindot/pindot.js" defer></script>
 <style>
-  /* aspetto provvisorio, lo stesso di Importa: non c'è ancora un DESIGN.md */
-  body { margin: 0; font: 14px/1.4 -apple-system, "Segoe UI", sans-serif; background: #1e1e1e; color: #ddd; }
-  header { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #2a2a2a; }
-  header h1 { font-size: 15px; margin: 0; }
-  button, input, select { font: inherit; }
-  .spinta { margin-left: auto; }
-  section { padding: 16px; display: grid; gap: 12px; }
-  [hidden] { display: none !important; }
-  .secondario { color: #9a9a9a; }
-  .errore { color: #f2726a; }
-  .riga { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .campo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1; min-width: 320px; padding: 4px 6px; background: #111; border: 1px solid #444; border-radius: 4px; }
-  .campo:focus-within { border-color: #3d8bfd; }
-  .campo input { flex: 1; min-width: 12ch; border: 0; background: none; color: inherit; outline: none; padding: 3px 0; font-size: 15px; }
-  .pastiglia { display: inline-flex; align-items: center; gap: 4px; padding: 1px 4px 1px 8px; background: #2f4a6e; border-radius: 10px; }
-  .pastiglia button { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 4px; border-radius: 8px; }
-  .pastiglia button:hover, .pastiglia button:focus-visible { background: #3d8bfd; }
-  h2 { font-size: 14px; margin: 12px 0 4px; font-weight: 600; }
-  h2 .secondario { font-weight: 400; }
-  .elenco { display: grid; gap: 4px; justify-items: start; }
-  .elenco button { background: none; border: 0; color: #8db8ff; cursor: pointer; padding: 2px 0; text-align: left; }
-  .elenco button:hover { text-decoration: underline; }
-  .fila { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0; user-select: none; }
-  .f { position: relative; width: 140px; height: 140px; padding: 0; border: 0; background: #111; cursor: pointer; border-radius: 3px; color: #9a9a9a; font-size: 11px; overflow: hidden; }
-  .f img { width: 140px; height: 140px; object-fit: contain; display: block; pointer-events: none; }
-  .f:focus-visible { outline: 2px solid #3d8bfd; outline-offset: 2px; }
-  .f.sel { box-shadow: 0 0 0 3px #3d8bfd; }
-  .f.sopra { box-shadow: -4px 0 0 #e0b04a; }
-  .barra-agg { padding: 8px; background: #2a2a2a; border-radius: 4px; }
-  #nuovoNome { min-width: 28ch; }
-  .num { font-variant-numeric: tabular-nums; }
-  #nomeRaccolta { font-size: 17px; font-weight: 600; background: none; border: 1px solid transparent; color: inherit; padding: 2px 4px; border-radius: 4px; min-width: 20ch; }
-  #nomeRaccolta:hover, #nomeRaccolta:focus { border-color: #444; background: #111; }
+  /* il campo di ricerca tiene le parole confermate: l'aspetto è di .inp, l'altezza cresce con loro */
+  #campo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); width: auto; height: auto; min-height: var(--campo-altezza); cursor: text; }
+  #campo:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+  #pastiglie { display: contents; }
+  #testo { flex: 1; min-width: 12ch; height: var(--campo-altezza); padding: 0; border: 0; background: none; outline: 0; }
+  .togli-parola { display: grid; place-items: center; width: var(--spazio-6); height: var(--spazio-6); margin-right: calc(var(--spazio-2) * -1); padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+  .choice span { white-space: nowrap; }
+  .scheda-t { overflow-wrap: anywhere; }
+  .campi { align-items: start; }
+  /* vuoto ma presente per i lettori di schermo: non occupa una riga */
+  .errore:empty { position: absolute; }
 </style>
 </head>
 <body>
-<header>
-  <button id="aInizio" title="⌘0">Inizio</button>
-  <h1 id="titolo">Che cosa cerchi?</h1>
-  <span id="stato" class="spinta" aria-live="polite"></span>
+<header class="bar">
+  <div class="bar-nav">
+    <div class="bar-l" id="barCerca"><h1 class="bar-title" id="titolo">Cerca</h1></div>
+    <a class="bar-l bar-back" id="aCerca" href="cerca.html" hidden><span class="sr">Indietro, </span><svg class="ic ic-grande" aria-hidden="true"><use href="pindot/icone.svg#chevron-left"/></svg><span class="bar-title">Cerca</span></a>
+    <a class="bar-home" id="aInizio" href="importa.html" aria-label="Inizio" title="Inizio (⌘0)"><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#home"/></svg></a>
+  </div>
+  <div class="acts">
+    <button type="button" class="btn" id="indietro" hidden><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#chevron-left"/></svg>Sessioni</button>
+    <button type="button" class="btn pri" id="aggiungi" title="⌘L" disabled hidden><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#plus"/></svg>Aggiungi alla raccolta…</button>
+    <button type="button" class="btn pericolo" id="togli" disabled hidden><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#x"/></svg>Togli dalla raccolta</button>
+    <button type="button" class="btn pericolo" id="elimina" hidden><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#trash"/></svg>Elimina raccolta…</button>
+  </div>
+  <div class="bar-stato"><span id="stato" role="status"></span></div>
 </header>
 
+<main>
 <!-- 4.6 Cerca e 4.7 Risultati: i risultati stanno sotto il campo e si aggiornano mentre si scrive (D132) -->
 <section id="sCerca">
-  <div class="riga">
-    <div class="campo" id="campo">
-      <span id="pastiglie" class="riga"></span>
-      <input id="testo" autocomplete="off" spellcheck="false" aria-label="Che cosa cerchi">
+  <div class="card pieno pila">
+    <div class="fila">
+      <div class="inp cresce" id="campo">
+        <svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#search"/></svg>
+        <span id="pastiglie"></span>
+        <input id="testo" autocomplete="off" spellcheck="false" aria-label="Cerca">
+      </div>
+      <fieldset class="fld">
+        <legend class="sr">Tipo di ricerca</legend>
+        <div class="choice">
+          <label><input type="radio" name="modo" value="tema" checked><span>Per tema</span></label>
+          <label><input type="radio" name="modo" value="sessione"><span>Per sessione</span></label>
+        </div>
+      </fieldset>
     </div>
-    <label><input type="radio" name="modo" value="tema" checked> Per tema</label>
-    <label><input type="radio" name="modo" value="sessione"> Per sessione</label>
+    <div id="aiuto" class="nota"></div>
   </div>
-  <div id="aiuto" class="secondario"></div>
 
-  <div id="vuoto">
-    <h2>Ultime raccolte</h2>
-    <div id="ultimeRaccolte" class="elenco"></div>
-    <h2>Importati di recente</h2>
-    <div id="recenti" class="elenco"></div>
-    <h2>Parole mie</h2>
-    <div class="elenco"><button onclick="location.href='index.html'">Passata su una cartella…</button></div>
+  <div id="vuoto" class="campi">
+    <div class="pila">
+      <h2 class="scheda-t">Ultime raccolte</h2>
+      <div id="ultimeRaccolte"></div>
+    </div>
+    <div class="pila">
+      <h2 class="scheda-t">Importati di recente</h2>
+      <div id="recenti"></div>
+    </div>
+    <div class="pila">
+      <h2 class="scheda-t">Parole mie</h2>
+      <div class="card"><button type="button" class="trow" onclick="location.href='index.html'"><span class="trow-tx"><span class="trow-t">Passata su una cartella…</span></span></button></div>
+    </div>
   </div>
 
-  <div id="sessioni" class="elenco" hidden></div>
+  <div id="sessioni" hidden></div>
 
-  <div id="risultati" hidden>
-    <div class="riga">
-      <button id="indietro" hidden>Torna alle sessioni</button>
-      <strong id="conta" class="num" aria-live="polite"></strong>
-      <span id="avvisoLibere" class="secondario"></span>
-      <button id="aggiungi" class="spinta" title="⌘L" disabled>Aggiungi alla raccolta…</button>
+  <div id="risultati" class="pila" hidden>
+    <div id="barraAgg" class="card pieno pila" hidden>
+      <h2 class="scheda-t" id="quante"></h2>
+      <div class="fila">
+        <label class="fld-l" for="scelta">Raccolta</label>
+        <select class="inp cresce" id="scelta"></select>
+        <input class="inp cresce" id="nuovoNome" placeholder="Nome della raccolta" aria-label="Nome della raccolta">
+      </div>
+      <div class="fila">
+        <button type="button" class="btn pri" id="confermaAgg">Aggiungi</button>
+        <button type="button" class="btn" id="annullaAgg">Annulla</button>
+        <span id="erroreAgg" class="errore" aria-live="assertive"></span>
+      </div>
     </div>
-    <div id="barraAgg" class="riga barra-agg" hidden>
-      <span id="quante"></span>
-      <label for="scelta">a</label>
-      <select id="scelta"></select>
-      <input id="nuovoNome" placeholder="nome della raccolta nuova" aria-label="Nome della raccolta nuova">
-      <button id="confermaAgg">Aggiungi</button>
-      <button id="annullaAgg">Annulla</button>
-      <span id="erroreAgg" class="errore" aria-live="assertive"></span>
+    <div class="card pieno pila">
+      <div class="fila">
+        <strong id="conta" class="num" aria-live="polite"></strong>
+        <span id="avvisoLibere" class="nota cresce"></span>
+      </div>
+      <div class="nota">Clic, ⌘, ⇧: selezione · ⌘A tutte · Esc nessuna</div>
     </div>
-    <div class="secondario">Clic, ⌘ e ⇧ per scegliere le foto · ⌘A tutte · Esc nessuna</div>
-    <div id="gruppi"></div>
+    <div id="gruppi" class="pila"></div>
   </div>
 </section>
 
 <!-- 4.8 Raccolta -->
 <section id="sRaccolta" hidden>
-  <div class="riga">
-    <button id="aCerca">Torna a Cerca</button>
-    <input id="nomeRaccolta" aria-label="Nome della raccolta (Invio per rinominare)">
-    <span id="contaRaccolta" class="secondario num"></span>
-    <button id="togli" class="spinta" disabled>Togli dalla raccolta</button>
-    <button id="elimina">Elimina raccolta…</button>
+  <div class="card pieno pila">
+    <h1 class="scheda-t">Raccolta</h1>
+    <input class="inp" id="nomeRaccolta" aria-label="Nome della raccolta (Invio per rinominare)">
+    <div class="fila">
+      <span id="contaRaccolta" class="nota num"></span>
+      <span class="nota">Trascina: ordine · Clic, ⌘, ⇧: selezione</span>
+    </div>
+    <div id="erroreRaccolta" class="errore" aria-live="assertive"></div>
+    <div id="filaRaccolta" class="foto-fila"></div>
   </div>
-  <div id="confermaElimina" class="riga barra-agg" hidden>
-    <span id="testoElimina"></span>
-    <button id="siElimina">Elimina</button>
-    <button id="noElimina">Annulla</button>
-  </div>
-  <div id="erroreRaccolta" class="errore" aria-live="assertive"></div>
-  <div class="secondario">Trascina le miniature per cambiare l'ordine · clic, ⌘ e ⇧ per scegliere</div>
-  <div id="filaRaccolta" class="fila"></div>
 </section>
+</main>
+
+<dialog class="foglio" id="confermaElimina" role="alertdialog" aria-labelledby="testoElimina" aria-describedby="descElimina">
+  <h2 class="sh-t" id="testoElimina"></h2>
+  <div class="sh-body"><p id="descElimina">Le foto restano dove sono</p></div>
+  <div class="sh-foot">
+    <button type="button" class="btn" id="noElimina" autofocus>Annulla</button>
+    <button type="button" class="btn pericolo" id="siElimina">Elimina</button>
+  </div>
+</dialog>
 
 <script>
 // Cerca (SPEC §4.6), Risultati (§4.7) e Raccolta (§4.8). Il lavoro lo fa il nucleo (cerca.rs); qui solo la finestra.
@@ -115,6 +128,12 @@ const { invoke } = window.__TAURI__.core;
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...figli) => { const e = Object.assign(document.createElement(tag), props); e.append(...figli); return e; };
 const plurale = (n, uno, tanti) => `${n} ${n === 1 ? uno : tanti}`;
+const icona = (nome, taglia) => { const t = document.createElement('template'); t.innerHTML = `<svg class="ic ${taglia}" aria-hidden="true"><use href="pindot/icone.svg#${nome}"/></svg>`; return t.content.firstChild; };
+// righe di una scheda, o il vuoto
+const nessuno = (testo) => el('div', { className: 'empty' }, el('p', { className: 'empty-t', textContent: testo }));
+const scheda = (righe, testo) => righe.length ? el('div', { className: 'card' }, ...righe) : nessuno(testo);
+const riga = (titolo, sotto, altro) => el('button', { type: 'button', className: 'trow', ...altro },
+  el('span', { className: 'trow-tx' }, el('span', { className: 'trow-t', textContent: titolo }), el('span', { className: 'trow-s', textContent: sotto })));
 
 let schermata = 'sCerca';
 let pastiglie = [];          // parole confermate (Invio o virgola), si tolgono con un clic
@@ -124,10 +143,20 @@ let blocco = null;           // il blocco aperto da Per sessione
 let aperta = null;           // la raccolta aperta: { raccolta, foto }
 let giro = 0;                // scarta le risposte arrivate dopo una ricerca più nuova
 
-function mostraSchermata(id, titolo) {
-  for (const s of document.querySelectorAll('body > section')) s.hidden = s.id !== id;
+function mostraSchermata(id) {
+  for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== id;
   schermata = id;
-  $('titolo').textContent = titolo;
+  $('barCerca').hidden = id !== 'sCerca';
+  $('aCerca').hidden = id !== 'sRaccolta';
+  comandi();
+}
+// i comandi stanno nella barra, fuori dalle sezioni: seguono la schermata e lo stato
+function comandi() {
+  const risultati = schermata === 'sCerca' && !$('risultati').hidden;
+  $('aggiungi').hidden = !risultati;
+  $('aggiungi').classList.toggle('pri', $('barraAgg').hidden); // un solo comando giallo: con la scheda aperta è «Aggiungi»
+  $('indietro').hidden = !risultati || !blocco;
+  $('togli').hidden = $('elimina').hidden = schermata !== 'sRaccolta';
 }
 function errore(e) { $('stato').textContent = String(e); }
 const modo = () => document.querySelector('[name=modo]:checked').value;
@@ -135,7 +164,7 @@ const testoIntero = () => [...pastiglie, $('testo').value.trim()].filter(Boolean
 
 // ---------- miniature e scelta ----------
 function tessera(f, i) {
-  const b = el('button', { className: 'f', title: f.percorso || 'Foto non raggiungibile: il disco è staccato o il file è stato spostato' });
+  const b = el('button', { type: 'button', className: 'f', title: f.percorso || 'Foto non raggiungibile: il disco è staccato o il file è stato spostato' });
   const nome = f.percorso ? f.percorso.split(/[\\/]/).pop() : 'non raggiungibile';
   if (f.mini) b.append(el('img', { loading: 'lazy', src: `mini://localhost/${f.mini}`, alt: nome }));
   else b.append(nome);
@@ -157,12 +186,13 @@ function segnaScelte() {
   $('togli').disabled = !sel.size;
   if (!$('barraAgg').hidden) $('quante').textContent = `Aggiungi ${plurale(sel.size, 'foto', 'foto')}`;
 }
-function azzeraScelte() { sel = new Set(); ultimoSel = null; $('barraAgg').hidden = true; }
+function chiudiAggiungi() { $('barraAgg').hidden = true; comandi(); }
+function azzeraScelte() { sel = new Set(); ultimoSel = null; chiudiAggiungi(); }
 
 // ---------- 4.6 Cerca ----------
 function disegnaPastiglie() {
-  $('pastiglie').replaceChildren(...pastiglie.map((p, k) => el('span', { className: 'pastiglia' }, p,
-    el('button', { textContent: '×', title: `Togli «${p}»`, ariaLabel: `Togli «${p}»`, onclick: () => { pastiglie.splice(k, 1); disegnaPastiglie(); aggiorna(); $('testo').focus(); } }))));
+  $('pastiglie').replaceChildren(...pastiglie.map((p, k) => el('span', { className: 'pill' }, p,
+    el('button', { type: 'button', className: 'togli-parola', title: `Togli «${p}»`, ariaLabel: `Togli «${p}»`, onclick: () => { pastiglie.splice(k, 1); disegnaPastiglie(); aggiorna(); $('testo').focus(); } }, icona('x', 'ic-piccola')))));
 }
 let attesa;
 function aggiornaPresto() { clearTimeout(attesa); attesa = setTimeout(aggiorna, 120); }
@@ -173,8 +203,8 @@ async function aggiorna() {
   $('pastiglie').hidden = !tema;
   const testo = tema ? testoIntero() : $('testo').value.trim();
   $('aiuto').textContent = tema
-    ? 'Due parole cercano le foto che le hanno tutte e due: «bianco e nero natura». Invio o virgola fissa una parola.'
-    : 'Il nome di un rullino o di una sessione, come lo ricordi: «Casentino».';
+    ? 'Più parole: foto che le hanno tutte. Invio o virgola conferma una parola'
+    : 'Nome di un rullino o di una sessione';
   azzeraScelte();
   blocco = null;
   try {
@@ -192,53 +222,52 @@ async function aggiorna() {
 
 async function mostraVuoto(mio) {
   $('risultati').hidden = $('sessioni').hidden = true;
+  comandi();
   const [raccolte, recenti] = await Promise.all([invoke('raccolte'), invoke('sessioni', { testo: '' }).catch((e) => String(e))]);
   if (mio !== giro) return;
   $('vuoto').hidden = false;
-  $('ultimeRaccolte').replaceChildren(...(raccolte.length
-    ? raccolte.slice(0, 8).map((r) => el('button', { textContent: `${r.nome} · ${plurale(r.foto, 'foto', 'foto')}`, onclick: () => apriRaccolta(r.id) }))
-    : [el('span', { className: 'secondario', textContent: 'Nessuna raccolta: scegli delle foto fra i risultati e premi ⌘L.' })]));
-  $('recenti').replaceChildren(...(typeof recenti === 'string' // impostazioni o registro di Importa illeggibili: si dice, non si finge vuoto
-    ? [el('span', { className: 'errore', textContent: recenti })]
-    : recenti.length
-    ? recenti.slice(0, 8).map(rigaSessione)
-    : [el('span', { className: 'secondario', textContent: 'Nessun blocco importato con Archivista.' })]));
+  $('ultimeRaccolte').replaceChildren(scheda(
+    raccolte.slice(0, 8).map((r) => riga(r.nome, plurale(r.foto, 'foto', 'foto'), { onclick: () => apriRaccolta(r.id) })),
+    'Nessuna raccolta · ⌘L aggiunge le foto selezionate'));
+  $('recenti').replaceChildren(typeof recenti === 'string' // impostazioni o registro di Importa illeggibili: si dice, non si finge vuoto
+    ? el('div', { className: 'card pieno errore', textContent: recenti })
+    : scheda(recenti.slice(0, 8).map(rigaSessione), 'Nessuna importazione'));
 }
 
 function rigaSessione(s) {
   const tipo = s.tipo === 'pellicola' ? 'rullino' : 'sessione';
-  return el('button', { textContent: `${s.nome} · ${tipo} · ${plurale(s.foto, 'foto', 'foto')}`, title: s.cartella, onclick: () => apriBlocco(s) });
+  return riga(s.nome, `${tipo} · ${plurale(s.foto, 'foto', 'foto')}`, { title: s.cartella, onclick: () => apriBlocco(s) });
 }
 function mostraSessioni(s) {
   $('risultati').hidden = true;
   $('sessioni').hidden = false;
-  $('sessioni').replaceChildren(...(s.length ? s.map(rigaSessione)
-    : [el('span', { className: 'secondario', textContent: 'Nessun rullino né sessione con questo nome.' })]));
+  $('sessioni').replaceChildren(scheda(s.map(rigaSessione), 'Nessun risultato'));
+  comandi();
 }
 
 // ---------- 4.7 Risultati ----------
 function mostraRisultati(r) {
   $('sessioni').hidden = true;
   $('risultati').hidden = false;
-  $('indietro').hidden = !blocco;
+  comandi();
   const nGruppi = r.gruppi.filter((g) => g.cartella).length; // le foto non raggiungibili non sono una sessione
   $('conta').textContent = r.totale
     ? `${plurale(r.totale, 'foto', 'foto')} in ${plurale(nGruppi, 'sessione', 'sessioni')}`
     : 'Nessuna foto';
   $('avvisoLibere').textContent = r.libere?.length
-    ? `«${r.libere.join('», «')}» non è nel dizionario: si cerca solo fra le parole già scritte.`
+    ? `«${r.libere.join('», «')}» non è nel dizionario: ricerca solo fra le parole già scritte`
     : '';
   ordine = [];
   $('gruppi').replaceChildren(...r.gruppi.map((g) => {
-    const fila = el('div', { className: 'fila' });
+    const fila = el('div', { className: 'foto-fila' });
     for (const f of g.foto) { fila.append(tessera(f, ordine.length)); ordine.push(f); }
-    return el('div', {}, el('h2', { title: g.cartella }, g.nome, ' ', el('span', { className: 'secondario num', textContent: `· ${g.foto.length}` })), fila);
+    return el('div', { className: 'card pieno pila' }, el('h2', { className: 'scheda-t', title: g.cartella }, g.nome, ' ', el('span', { className: 'nota num', textContent: `· ${g.foto.length}` })), fila);
   }));
 }
 
 async function apriBlocco(s) {
   const mio = ++giro;
-  $('stato').textContent = 'Apro il blocco…';
+  $('stato').textContent = 'Apertura…';
   try {
     const g = await invoke('foto_blocco', { cartella: s.cartella });
     if (mio !== giro) return;
@@ -250,17 +279,18 @@ async function apriBlocco(s) {
   } catch (e) { errore(e); }
 }
 
-// Aggiungi alla raccolta: una barra sotto il conteggio, non una finestra a parte
+// Aggiungi alla raccolta: una scheda in cima ai risultati, non una finestra a parte
 async function apriAggiungi() {
   if (!sel.size || schermata !== 'sCerca') return;
   try {
     const raccolte = await invoke('raccolte');
-    $('scelta').replaceChildren(el('option', { value: '', textContent: 'una raccolta nuova' }),
+    $('scelta').replaceChildren(el('option', { value: '', textContent: 'Nuova raccolta' }),
       ...raccolte.map((r) => el('option', { value: r.id, textContent: r.nome })));
     $('barraAgg').hidden = false;
     $('erroreAgg').textContent = '';
     $('nuovoNome').value = '';
     $('nuovoNome').hidden = false;
+    comandi();
     segnaScelte();
     $('nuovoNome').focus();
   } catch (e) { errore(e); }
@@ -271,15 +301,16 @@ async function confermaAggiungi() {
   const impronte = [...sel].sort((a, b) => a - b).map((i) => ordine[i].impronta);
   try {
     const [rid, n] = await invoke('aggiungi_a_raccolta', { id, nome: id ? null : $('nuovoNome').value, impronte, ricerca: blocco ? null : testoIntero() });
-    $('barraAgg').hidden = true;
+    chiudiAggiungi();
     const nome = id ? $('scelta').selectedOptions[0].textContent : $('nuovoNome').value.trim();
-    $('stato').replaceChildren(`${plurale(n, 'foto aggiunta', 'foto aggiunte')} a «${nome}»${n < impronte.length ? ` (${impronte.length - n} c'erano già)` : ''} `,
-      el('button', { textContent: 'Apri la raccolta', onclick: () => apriRaccolta(rid) }));
+    $('stato').textContent = '';
+    avviso(`${plurale(n, 'foto aggiunta', 'foto aggiunte')} a «${nome}»${n < impronte.length ? ` (${impronte.length - n} già presenti)` : ''}`,
+      () => apriRaccolta(rid), 'Apri');
   } catch (e) { $('erroreAgg').textContent = String(e); }
 }
 $('aggiungi').onclick = apriAggiungi;
 $('confermaAgg').onclick = confermaAggiungi;
-$('annullaAgg').onclick = () => { $('barraAgg').hidden = true; };
+$('annullaAgg').onclick = chiudiAggiungi;
 $('nuovoNome').onkeydown = (e) => { if (e.key === 'Enter') confermaAggiungi(); };
 $('indietro').onclick = aggiorna;
 
@@ -306,9 +337,9 @@ async function apriRaccolta(id) {
     aperta = await invoke('raccolta', { id });
     $('stato').textContent = '';
     azzeraScelte();
-    $('confermaElimina').hidden = true;
+    $('confermaElimina').close();
     $('erroreRaccolta').textContent = '';
-    mostraSchermata('sRaccolta', 'Raccolta');
+    mostraSchermata('sRaccolta');
     disegnaRaccolta();
   } catch (e) { errore(e); }
 }
@@ -353,8 +384,8 @@ async function rinomina() {
     $('erroreRaccolta').textContent = '';
     $('stato').textContent = `Raccolta rinominata in «${r.nome}»`;
   } catch (e) {
-    // si vede anche se intanto si è tornati a Cerca (il clic su «Torna a Cerca» arriva dopo il blur)
-    $('erroreRaccolta').textContent = $('stato').textContent = `Nome non cambiato: ${e}`;
+    // si vede anche se intanto si è tornati a Cerca (il clic su Indietro arriva dopo il blur)
+    $('erroreRaccolta').textContent = $('stato').textContent = `Rinomina non riuscita: ${e}`;
     if (aperta?.raccolta === r) $('nomeRaccolta').value = r.nome;
   }
 }
@@ -368,32 +399,31 @@ $('togli').onclick = async () => {
     azzeraScelte();
     disegnaRaccolta();
     $('stato').textContent = `${plurale(via.length, 'foto tolta', 'foto tolte')} dalla raccolta: i file restano dove sono`;
-  } catch (e) { $('erroreRaccolta').textContent = String(e); }
+  } catch (e) { errore($('erroreRaccolta').textContent = String(e)); } // anche in barra: il comando si preme a pagina scorsa
 };
 $('elimina').onclick = () => {
-  $('testoElimina').textContent = `Eliminare la raccolta «${aperta.raccolta.nome}»? Le foto restano dove sono.`;
-  $('confermaElimina').hidden = false;
-  $('noElimina').focus();
+  $('testoElimina').textContent = `Eliminare la raccolta «${aperta.raccolta.nome}»?`;
+  $('confermaElimina').showModal();
 };
-$('noElimina').onclick = () => { $('confermaElimina').hidden = true; };
+$('noElimina').onclick = () => $('confermaElimina').close();
 $('siElimina').onclick = async () => {
+  $('confermaElimina').close(); // un eventuale errore si legge nella pagina
   try {
     await invoke('elimina_raccolta', { id: aperta.raccolta.id });
     const nome = aperta.raccolta.nome;
     tornaACerca();
     $('stato').textContent = `Raccolta «${nome}» eliminata`;
-  } catch (e) { $('erroreRaccolta').textContent = String(e); }
+  } catch (e) { errore($('erroreRaccolta').textContent = String(e)); }
 };
-function tornaACerca() { mostraSchermata('sCerca', 'Che cosa cerchi?'); aperta = null; aggiorna(); $('testo').focus(); }
-$('aCerca').onclick = tornaACerca;
+function tornaACerca() { mostraSchermata('sCerca'); aperta = null; aggiorna(); $('testo').focus(); }
+$('aCerca').onclick = (e) => { e.preventDefault(); tornaACerca(); };
 
 // ---------- tasti ----------
-$('aInizio').onclick = () => { location.href = 'importa.html'; };
 document.addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey;
   if (mod && e.key === '0') { e.preventDefault(); location.href = 'importa.html'; }
   if (mod && e.key === 'l') { e.preventDefault(); apriAggiungi(); }
-  if (['INPUT', 'SELECT'].includes(e.target.tagName)) return;
+  if ($('confermaElimina').open || ['INPUT', 'SELECT'].includes(e.target.tagName)) return; // Esc chiude la finestra, la scelta resta
   if (mod && e.key === 'a') { e.preventDefault(); sel = new Set(ordine.map((_, i) => i)); segnaScelte(); }
   if (e.key === 'Escape') { azzeraScelte(); segnaScelte(); }
 });

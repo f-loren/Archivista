@@ -1,0 +1,26 @@
+/* Ciò che PindotUI non ha: le miniature, il campo di ricerca con le parole, la disposizione delle pagine.
+   Si carica dopo pindot/tema.css e pindot/pindot.css; colori, spazi e corpi vengono da lì (docs/DESIGN.md). */
+
+main { max-width: calc(var(--larghezza-ampia) + var(--spazio-8)); margin: 0 auto; padding: var(--spazio-6) var(--spazio-4) var(--spazio-12); }
+main > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spazio-4); }
+main > section.stretta { max-width: var(--larghezza-modulo); margin: 0 auto; }
+
+/* dentro una scheda: blocchi in colonna e righe che vanno a capo */
+.pila { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spazio-3); }
+.fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-3); }
+.pila .fld { margin: 0; }
+.campi { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--larghezza-scheda), 1fr)); gap: var(--spazio-4); }
+.nota { font-size: var(--corpo-secondario); line-height: var(--interlinea-secondario); color: var(--grigio); }
+.errore { color: var(--errore); }
+.nota.errore:empty, .nota:empty { display: none; }
+.cresce { flex: 1 1 var(--larghezza-scheda); min-width: 0; }
+
+/* ---------- miniature ---------- */
+.foto-fila { display: flex; flex-wrap: wrap; gap: var(--spazio-2); user-select: none; -webkit-user-select: none; }
+.f { --lato: var(--mini-lato, 140px); position: relative; width: var(--lato); height: var(--lato); flex: none; padding: 0; border: 0; overflow: hidden;
+  cursor: pointer; border-radius: var(--miniatura-angolo); background: var(--tasto); color: var(--grigio); font-size: var(--corpo-didascalia); overflow-wrap: anywhere; }
+.f img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.f.sel { box-shadow: 0 0 0 3px var(--inchiostro); }
+.f.sopra { box-shadow: -4px 0 0 var(--inchiostro); }
+/* stato scritto sopra la foto: pastiglia bianca, leggibile su qualunque immagine */
+.f .bollo { position: absolute; left: var(--spazio-1); bottom: var(--spazio-1); max-width: calc(100% - var(--spazio-2)); }
