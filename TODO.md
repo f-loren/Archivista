@@ -1,3 +1,13 @@
+## Consegna 2026-12-25 (thread «Adeguare l'interfaccia a PindotUI»)
+- Stato: ramo `claude/interfaccia-pindot`, PR aperta su `main`. Le tre pagine usano PindotUI 2026.12.5 (`app/ui/pindot/`, non si modifica), `app/ui/app.css` e `docs/DESIGN.md` (D161)
+- Checklist:
+  - [x] Importa, Cerca/Raccolta e passata convertite, comandi invoke invariati; prova in Chromium con risposte finte (normale, caso peggiore, vuoto, errore, 900 px, zoom 2); review in contesto pulito per pagina
+  - [ ] Prova nell'app vera sul Mac mini (WKWebView): aspetto, ⌥clic, trascinamento nella raccolta, «Prova scorrimento» (schede e sfocatura della barra possono cambiare i tempi)
+- Il ramo `claude/analisi-archivio` non tocca le schermate: si unisce senza conflitti attesi, salvo TODO.md e log
+- Difetto noto: l'errore del riordino per trascinamento resta in cima alla raccolta e a pagina scorsa non si vede
+- Dopo l'approvazione dell'autore: nota per il progetto PindotUI (pezzi mancanti, regole aggiunte)
+- Prossimo passo: unire la PR dopo la prova sul Mac
+
 ## Consegna 2026-12-23 (thread «Schermate di Cerca, Risultati e Raccolte»)
 - Stato: ramo `claude/cerca-schermate`, PR aperta su `main`. Inizio › Cerca apre `app/ui/cerca.html` (Cerca, Risultati e Raccolta in una pagina); la passata resta raggiungibile da «Parole mie» sotto il campo vuoto. Lavoro nel nucleo in `nucleo/src/cerca.rs`, comandi in `app/src/cerca.rs`, migrazione 3 (`raccolte`, `raccolta_foto`) in `db.rs`
 - Checklist:

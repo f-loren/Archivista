@@ -2,7 +2,7 @@
 
 > **Approvata dall'autore il 9/12/2026** (card «Approvo, mettila nel repo»). Prende il posto della SPEC di FotoTag del 31/10, ora nel repository di FotoTag (`docs/archivio/SPEC-fototag-2026-11.md`), ed è la SPEC anche della parte Importa che era di FotoOrdina. Le righe con **proposta** erano scelte fatte al posto dell'autore: approvate con la SPEC il 9/12; il segno resta per sapere da dove vengono. Aggiunta dopo l'approvazione: «Non importare» (D104, l'autore 9/12).
 
-Le decisioni non si ricopiano: «D88» rimanda alla tabella Decisioni di `docs/INTENZIONI.md` (D1-D96, dell'epoca FotoTag, in `docs/archivio/decisioni-fototag.md`), «N53» è una decisione di FotoOrdina per la parte Importa (D97): FotoOrdina è stata cancellata il 14/12/2026 con la sua tabella, e per quelle regole fa fede il testo di questa specifica. Il percorso passo per passo, con le parole dell'autore, è in `docs/PERCORSO.md`: questa specifica dice che cosa c'è in ogni schermata, come si comporta e come si prova. L'aspetto (colori, caratteri, spaziature) non ha ancora un `DESIGN.md`: per ora fanno fede i mockup in `docs/mockup/`.
+Le decisioni non si ricopiano: «D88» rimanda alla tabella Decisioni di `docs/INTENZIONI.md` (D1-D96, dell'epoca FotoTag, in `docs/archivio/decisioni-fototag.md`), «N53» è una decisione di FotoOrdina per la parte Importa (D97): FotoOrdina è stata cancellata il 14/12/2026 con la sua tabella, e per quelle regole fa fede il testo di questa specifica. Il percorso passo per passo, con le parole dell'autore, è in `docs/PERCORSO.md`: questa specifica dice che cosa c'è in ogni schermata, come si comporta e come si prova. L'aspetto è in `docs/DESIGN.md` (PindotUI, D161); i mockup in `docs/mockup/` valgono per la disposizione delle parti non ancora costruite. I testi sono in tono neutro, mai colloquiali (D161).
 
 ## 1. Obiettivo e perimetro
 
@@ -49,10 +49,10 @@ Un **blocco** è un rullino (pellicola) o una sessione (digitale): l'unità che 
 ## 4. Schermate
 
 ### 4.1 Inizio (D88, D92)
-- Titolo «Che cosa vuoi fare?», due pulsanti: **Importa** e **Cerca**. Con una scheda collegata, sotto Importa: «Scheda collegata: NIKON D750 · 23 foto · dal 14 al 16 nov 2025» e Importa è il pulsante predefinito (↩). L'app non passa mai da sola a Importa.
+- Titolo «Archivista», due comandi: **Importa** e **Cerca**. Con una scheda collegata, sotto Importa: «Scheda collegata: NIKON D750 · 23 foto · dal 14 al 16 nov 2025» e Importa è il pulsante predefinito (↩). L'app non passa mai da sola a Importa.
 - Senza scheda, Importa apre il pannello di macOS per scegliere una scheda o una cartella.
 - Sotto, al massimo una riga per ogni lavoro da solo, solo quando c'è qualcosa da dire: «Riconosciute 48 foto nuove», «2 rullini di altri si possono eliminare da domani. Vedi», «24 foto sincronizzate con l'archivio. Vedi», «Analisi dell'archivio: 12.400 di 87.791». Un clic apre la schermata del lavoro.
-- **Primo avvio** *(proposta)*: la prima volta che si preme Importa o Cerca, l'app chiede «Dove tieni le tue foto?» (pannello di macOS) e quella cartella diventa l'archivio. Copia di sicurezza e disco portatile restano facoltativi, nelle Impostazioni.
+- **Primo avvio** *(proposta)*: la prima volta che si preme Importa o Cerca, l'app chiede la «Cartella dell'archivio» (pannello di macOS) e quella cartella diventa l'archivio. Copia di sicurezza e disco portatile restano facoltativi, nelle Impostazioni.
 
 ### 4.2 Scheda inserita (N54)
 - Miniature della scheda, data del primo e dell'ultimo scatto, modello della fotocamera.
@@ -70,11 +70,11 @@ Un **blocco** è un rullino (pellicola) o una sessione (digitale): l'unità che 
 Un blocco alla volta, «Rullino 2 di 3». Tutto facoltativo tranne quanto detto sotto.
 - **Nome**: senza nome la cartella prende il solo giorno.
 - **Di chi**: Mie (predefinito) | Di altri. Di altri: il nome è quello del proprietario e il blocco va in Foto di altri, mai nell'archivio.
-- **Che cosa**: Personale (predefinito) | Lavoro. Lavoro chiede il **cliente** (obbligatorio, con suggerimenti dai clienti già usati) *(proposta)*.
+- **Tipo**: Personale (predefinito) | Lavoro. Lavoro chiede il **cliente** (obbligatorio, con suggerimenti dai clienti già usati) *(proposta)*.
 - Solo per i rullini: **pellicola** (da cui bianco e nero o colore), **ISO** di esposizione, **sviluppo** e **diluizione**. Si propone l'ultimo valore usato.
 - Solo per i rullini, facoltativi: **anno** (o anno e mese) in cui è stato scattato e **luogo**, scritti nel sidecar di ogni foto e cercabili; la cartella resta per data di scansione (D143, D55, D130).
 - **Stacca le selezionate**: le miniature scelte diventano un blocco a sé, con gli stessi dati, da mandare a un altro progetto (N55).
-- Pulsanti: «Rullino dopo» e **Copia**, sempre attivo; se a un lavoro manca il cliente, Copia porta a quel blocco e indica il campo.
+- Pulsanti: «Rullino successivo» e **Copia**, sempre attivo; se a un lavoro manca il cliente, Copia porta a quel blocco e indica il campo.
 - Il nome dato dopo l'importazione vive solo nel database e serve a Per sessione: la cartella non si rinomina (D55) *(proposta dalla rilettura)*.
 
 ### 4.5 Copia (N48, N56, N57, D91)
@@ -86,7 +86,7 @@ Un blocco alla volta, «Rullino 2 di 3». Tutto facoltativo tranne quanto detto 
 - Alla fine: le cartelle pronte (§5), se ce ne sono «4 foto non importate restano solo sulla scheda» (D104), **Mostra nella cartella** e **Cerca fra le foto importate**, che apre i blocchi appena copiati come Per sessione (appena copiati sono RAW e scansioni, che non si riconoscono: le parole arrivano con le sviluppate).
 
 ### 4.6 Cerca (D84)
-- Titolo «Che cosa cerchi?», un campo, la scelta **Per tema** | **Per sessione** (predefinito: Per tema).
+- Titolo «Cerca», un campo, la scelta **Per tema** | **Per sessione** (predefinito: Per tema).
 - **Per tema**: due parole («bianco e nero natura») cercano in tutto l'archivio. Le parole cercate si riportano al dizionario (sinonimi, famiglie: «natura» trova anche «albero»); una foto corrisponde se ha tutte le parole. Una parola cercata che è l'inizio di più voci le cerca tutte («pesca» trova pesca e pesca sportiva, «tenda» tenda e tenda da campeggio); la voce intera cerca solo quella (l'autore 9/12). Le voci segnate `scrivi: false` (come «all'aperto») non si cercano. Una parola fuori dal dizionario cerca nelle didascalie e con SigLIP, alla soglia di oggi (1%, Aperta 10) *(proposta dalla rilettura)*. Anche una parola incompleta trova le voci che cominciano così («pesc» trova pesca), e gli accenti non contano («citta» trova città) (D118).
 - **Escludere e alternative** (D131): «senza <voce>» e «<voce> o <voce>», solo con voci del dizionario; «senza persone» toglie anche ciò che sta sotto. «senza» e «o» non valgono come prefissi (D129).
 - **Pastiglie** (D132): le voci scelte diventano pastiglie che si tolgono con un clic; con le voci del dizionario i risultati si aggiornano mentre si scrive.
@@ -141,7 +141,7 @@ Il riconoscimento dice che cosa c'è in una foto; le **parole mie** dicono che c
 - **Dove si apre**: dalla Raccolta e dai Risultati di Cerca per sessione, «Passata…» sulla cartella o sulla raccolta mostrata; anche dal menu Foto *(posizione: proposta)*.
 - **Inizio della passata**: l'utente scrive fino a 7 parole, nuove o già sue (completamento dalle parole mie esistenti). Sopra, il registro di quella cartella: quali parole ci sono già passate e quando, con quante foto confermate («calma · 12/12 · 14 foto»). Una parola già passata si può ripassare.
 - **Una parola alla volta**: la griglia della cartella con la parola in alto e «2 di 7». Un clic (o Spazio) segna sì; ⌥clic segna no; senza segno resta «non deciso». Le prime foto le sceglie l'utente; **da 3 sì** l'app mette in cima le foto che somigliano di più a quelle col sì e di meno a quelle col no, e le segna con un bordo tratteggiato «proposta» *(soglia e ordine: proposta)*. Ogni sì o no rifà l'ordine. Un terzo tasto, «Dubbio» (⇧clic o D), registra la foto come dubbia: resta nel registro del gusto ma non insegna e non conta fra le proposte giudicate (D126) *(gesto e conto: proposta)*.
-- **Fine di una parola**: «Parola dopo» o Invio. Si scrivono nel sidecar solo le foto col sì (D113). Il registro guadagna una riga: cartella o raccolta, parola, data, foto viste, sì, no.
+- **Fine di una parola**: «Parola successiva» o Invio. Si scrivono nel sidecar solo le foto col sì (D113). Il registro guadagna una riga: cartella o raccolta, parola, data, foto viste, sì, no.
 - **Interrompere**: «Fine passata» in qualunque momento. Le parole già chiuse restano nel registro; quella in corso vi entra con le foto confermate fin lì, segnata «interrotta».
 - **Con l'uso**: in Cerca una parola mia trova le foto confermate; sotto un divisorio «Forse (n)» mostra le foto di tutto l'archivio più vicine ai suoi esempi, con sì e no come nella passata *(proposta)*. Così la parola impara anche fuori dalla cartella dove è nata. Una foto col no non torna fra i «Forse».
 - **Nel sidecar**: `lr:hierarchicalSubject` con il ramo `Mie|calma` e `dc:subject` con `calma`, accanto alle parole del dizionario; i no stanno in `archivista:rifiutate` come le correzioni (§6) *(nome del ramo: proposta; nelle Impostazioni si può cambiare)*.

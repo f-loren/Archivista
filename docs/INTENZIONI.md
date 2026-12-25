@@ -92,6 +92,7 @@ Le decisioni D1-D96, dell'epoca FotoTag, sono in `docs/archivio/decisioni-fotota
 | 158 | 2026-12-21 | HEIC | Gli HEIC si leggono con libheif (LGPL) sui tre sistemi, inclusa negli installatori, data EXIF compresa. | Scelta dell'autore 21/12, giro 10 delle funzioni da importare; chiude la via aperta da D119; D122 |
 | 159 | 2026-12-21 | Funzioni pesanti | Le funzioni pesanti valutate il 21/12 restano tutte dopo la v0.1. | Scelta dell'autore 21/12, giro 11 delle funzioni da importare; SPEC §9 |
 | 160 | 2026-12-21 | Tavola della raccolta | La Raccolta ha due viste, Griglia e Tavola. Sulla tavola le foto si spostano, si ingrandiscono, si mettono sopra o sotto, si bloccano; F inquadra tutto. La posizione di ogni foto si scrive nel suo sidecar, in un campo `archivista:`, come `Serie\|nome` (D103); niente testi liberi sulla tavola. Dopo la v0.1. | Scelta dell'autore 21/12, giro 11 delle funzioni da importare; dopo due mockup; idea da un'altra app (Calaix de Sastre), nessun codice preso |
+| 161 | 2026-12-25 | Aspetto | L'interfaccia usa PindotUI, la libreria di componenti dell'autore, copiata nell'app e non modificata (`docs/DESIGN.md`): fondo chiaro, comandi in una barra che galleggia, un solo comando giallo per schermata. Testi in tono neutro, mai colloquiali. | L'autore 25/12 («adeguare l'interfaccia con pindot»); regola sui testi del 24/12 |
 
 ## Alternative scartate
 
