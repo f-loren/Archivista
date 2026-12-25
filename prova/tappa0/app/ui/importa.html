@@ -93,7 +93,7 @@
     <div class="fld"><label class="fld-l" for="dNome">Nome</label><input class="inp" id="dNome" placeholder="Facoltativo: la cartella prende il giorno"></div>
     <div class="campi">
       <fieldset class="fld">
-        <legend class="fld-l">Di chi:</legend>
+        <legend class="fld-l">Di chi</legend>
         <div class="choice">
           <label><input type="radio" name="chi" value="mie" checked><span>Mie</span></label>
           <label><input type="radio" name="chi" value="altri"><span>Di altri</span></label>
@@ -258,6 +258,7 @@ async function apriScheda(percorso) {
   tipo = null; tagli = new Set(); sel = new Set(); dettagli = []; bloccoOra = 0;
   esclusi = new Set(scheda.foto.filter((f) => f.stato === 'esclusa').map((f) => f.chiave));
   for (const r of document.querySelectorAll('[name=tipo]')) r.checked = false;
+  $('avanti').disabled = true; // una scheda nuova chiede di nuovo il tipo
   schermataScheda();
 }
 function schermataScheda() {
@@ -267,8 +268,8 @@ function schermataScheda() {
   const gia = f.filter((x) => x.stato === 'importata').length, fuori = f.filter((x) => x.stato === 'esclusa').length;
   $('infoScheda').textContent = [scheda.modello, `${f.length} foto`, f.length ? quando(f[0].data, f[f.length - 1].data) : ''].filter(Boolean).join(' · ');
   const avvisi = [];
-  if (gia) avvisi.push(`${gia} già importate, non si ricopiano`);
-  if (fuori) avvisi.push(`${fuori} escluse in precedenza, «Importa lo stesso» le include`);
+  if (gia) avvisi.push(gia === 1 ? '1 già importata, non si ricopia' : `${gia} già importate, non si ricopiano`);
+  if (fuori) avvisi.push(fuori === 1 ? '1 esclusa in precedenza, «Importa lo stesso» la include' : `${fuori} escluse in precedenza, «Importa lo stesso» le include`);
   if (scheda.senza_data.length) avvisi.push(`${scheda.senza_data.length} file senza data restano sulla scheda: ${scheda.senza_data.slice(0, 5).join(', ')}${scheda.senza_data.length > 5 ? '…' : ''}`);
   $('avvisiScheda').replaceChildren(...avvisi.map((a) => Object.assign(document.createElement('div'), { textContent: a })));
   $('anteprima').replaceChildren(...f.map((x) => tessera(x)));
@@ -278,7 +279,7 @@ for (const r of document.querySelectorAll('[name=tipo]')) r.onchange = () => {
   tipo = r.value;
   tagli = new Set(tipo === 'pellicola' ? scheda.tagli_pellicola : scheda.tagli_digitale);
   dettagli = [];
-  $('avanti').disabled = false;
+  $('avanti').disabled = !scheda.foto.length; // solo file senza data: non c'è niente da dividere
 };
 $('avanti').onclick = dividi;
 

@@ -187,7 +187,7 @@ function segnaScelte() {
   if (!$('barraAgg').hidden) $('quante').textContent = `Aggiungi ${plurale(sel.size, 'foto', 'foto')}`;
 }
 function chiudiAggiungi() { $('barraAgg').hidden = true; comandi(); }
-function azzeraScelte() { sel = new Set(); ultimoSel = null; chiudiAggiungi(); }
+function azzeraScelte() { sel = new Set(); ultimoSel = null; $('aggiungi').disabled = $('togli').disabled = true; chiudiAggiungi(); }
 
 // ---------- 4.6 Cerca ----------
 function disegnaPastiglie() {

@@ -102,7 +102,9 @@ async function apri() {
   if (passata) await finePassata(true); // riaprire a metà parola la chiude come interrotta
   $('stato').textContent = 'Creazione delle miniature…';
   cartellaAperta = $('cartella').value.trim();
-  const e = await invoke('apri', { cartella: cartellaAperta });
+  let e;
+  try { e = await invoke('apri', { cartella: cartellaAperta }); }
+  catch (err) { $('stato').textContent = String(err); throw err; }
   foto = e.foto;
   passata = null;
   disegnaGriglia();
@@ -289,6 +291,7 @@ function suTessera(ev) {
 }
 document.addEventListener('click', (ev) => { const b = suTessera(ev); if (b && !occupato) giudica(b.dataset.p, ev.altKey ? 'no' : ev.shiftKey ? 'dubbio' : 'si'); });
 document.addEventListener('keydown', (ev) => {
+  if ((ev.metaKey || ev.ctrlKey) && ev.key === '0') { ev.preventDefault(); location.href = 'importa.html'; return; }
   const b = suTessera(ev);
   const tasto = { n: 'no', d: 'dubbio' }[ev.key.toLowerCase()];
   if (b && tasto && !occupato) { ev.preventDefault(); giudica(b.dataset.p, tasto); }
