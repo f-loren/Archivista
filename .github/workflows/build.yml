@@ -18,7 +18,8 @@ jobs:
       fail-fast: false
       matrix:
         # Linux 24.04: ONNX Runtime già compilato vuole glibc 2.38 (sul 22.04 il collegamento fallisce)
-        os: [windows-latest, ubuntu-24.04, macos-15]
+        # macOS 26: sulla 15 arm64 i job restavano in coda e venivano annullati dopo 15 min (capacità di GitHub)
+        os: [windows-latest, ubuntu-24.04, macos-26]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
