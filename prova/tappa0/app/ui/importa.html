@@ -5,6 +5,7 @@
 <title>Archivista</title>
 <link rel="stylesheet" href="pindot/tema.css"><link rel="stylesheet" href="pindot/pindot.css"><link rel="stylesheet" href="app.css">
 <script src="pindot/pindot.js" defer></script>
+<script src="app.js" defer></script>
 <style>
   .choice { max-width: var(--larghezza-modulo); }
   .campi { align-items: start; }
@@ -157,7 +158,7 @@ function mostraSchermata(id, titolo) {
   comandi();
 }
 // i comandi stanno nella barra: si vedono quelli della schermata; in Copia dipende anche dall'esito
-let daRiprendere = false;
+let daRiprendere = false, inCopia = false;
 function comandi() {
   for (const b of document.querySelectorAll('.acts [data-di]')) b.hidden = b.dataset.di !== schermata;
   if (schermata !== 'sCopia') return;
@@ -198,7 +199,7 @@ async function inizio() {
     : '';
   const righe = [];
   if (scheda) righe.push(rigaBottone('Importazione in corso', 'Continua', () => vaiA(schermataImporta)));
-  if (i.in_corso) righe.push(rigaBottone('Copia interrotta', 'Apri', () => { daRiprendere = true; $('cErrore').textContent = ''; mostraSchermata('sCopia', 'Copia'); }));
+  if (i.in_corso) righe.push(rigaBottone('Copia interrotta', 'Apri', () => { daRiprendere = !inCopia; $('cErrore').textContent = ''; mostraSchermata('sCopia', 'Copia'); }));
   if (i.da_completare) righe.push(rigaBottone(`Copia di sicurezza incompleta (${i.da_completare} ${i.da_completare === 1 ? 'blocco' : 'blocchi'})`,
     'Completa', completa, !i.sicurezza_collegata, 'Disco della copia di sicurezza non collegato'));
   $('righe').replaceChildren(...righe);
@@ -421,6 +422,7 @@ async function copia(r) {
   if (r) $('cRiepilogo').textContent = `${r.file} file, ${byte(r.byte)}, in ${r.cartelle.length} ${r.cartelle.length === 1 ? 'cartella' : 'cartelle'}` +
     (r.sicurezza_collegata ? ' · nell\'archivio e nella copia di sicurezza' : ' · solo nell\'archivio: la copia di sicurezza resta da completare');
   $('cBarra').value = 0;
+  inCopia = true;
   try {
     const e = await invoke('copia');
     cartelleFatte = e.cartelle;
@@ -431,16 +433,25 @@ async function copia(r) {
     $('cFine').hidden = !e.cartelle.length;
     comandi();
     scheda = null; schermataImporta = 'sScheda';
+    if (schermata === 'sInizio') inizio(); // le righe della copia e dell'importazione in corso non valgono più
   } catch (e) {
     $('cErrore').textContent = String(e);
     daRiprendere = true;
     comandi();
-  }
+  } finally { inCopia = false; }
 }
 listen('copia', (ev) => { const [n, t] = ev.payload; $('cBarra').value = (100 * n) / t; $('cStato').textContent = `${n} di ${t}`; });
 $('riprendi').onclick = () => copia(null);
 $('chiudi').onclick = async () => { await invoke('chiudi_senza_riprendere'); scheda = null; inizio(); };
 $('mostra').onclick = () => invoke('mostra', { percorso: cartelleFatte[0] }).catch((e) => { $('cErrore').textContent = String(e); });
+
+// il secondo clic di un doppio clic non preme il comando comparso al posto del primo (Avanti, Avanti, Copia);
+// sullo stesso comando i clic ravvicinati valgono, per scorrere i rullini
+let premuto;
+document.querySelector('.acts').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (e.pindotDoppio && b !== premuto) e.stopPropagation(); else premuto = b; // pindot.js: vale anche col dito
+}, true);
 
 // ---------- tastiera ----------
 $('aInizio').onclick = (e) => { e.preventDefault(); inizio(); }; // senza ricaricare: l'importazione a metà resta in memoria

@@ -5,6 +5,7 @@
 <title>Archivista</title>
 <link rel="stylesheet" href="pindot/tema.css"><link rel="stylesheet" href="pindot/pindot.css"><link rel="stylesheet" href="app.css">
 <script src="pindot/pindot.js" defer></script>
+<script src="app.js" defer></script>
 <style>
   /* la riga della passata resta sotto la barra mentre si scorre, sopra le miniature */
   #barra { position: sticky; top: calc(var(--barra-alta) + var(--spazio-6)); z-index: var(--livello-fisso); padding-block: var(--spazio-3); row-gap: var(--spazio-1); }
@@ -13,7 +14,6 @@
   .foto-fila .f { scroll-margin-top: calc(var(--riga-altezza) * 2); } /* col Tab la foto non resta sotto la riga della passata */
   /* senza testo non occupa spazio, ma resta nella pagina per il lettore di schermo */
   .avanzamento:has(#impronte:empty) { position: absolute; }
-  #sezTutte:has(#griglia:empty) { display: none; }
   .f.si { box-shadow: 0 0 0 3px var(--tinta-verde-pieno); }
   .f.no { box-shadow: 0 0 0 3px var(--tinta-rosa-pieno); }
   .f.dubbio { box-shadow: 0 0 0 3px var(--tinta-giallo-pieno); }
@@ -79,7 +79,7 @@
     <h2 class="scheda-t">Proposte simili ai sì</h2>
     <div id="proposte" class="foto-fila"></div>
   </div>
-  <div class="card pieno pila" id="sezTutte">
+  <div class="card pieno pila" id="sezTutte" hidden>
     <h2 class="scheda-t" id="titoloTutte" hidden>Altre foto</h2>
     <div id="griglia" class="foto-fila"></div>
   </div>
@@ -177,6 +177,7 @@ function disegnaGriglia() {
   const fr = document.createDocumentFragment();
   for (const f of foto) fr.append(tessera(f));
   $('griglia').replaceChildren(fr);
+  $('sezTutte').hidden = !foto.length;
 }
 
 // ——— passata ———
@@ -299,11 +300,11 @@ document.addEventListener('keydown', (ev) => {
 
 $('apri').onclick = apri;
 // il secondo clic di un doppio clic cade sul comando appena comparso nella barra: non conta
-$('comincia').onclick = (ev) => ev.detail > 1 || comincia();
+$('comincia').onclick = (ev) => ev.pindotDoppio || comincia();
 // un'azione alla volta: un doppio clic non chiude due volte la stessa parola né ne salta una
 let occupato = false;
 const unaVolta = (f) => async (ev) => {
-  if (occupato || ev.detail > 1) return;
+  if (occupato || ev.pindotDoppio) return;
   occupato = true;
   $('dopo').disabled = $('fine').disabled = true;
   try { await f(); } catch (err) { $('conti').textContent = `Errore: ${err}`; }
