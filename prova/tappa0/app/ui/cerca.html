@@ -5,14 +5,8 @@
 <title>Archivista</title>
 <link rel="stylesheet" href="pindot/tema.css"><link rel="stylesheet" href="pindot/pindot.css"><link rel="stylesheet" href="app.css">
 <script src="pindot/pindot.js" defer></script>
-<script src="app.js" defer></script>
 <style>
-  /* il campo di ricerca tiene le parole confermate: l'aspetto è di .inp, l'altezza cresce con loro */
-  #campo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); width: auto; height: auto; min-height: var(--campo-altezza); cursor: text; }
-  #campo:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
-  #pastiglie { display: contents; }
-  #testo { flex: 1; min-width: 12ch; height: var(--campo-altezza); padding: 0; border: 0; background: none; outline: 0; }
-  .togli-parola { display: grid; place-items: center; width: var(--spazio-6); height: var(--spazio-6); margin-right: calc(var(--spazio-2) * -1); padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+  .parole:has(> .pill) > input::placeholder { color: transparent; } /* con le pillole il suggerimento non serve */
   .choice span { white-space: nowrap; }
   .scheda-t { overflow-wrap: anywhere; }
   .campi { align-items: start; }
@@ -41,11 +35,8 @@
 <section id="sCerca">
   <div class="card pieno pila">
     <div class="fila">
-      <div class="inp cresce" id="campo">
-        <svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#search"/></svg>
-        <span id="pastiglie"></span>
-        <input id="testo" autocomplete="off" spellcheck="false" aria-label="Cerca">
-      </div>
+      <div class="cresce" id="campoTema"><input class="inp" id="testo" data-parole autocomplete="off" spellcheck="false" aria-label="Cerca per tema" placeholder="Parole"></div>
+      <div class="cresce" id="campoSessione" hidden><input class="inp" id="testoS" autocomplete="off" spellcheck="false" aria-label="Cerca per sessione" placeholder="Rullino o sessione"></div>
       <fieldset class="fld">
         <legend class="sr">Tipo di ricerca</legend>
         <div class="choice">
@@ -95,7 +86,7 @@
       </div>
       <div class="nota">Clic, ⌘, ⇧: selezione · ⌘A tutte · Esc nessuna</div>
     </div>
-    <div id="gruppi" class="pila"></div>
+    <div class="card pieno" hidden><div id="gruppi" class="miniature" data-scelta></div></div>
   </div>
 </section>
 
@@ -109,7 +100,7 @@
       <span class="nota">Trascina: ordine · Clic, ⌘, ⇧: selezione</span>
     </div>
     <div id="erroreRaccolta" class="errore" aria-live="assertive"></div>
-    <div id="filaRaccolta" class="foto-fila"></div>
+    <div id="filaRaccolta" class="miniature" data-scelta></div>
   </div>
 </section>
 </main>
@@ -137,9 +128,8 @@ const riga = (titolo, sotto, altro) => el('button', { type: 'button', className:
   el('span', { className: 'trow-tx' }, el('span', { className: 'trow-t', textContent: titolo }), el('span', { className: 'trow-s', textContent: sotto })));
 
 let schermata = 'sCerca';
-let pastiglie = [];          // parole confermate (Invio o virgola), si tolgono con un clic
 let ordine = [];             // le foto mostrate, nell'ordine a schermo: { impronta, ... }
-let sel = new Set(), ultimoSel = null;
+let sel = new Set();         // le foto scelte (indici in `ordine`)
 let blocco = null;           // il blocco aperto da Per sessione
 let aperta = null;           // la raccolta aperta: { raccolta, foto }
 let giro = 0;                // scarta le risposte arrivate dopo una ricerca più nuova
@@ -161,48 +151,47 @@ function comandi() {
 }
 function errore(e) { $('stato').textContent = String(e); }
 const modo = () => document.querySelector('[name=modo]:checked').value;
-const testoIntero = () => [...pastiglie, $('testo').value.trim()].filter(Boolean).join(' ');
+// il campo di PindotUI (data-parole) tiene «a, b, c»: le parole confermate e quella che si sta scrivendo
+const testoIntero = () => $('testo').value.replace(/,\s*/g, ' ').trim();
 
 // ---------- miniature e scelta ----------
+// la griglia si riempie staccata: attaccata, WebKit ricalcola gli stili a ogni miniatura (secondi, con 2000 foto)
+function riempiGriglia(g, figli) { const dopo = g.nextSibling, padre = g.parentNode; g.remove(); g.replaceChildren(...figli); padre.insertBefore(g, dopo); }
 function tessera(f, i) {
-  const b = el('button', { type: 'button', className: 'f', title: f.percorso || 'Foto non raggiungibile: il disco è staccato o il file è stato spostato' });
+  const b = el('button', { type: 'button', className: 'miniatura', title: f.percorso || 'Foto non raggiungibile: il disco è staccato o il file è stato spostato' });
   const nome = f.percorso ? f.percorso.split(/[\\/]/).pop() : 'non raggiungibile';
   if (f.mini) b.append(el('img', { loading: 'lazy', src: `mini://localhost/${f.mini}`, alt: nome }));
-  else b.append(nome);
+  else b.append(el('span', { className: 'miniatura-vuota', textContent: nome }));
   b.dataset.i = i;
-  if (sel.has(i)) b.classList.add('sel');
-  b.onclick = (e) => scegli(i, e);
+  b.setAttribute('aria-pressed', sel.has(i));
   return b;
 }
-function scegli(i, e) {
-  if (e.shiftKey && ultimoSel !== null) { for (let k = Math.min(i, ultimoSel); k <= Math.max(i, ultimoSel); k++) sel.add(k); }
-  else if (e.metaKey || e.ctrlKey) { sel.has(i) ? sel.delete(i) : sel.add(i); }
-  else sel = new Set([i]);
-  ultimoSel = i;
-  segnaScelte();
-}
 function segnaScelte() {
-  for (const b of document.querySelectorAll(`#${schermata} .f`)) b.classList.toggle('sel', sel.has(+b.dataset.i));
+  for (const b of document.querySelectorAll(`#${schermata} .miniatura`)) b.setAttribute('aria-pressed', sel.has(+b.dataset.i));
   $('aggiungi').disabled = !sel.size;
   $('togli').disabled = !sel.size;
   if (!$('barraAgg').hidden) $('quante').textContent = `Aggiungi ${plurale(sel.size, 'foto', 'foto')}`;
 }
+// la scelta la fa pindot.js (data-scelta)
+document.addEventListener('scelta', (e) => {
+  sel = new Set(e.detail.scelte.map((b) => +b.dataset.i));
+  segnaScelte();
+  if (!sel.size) chiudiAggiungi(); // senza foto la scheda creerebbe una raccolta vuota
+});
 function chiudiAggiungi() { $('barraAgg').hidden = true; comandi(); }
-function azzeraScelte() { sel = new Set(); ultimoSel = null; $('aggiungi').disabled = $('togli').disabled = true; chiudiAggiungi(); }
+function azzeraScelte() { sel = new Set(); segnaScelte(); chiudiAggiungi(); }
 
 // ---------- 4.6 Cerca ----------
-function disegnaPastiglie() {
-  $('pastiglie').replaceChildren(...pastiglie.map((p, k) => el('span', { className: 'pill' }, p,
-    el('button', { type: 'button', className: 'togli-parola', title: `Togli «${p}»`, ariaLabel: `Togli «${p}»`, onclick: () => { pastiglie.splice(k, 1); disegnaPastiglie(); aggiorna(); $('testo').focus(); } }, icona('x', 'ic-piccola')))));
-}
 let attesa;
 function aggiornaPresto() { clearTimeout(attesa); attesa = setTimeout(aggiorna, 120); }
 
 async function aggiorna() {
+  clearTimeout(attesa);
   const mio = ++giro;
   const tema = modo() === 'tema';
-  $('pastiglie').hidden = !tema;
-  const testo = tema ? testoIntero() : $('testo').value.trim();
+  $('campoTema').hidden = !tema;
+  $('campoSessione').hidden = tema;
+  const testo = tema ? testoIntero() : $('testoS').value.trim();
   $('aiuto').textContent = tema
     ? 'Più parole: foto che le hanno tutte. Invio o virgola conferma una parola'
     : 'Nome di un rullino o di una sessione';
@@ -259,11 +248,11 @@ function mostraRisultati(r) {
     ? `«${r.libere.join('», «')}» non è nel dizionario: ricerca solo fra le parole già scritte`
     : '';
   ordine = [];
-  $('gruppi').replaceChildren(...r.gruppi.map((g) => {
-    const fila = el('div', { className: 'foto-fila' });
-    for (const f of g.foto) { fila.append(tessera(f, ordine.length)); ordine.push(f); }
-    return el('div', { className: 'card pieno pila' }, el('h2', { className: 'scheda-t', title: g.cartella }, g.nome, ' ', el('span', { className: 'nota num', textContent: `· ${g.foto.length}` })), fila);
-  }));
+  riempiGriglia($('gruppi'), r.gruppi.flatMap((g) => [
+    el('h2', { className: 'scheda-t', title: g.cartella }, g.nome, ' ', el('span', { className: 'nota num', textContent: `· ${g.foto.length}` })),
+    ...g.foto.map((f) => { const b = tessera(f, ordine.length); ordine.push(f); return b; }),
+  ]));
+  $('gruppi').parentElement.hidden = !r.gruppi.length;
 }
 
 async function apriBlocco(s) {
@@ -315,22 +304,18 @@ $('annullaAgg').onclick = chiudiAggiungi;
 $('nuovoNome').onkeydown = (e) => { if (e.key === 'Enter') confermaAggiungi(); };
 $('indietro').onclick = aggiorna;
 
-$('testo').addEventListener('input', () => {
-  if (modo() === 'tema' && $('testo').value.includes(',')) {
-    const parti = $('testo').value.split(',');
-    pastiglie.push(...parti.slice(0, -1).map((p) => p.trim()).filter(Boolean));
-    $('testo').value = parti.at(-1).trimStart();
-    disegnaPastiglie();
-  }
-  aggiornaPresto();
-});
-$('testo').addEventListener('keydown', (e) => {
-  if (modo() !== 'tema') return;
-  if (e.key === 'Enter' && $('testo').value.trim()) { pastiglie.push($('testo').value.trim()); $('testo').value = ''; disegnaPastiglie(); aggiorna(); }
-  if (e.key === 'Backspace' && !$('testo').value && pastiglie.length) { pastiglie.pop(); disegnaPastiglie(); aggiorna(); }
-});
-for (const r of document.querySelectorAll('[name=modo]')) r.onchange = () => { aggiorna(); $('testo').focus(); };
-$('campo').onclick = () => $('testo').focus();
+// pindot.js lancia «input» anche quando una parola diventa pillola o si toglie
+$('testo').addEventListener('input', aggiornaPresto);
+$('testoS').addEventListener('input', aggiornaPresto);
+// ciò che si sta scrivendo passa da un campo all'altro; le parole confermate restano al campo per tema
+const scritto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+const campoOra = () => $(modo() === 'tema' ? 'testo' : 'testoS');
+for (const r of document.querySelectorAll('[name=modo]')) r.onchange = () => {
+  const [da, a] = r.value === 'tema' ? [$('testoS'), $('testo')] : [$('testo'), $('testoS')];
+  scritto.set.call(a, scritto.get.call(da));
+  aggiorna();
+  a.focus();
+};
 
 // ---------- 4.8 Raccolta ----------
 async function apriRaccolta(id) {
@@ -349,8 +334,12 @@ function disegnaRaccolta() {
   $('nomeRaccolta').value = r.nome;
   $('contaRaccolta').textContent = plurale(aperta.foto.length, 'foto', 'foto');
   ordine = aperta.foto;
-  $('filaRaccolta').replaceChildren(...aperta.foto.map((f, i) => {
-    const b = tessera(f, i);
+  // i pulsanti si riusano: pindot.js ricorda lì da dove parte il ⇧clic
+  const prima = new Map([...$('filaRaccolta').children].map((b) => [b.foto, b]));
+  riempiGriglia($('filaRaccolta'), aperta.foto.map((f, i) => {
+    const b = prima.get(f) || tessera(f, i);
+    b.foto = f;
+    b.dataset.i = i;
     b.draggable = true;
     b.ondragstart = (e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; };
     b.ondragover = (e) => { e.preventDefault(); b.classList.add('sopra'); };
@@ -416,7 +405,7 @@ $('siElimina').onclick = async () => {
     $('stato').textContent = `Raccolta «${nome}» eliminata`;
   } catch (e) { errore($('erroreRaccolta').textContent = String(e)); }
 };
-function tornaACerca() { mostraSchermata('sCerca'); aperta = null; aggiorna(); $('testo').focus(); }
+function tornaACerca() { mostraSchermata('sCerca'); aperta = null; aggiorna(); campoOra().focus(); }
 $('aCerca').onclick = (e) => { e.preventDefault(); tornaACerca(); };
 
 // ---------- tasti ----------
@@ -424,9 +413,10 @@ document.addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey;
   if (mod && e.key === '0') { e.preventDefault(); location.href = 'importa.html'; }
   if (mod && e.key === 'l') { e.preventDefault(); apriAggiungi(); }
-  if ($('confermaElimina').open || ['INPUT', 'SELECT'].includes(e.target.tagName)) return; // Esc chiude la finestra, la scelta resta
+  // dentro la griglia ⌘A ed Esc sono di pindot.js; con la finestra aperta Esc la chiude e la scelta resta
+  if ($('confermaElimina').open || e.target.closest('input, select, .miniature')) return;
   if (mod && e.key === 'a') { e.preventDefault(); sel = new Set(ordine.map((_, i) => i)); segnaScelte(); }
-  if (e.key === 'Escape') { azzeraScelte(); segnaScelte(); }
+  if (e.key === 'Escape') azzeraScelte();
 });
 
 aggiorna();

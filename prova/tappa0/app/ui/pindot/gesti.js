@@ -241,14 +241,14 @@
     return (h >>> 0).toString(36) + "." + s.length;
   }
   // "" = non si può sapere se è lo stesso di prima (un file, un corpo che non si legge): gettone sempre nuovo
-  function chiaveInvio(u, corpo) {
+  function chiaveInvio(u, corpo, metodo) {
     var v = corpo || "";
     if (v instanceof FormData || v instanceof URLSearchParams) v = Array.from(v);
     if (Array.isArray(v)) {
       if (v.some(function (x) { return typeof x[1] !== "string"; })) return "";
       v = JSON.stringify(v);
     }
-    return typeof v === "string" ? u.pathname + " " + impronta(pagina("data-utente") + " " + u.search + " " + v) : "";
+    return typeof v === "string" ? u.pathname + " " + impronta((metodo || "POST").toUpperCase() + " " + pagina("data-utente") + " " + u.search + " " + v) : "";
   }
   function sospesi() {
     var s = leggi(GETTONI) || {}, k;
@@ -324,10 +324,11 @@
     if (!ora || ora.f !== f || pagina("data-gettone") === null || e.formData.has("gettone")) return;
     parte = null;
     var k = "", u = indirizzo(f, ora.b);
-    if (ora.qui && !Array.from(f.elements).some(function (c) { return c.matches("input") && segreto(c); })) {
+    if (ora.qui && !Array.from(f.elements).some(function (c) { return c.matches("input,select,textarea") && segreto(c); })) {
       k = chiaveInvio(u, Array.from(e.formData).filter(function (x) {
         var c = f.elements.namedItem(x[0]); // i campi che cambiano a ogni pagina non fanno un contenuto diverso
-        return !(c && c.hasAttribute && c.hasAttribute("data-cambia"));
+        var cambia = c && (c.hasAttribute ? c.hasAttribute("data-cambia") : c.length > 0 && Array.from(c).every(function (el) { return el.hasAttribute && el.hasAttribute("data-cambia"); }));
+        return !cambia;
       }));
     }
     // lo stesso modulo sulla stessa riga: utente, indirizzo, nomi dei campi e valori di quelli nascosti
@@ -373,7 +374,7 @@
   function invia(url, opzioni) {
     var o = opzioni || {}, u = new URL(url, location.href);
     if (/^(get|head)$/i.test(o.method || "get") || u.origin !== location.origin) return fetch(url, o);
-    var k = chiaveInvio(u, o.body), g = gettone(k), testa = new Headers(o.headers);
+    var k = chiaveInvio(u, o.body, o.method), g = gettone(k), testa = new Headers(o.headers);
     testa.set("X-Gettone", g);
     return fetch(url, Object.assign({}, o, { headers: testa })).then(function (r) {
       if (r.status < 400) arrivata(u.pathname); // il server non tiene gli errori, e un 504 può venire dopo la scrittura
