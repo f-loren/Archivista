@@ -120,7 +120,7 @@ mod test {
             file(&r.join(f), "x");
         }
         let (foto, errori) = foto_da_analizzare(&r);
-        let rel: Vec<_> = foto.iter().map(|p| p.strip_prefix(&r).unwrap().to_string_lossy().to_string()).collect();
+        let rel: Vec<_> = foto.iter().map(|p| p.strip_prefix(&r).unwrap().to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/")).collect();
         assert_eq!(rel, ["a/1.jpg", "a/2.TIF", "a/conversione/5.tif", "b/c/10.jpeg"]);
         assert!(errori.is_empty());
         let (_, errori) = foto_da_analizzare(&r.join("non-c-e"));
