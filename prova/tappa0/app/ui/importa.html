@@ -5,7 +5,6 @@
 <title>Archivista</title>
 <link rel="stylesheet" href="pindot/tema.css"><link rel="stylesheet" href="pindot/pindot.css"><link rel="stylesheet" href="app.css">
 <script src="pindot/pindot.js" defer></script>
-<script src="app.js" defer></script>
 <style>
   .choice { max-width: var(--larghezza-modulo); }
   .campi { align-items: start; }
@@ -14,14 +13,6 @@
   #esitoImp { font-size: var(--corpo-secondario); color: var(--grigio); }
   /* regioni annunciate ancora vuote: restano nella pagina senza prendere posto */
   #righe:empty, #dErrore:empty { position: absolute; box-shadow: none; }
-  .f.esclusa img, .f.importata img { opacity: .3; }
-  .f.esclusa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 49%, var(--errore) 49% 51%, transparent 51%); }
-  .f .bollo { z-index: 1; }
-  /* Dividi: fra due foto c'è solo il tasto del taglio */
-  #fila { --mini-lato: 140px; column-gap: 0; }
-  .taglio { width: var(--spazio-4); height: var(--mini-lato); flex: none; border: 0; padding: 0; background: none; cursor: col-resize; border-radius: var(--segno-angolo); }
-  .taglio:hover { background-color: var(--tasto); }
-  .taglio.si { background-image: linear-gradient(var(--inchiostro), var(--inchiostro)); background-position: center; background-size: 3px 100%; background-repeat: no-repeat; }
 </style>
 </head>
 <body>
@@ -33,9 +24,9 @@
   <div class="acts">
     <button type="button" class="btn pri" id="importa" data-di="sInizio">Importa</button>
     <button type="button" class="btn" id="cerca" data-di="sInizio">Cerca</button>
-    <button type="button" class="btn pri" id="avanti" data-di="sScheda" disabled hidden>Avanti</button>
+    <button type="button" class="btn pri" id="avanti" data-di="sScheda" aria-label="Avanti: dividi" disabled hidden>Avanti</button>
     <button type="button" class="btn" id="nonImportare" data-di="sDividi" disabled hidden>Non importare</button>
-    <button type="button" class="btn pri" id="aDettagli" data-di="sDividi" hidden>Avanti</button>
+    <button type="button" class="btn pri" id="aDettagli" data-di="sDividi" aria-label="Avanti: dettagli" hidden>Avanti</button>
     <button type="button" class="btn" id="dPrima" data-di="sDettagli" hidden>Precedente</button>
     <button type="button" class="btn" id="dDopo" data-di="sDettagli" hidden>Successivo</button>
     <button type="button" class="btn pri" id="aCopia" data-di="sDettagli" hidden>Copia</button>
@@ -76,14 +67,14 @@
     </fieldset>
     <div id="avvisiScheda" class="nota"></div>
   </div>
-  <div class="card pieno pila"><div id="anteprima" class="foto-fila"></div></div>
+  <div class="card pieno pila"><div id="anteprima" class="miniature"></div></div>
 </section>
 
 <!-- 4.3 Dividi -->
 <section id="sDividi" hidden>
   <div class="card pieno pila">
     <p class="nota">Clic fra due foto: taglio · Clic, ⌘, ⇧: selezione · ⌘A tutte · Esc nessuna</p>
-    <div id="fila" class="foto-fila"></div>
+    <div id="fila" class="miniature in-fila" data-scelta></div>
   </div>
 </section>
 
@@ -118,7 +109,7 @@
       <div class="fld"><label class="fld-l" for="dDiluizione">Diluizione</label><input class="inp" id="dDiluizione"></div>
     </div>
   </div>
-  <div class="card pieno pila"><div id="dFoto" class="foto-fila"></div></div>
+  <div class="card pieno pila"><div id="dFoto" class="miniature"></div></div>
 </section>
 
 <!-- 4.5 Copia -->
@@ -145,7 +136,7 @@ let scheda = null;      // { foto, senza_data, modello, tagli_pellicola, tagli_d
 let tipo = null;        // 'pellicola' | 'digitale'
 let tagli = new Set();  // indici delle foto che aprono un blocco
 let esclusi = new Set(); // chiavi delle foto lasciate fuori
-let sel = new Set(), ultimoSel = null;
+let sel = new Set(); // le scelte di Dividi (indici)
 let dettagli = [], bloccoOra = 0;
 let schermata = 'sInizio', cartelleFatte = [];
 
@@ -287,14 +278,21 @@ $('avanti').onclick = dividi;
 function tessera(f, i) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = `f ${f.stato === 'importata' ? 'importata' : esclusi.has(f.chiave) ? 'esclusa' : ''}`;
+  b.className = 'miniatura';
   b.title = `${f.nome} · ${data(f.data)} ${f.data.slice(11, 16)}`;
   if (f.mini) { const img = document.createElement('img'); img.loading = 'lazy'; img.src = `mini://localhost/${f.mini}`; img.alt = f.nome; b.append(img); }
-  else b.append(f.nome);
-  const bollo = f.stato === 'importata' ? 'già importata' : esclusi.has(f.chiave) ? 'non importata' : '';
-  if (bollo) b.append(Object.assign(document.createElement('span'), { className: 'pill bollo', textContent: bollo }));
+  else b.append(Object.assign(document.createElement('span'), { className: 'miniatura-vuota', textContent: f.nome }));
+  segnaStato(b, f);
   if (i !== undefined) b.dataset.i = i;
   return b;
+}
+// lo stato si scrive sopra la foto, non solo col velo
+function segnaStato(b, f) {
+  const stato = f.stato === 'importata' ? 'già importata' : esclusi.has(f.chiave) ? 'non importata' : '';
+  b.classList.toggle('usata', f.stato === 'importata');
+  b.classList.toggle('esclusa', stato === 'non importata');
+  b.querySelector('.pill')?.remove();
+  if (stato) b.append(Object.assign(document.createElement('span'), { className: 'pill', textContent: stato }));
 }
 
 // ---------- 4.3 Dividi ----------
@@ -304,34 +302,37 @@ function blocchi() { // intervalli [inizio, fine) dati i tagli
   for (let k = 0; k + 1 < punti.length; k++) if (punti[k] < punti[k + 1]) v.push([punti[k], punti[k + 1]]);
   return v;
 }
+function intestaDividi() {
+  const n = blocchi().length, fuori = scheda.foto.filter((f) => esclusi.has(f.chiave)).length;
+  $('titolo').textContent = `Divise in ${n} ${nomeBlocco(n)}` + (fuori ? ` · ${fuori} foto non ${fuori === 1 ? 'importata' : 'importate'}` : '');
+}
 function dividi() {
   schermataImporta = 'sDividi';
-  const n = blocchi().length, fuori = scheda.foto.filter((f) => esclusi.has(f.chiave)).length;
-  mostraSchermata('sDividi', `Divise in ${n} ${nomeBlocco(n)}` + (fuori ? ` · ${fuori} foto non ${fuori === 1 ? 'importata' : 'importate'}` : ''));
+  mostraSchermata('sDividi', '');
+  intestaDividi();
   const fila = [];
   scheda.foto.forEach((f, i) => {
     if (i > 0) {
       const t = document.createElement('button');
       t.type = 'button';
-      t.className = `taglio ${tagli.has(i) ? 'si' : ''}`;
-      t.setAttribute('aria-label', tagli.has(i) ? 'Rimuovi il taglio' : 'Aggiungi un taglio');
-      t.onclick = () => { tagli.has(i) ? tagli.delete(i) : tagli.add(i); dettagli = []; dividi(); };
+      t.className = 'taglio';
+      t.setAttribute('aria-pressed', tagli.has(i));
+      t.setAttribute('aria-label', `Taglio dopo la foto ${i}`);
+      t.onclick = () => { tagli.has(i) ? tagli.delete(i) : tagli.add(i); dettagli = []; t.setAttribute('aria-pressed', tagli.has(i)); intestaDividi(); };
       fila.push(t);
     }
     const b = tessera(f, i);
-    if (sel.has(i)) b.classList.add('sel');
-    b.onclick = (e) => scegli(i, e);
+    b.setAttribute('aria-pressed', sel.has(i));
     fila.push(b);
   });
   $('fila').replaceChildren(...fila);
   aggiornaNonImportare();
 }
-function scegli(i, e) {
-  if (e.shiftKey && ultimoSel !== null) { for (let k = Math.min(i, ultimoSel); k <= Math.max(i, ultimoSel); k++) sel.add(k); }
-  else if (e.metaKey || e.ctrlKey) { sel.has(i) ? sel.delete(i) : sel.add(i); }
-  else sel = new Set([i]);
-  ultimoSel = i;
-  for (const b of document.querySelectorAll('#fila .f')) b.classList.toggle('sel', sel.has(+b.dataset.i));
+// la scelta la fa pindot.js (data-scelta); qui solo ⌘A ed Esc quando il fuoco è fuori dalla griglia
+$('fila').addEventListener('scelta', (e) => { sel = new Set(e.detail.scelte.map((b) => +b.dataset.i)); aggiornaNonImportare(); });
+function scegliTutte(si) {
+  sel = new Set(si ? scheda.foto.map((_, i) => i) : []);
+  for (const b of $('fila').querySelectorAll('.miniatura')) b.setAttribute('aria-pressed', si);
   aggiornaNonImportare();
 }
 function aggiornaNonImportare() {
@@ -344,7 +345,9 @@ $('nonImportare').onclick = () => {
   const scelte = [...sel].map((i) => scheda.foto[i]).filter((f) => f.stato !== 'importata');
   const rimetti = scelte.every((f) => esclusi.has(f.chiave));
   for (const f of scelte) rimetti ? esclusi.delete(f.chiave) : esclusi.add(f.chiave);
-  dividi();
+  for (const b of $('fila').querySelectorAll('.miniatura')) segnaStato(b, scheda.foto[+b.dataset.i]);
+  intestaDividi();
+  aggiornaNonImportare();
 };
 $('aDettagli').onclick = () => { bloccoOra = 0; mostraDettagli(); };
 
@@ -445,22 +448,14 @@ $('riprendi').onclick = () => copia(null);
 $('chiudi').onclick = async () => { await invoke('chiudi_senza_riprendere'); scheda = null; inizio(); };
 $('mostra').onclick = () => invoke('mostra', { percorso: cartelleFatte[0] }).catch((e) => { $('cErrore').textContent = String(e); });
 
-// il secondo clic di un doppio clic non preme il comando comparso al posto del primo (Avanti, Avanti, Copia);
-// sullo stesso comando i clic ravvicinati valgono, per scorrere i rullini
-let premuto;
-document.querySelector('.acts').addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (e.pindotDoppio && b !== premuto) e.stopPropagation(); else premuto = b; // pindot.js: vale anche col dito
-}, true);
-
 // ---------- tastiera ----------
 $('aInizio').onclick = (e) => { e.preventDefault(); inizio(); }; // senza ricaricare: l'importazione a metà resta in memoria
 document.addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey;
   if (mod && e.key === '0') { e.preventDefault(); inizio(); }
-  if (schermata !== 'sDividi' || e.target.tagName === 'INPUT') return;
-  if (mod && e.key === 'a') { e.preventDefault(); sel = new Set(scheda.foto.map((_, i) => i)); dividi(); }
-  if (e.key === 'Escape') { sel = new Set(); dividi(); }
+  if (schermata !== 'sDividi' || e.target.closest('input, .miniature')) return;
+  if (mod && e.key === 'a') { e.preventDefault(); scegliTutte(true); }
+  if (e.key === 'Escape') scegliTutte(false);
 });
 
 (async () => {

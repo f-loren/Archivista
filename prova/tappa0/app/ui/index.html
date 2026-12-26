@@ -5,22 +5,15 @@
 <title>Archivista</title>
 <link rel="stylesheet" href="pindot/tema.css"><link rel="stylesheet" href="pindot/pindot.css"><link rel="stylesheet" href="app.css">
 <script src="pindot/pindot.js" defer></script>
-<script src="app.js" defer></script>
 <style>
-  /* la riga della passata resta sotto la barra mentre si scorre, sopra le miniature */
-  #barra { position: sticky; top: calc(var(--barra-alta) + var(--spazio-6)); z-index: var(--livello-fisso); padding-block: var(--spazio-3); row-gap: var(--spazio-1); }
-  #barra > * { min-width: 0; overflow-wrap: anywhere; } /* parola o percorso senza spazi: a capo, non tagliati */
-  .foto-fila { --mini-lato: 168px; }
-  .foto-fila .f { scroll-margin-top: calc(var(--riga-altezza) * 2); } /* col Tab la foto non resta sotto la riga della passata */
+  .miniature { --mini-lato: 168px; }
   /* senza testo non occupa spazio, ma resta nella pagina per il lettore di schermo */
   .avanzamento:has(#impronte:empty) { position: absolute; }
-  .f.si { box-shadow: 0 0 0 3px var(--tinta-verde-pieno); }
-  .f.no { box-shadow: 0 0 0 3px var(--tinta-rosa-pieno); }
-  .f.dubbio { box-shadow: 0 0 0 3px var(--tinta-giallo-pieno); }
-  .f.no img { opacity: .3; }
-  .f .bollo[class*="tinta-"] { background: var(--tinta-pastello); }
-  .f.pr { outline: 2px dashed var(--inchiostro); outline-offset: 2px; }
-  .f:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+  /* il giudizio: parola sopra la foto (pill) e anello del suo colore; la proposta è tratteggiata */
+  .miniatura.si > img { outline: 3px solid var(--tinta-verde-pieno); }
+  .miniatura.no > img { outline: 3px solid var(--tinta-rosa-pieno); }
+  .miniatura.dubbio > img { outline: 3px solid var(--tinta-giallo-pieno); }
+  .miniatura.pr > img { outline: 2px dashed var(--inchiostro); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -69,19 +62,20 @@
     <div id="giaPassate"></div>
   </div>
 
-  <div class="card pieno fila" id="barra" hidden>
-    <strong id="parola"></strong><span id="passo" class="nota"></span>
-    <span id="conti" class="nota"></span>
-    <span class="nota">Clic: sì · ⌥clic o N: no · ⇧clic o D: dubbio</span>
+  <div class="card riepilogo" id="barra" hidden>
+    <div class="riepilogo-t">
+      <strong id="parola"></strong> <span id="passo" class="nota"></span>
+      <span class="hint"><span id="conti"></span> · Clic: sì · ⌥clic o N: no · ⇧clic o D: dubbio</span>
+    </div>
   </div>
 
   <div class="card pieno pila" id="sezProposte" hidden>
     <h2 class="scheda-t">Proposte simili ai sì</h2>
-    <div id="proposte" class="foto-fila"></div>
+    <div id="proposte" class="miniature"></div>
   </div>
   <div class="card pieno pila" id="sezTutte" hidden>
     <h2 class="scheda-t" id="titoloTutte" hidden>Altre foto</h2>
-    <div id="griglia" class="foto-fila"></div>
+    <div id="griglia" class="miniature"></div>
   </div>
 </section>
 </main>
@@ -162,7 +156,8 @@ function elemento(nome, classe = '', testo = '') { const e = document.createElem
 
 function tessera(f) {
   const b = document.createElement('button');
-  b.className = 'f';
+  b.type = 'button';
+  b.className = 'miniatura';
   b.dataset.p = f.percorso;
   b.title = f.percorso.split('/').pop();
   const img = new Image(168, 168);
@@ -226,8 +221,9 @@ async function aggiorna() {
 function segna(b) {
   const v = passata.giudizi.get(b.dataset.p);
   for (const r in SEGNI) b.classList.toggle(r, v === r);
-  b.querySelector('.bollo')?.remove();
-  if (v) b.append(elemento('span', `pill bollo tinta-${SEGNI[v][1]}`, SEGNI[v][0]));
+  b.classList.toggle('usata', v === 'no'); // il «no» attenua la foto
+  b.querySelector('.pill')?.remove();
+  if (v) b.append(elemento('span', `pill tinta-${SEGNI[v][1]}`, SEGNI[v][0]));
   b.classList.toggle('pr', passata.proposteOra.has(b.dataset.p) && b.closest('#griglia') !== null);
   return b;
 }
@@ -268,7 +264,7 @@ async function finePassata(interrotta = true) {
   passata = null;
   $('barra').hidden = true; $('sezProposte').hidden = true; $('titoloTutte').hidden = true;
   $('fine').hidden = $('dopo').hidden = true;
-  for (const b of $('griglia').children) { b.classList.remove('si', 'no', 'dubbio', 'pr'); b.querySelector('.bollo')?.remove(); }
+  for (const b of $('griglia').children) { b.classList.remove('si', 'no', 'dubbio', 'pr', 'usata'); b.querySelector('.pill')?.remove(); }
   $('pannello').hidden = false;
   $('comincia').hidden = false;
   $('esito').textContent = 'Passata terminata: risposte salvate nell\'app, file invariati';
@@ -286,7 +282,7 @@ async function scriviSidecar() {
 }
 
 function suTessera(ev) {
-  const b = ev.target.closest('.f');
+  const b = ev.target.closest('.miniatura');
   if (!b || !passata || passata.i < 0) return null;
   return b;
 }
