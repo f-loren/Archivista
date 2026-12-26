@@ -50,9 +50,9 @@ Un **blocco** è un rullino (pellicola) o una sessione (digitale): l'unità che 
 
 ### 4.1 Inizio (D88, D92)
 - Titolo «Archivista», due comandi: **Importa** e **Cerca**. Con una scheda collegata, sotto Importa: «Scheda collegata: NIKON D750 · 23 foto · dal 14 al 16 nov 2025» e Importa è il pulsante predefinito (↩). L'app non passa mai da sola a Importa.
-- Senza scheda, Importa apre il pannello di macOS per scegliere una scheda o una cartella.
+- Senza scheda, Importa apre il pannello di sistema per scegliere una scheda o una cartella.
 - Sotto, al massimo una riga per ogni lavoro da solo, solo quando c'è qualcosa da dire: «Riconosciute 48 foto nuove», «2 rullini di altri si possono eliminare da domani. Vedi», «24 foto sincronizzate con l'archivio. Vedi», «Analisi dell'archivio: 12.400 di 87.791». Un clic apre la schermata del lavoro.
-- **Primo avvio** *(proposta)*: la prima volta che si preme Importa o Cerca, l'app chiede la «Cartella dell'archivio» (pannello di macOS) e quella cartella diventa l'archivio. Copia di sicurezza e disco portatile restano facoltativi, nelle Impostazioni.
+- **Primo avvio** *(proposta)*: la prima volta che si preme Importa o Cerca, l'app chiede la «Cartella dell'archivio» (pannello di sistema) e quella cartella diventa l'archivio. Copia di sicurezza e disco portatile restano facoltativi, nelle Impostazioni.
 
 ### 4.2 Scheda inserita (N54)
 - Miniature della scheda, data del primo e dell'ultimo scatto, modello della fotocamera.
@@ -81,7 +81,7 @@ Un blocco alla volta, «Rullino 2 di 3». Tutto facoltativo tranne quanto detto 
 - Dal Mac principale copia ogni blocco nell'archivio e nella copia di sicurezza insieme, con un avanzamento per disco. Ogni file copiato si rilegge e si confronta (sha256) con l'originale della scheda.
 - Senza l'archivio collegato Copia è spenta e dice perché. Si può saltare solo la copia di sicurezza: l'Inizio lo dice finché non è completa; «Completa la copia» copia dall'archivio quando il disco torna e confronta con gli sha256 presi dalla scheda all'importazione *(proposta dalla rilettura; dalla v0.2 la completa la sincronizzazione)*.
 - Due blocchi non condividono mai una cartella: il secondo dello stesso giorno e nome va in «2025-11-16 (2)». Due file con lo stesso nome nello stesso blocco (due fotocamere, contatore ripartito) fermano la Copia prima che parta, col motivo; un file già presente con lo stesso sha256 si salta *(proposta dalla rilettura)*.
-- Foto di altri: una copia sola, nella cartella scelta col pannello di macOS la prima volta che serve; restano fuori da Cerca.
+- Foto di altri: una copia sola, nella cartella scelta col pannello di sistema la prima volta che serve; restano fuori da Cerca.
 - Scheda tolta a metà: la copia si ferma col messaggio; ricollegata, riprende senza doppioni (giornale di FotoOrdina).
 - Alla fine: le cartelle pronte (§5), se ce ne sono «4 foto non importate restano solo sulla scheda» (D104), **Mostra nella cartella** e **Cerca fra le foto importate**, che apre i blocchi appena copiati come Per sessione (appena copiati sono RAW e scansioni, che non si riconoscono: le parole arrivano con le sviluppate).
 
@@ -100,7 +100,7 @@ Un blocco alla volta, «Rullino 2 di 3». Tutto facoltativo tranne quanto detto 
 - **Aggiungi parola** (D147) sulle foto selezionate: una voce del dizionario, scritta nel sidecar e protetta dal riconoscimento. Le parole mie entrano solo con la passata (§4.12).
 - **Non è questo** sulle foto selezionate (anche ⌫): escono da questa combinazione di parole, ora e nelle ricerche dopo; le singole parole della foto non cambiano (§6).
 - Nella **foto grande** le parole della foto hanno una ×: toglie la parola da quella foto e la segna come rifiutata, così il riconoscimento non la rimette (§6). Da tastiera (D150): le parole sono numerate, i tasti 1-9 le tolgono o le rimettono, Invio passa alla foto dopo, «Ripristina» torna alle parole del riconoscimento; ogni comando ha la sua voce di menu.
-- La foto grande mostra anche le raccolte in cui sta (un clic apre la raccolta) e le risposte delle parole mie: sì, no, dubbio, con la data (D149).
+- La foto grande mostra anche le raccolte in cui sta (un clic apre la raccolta) e le risposte delle parole mie: sì, no, dubbio, con la data (D149). Ha un campo **nota** per la foto, come la raccolta (D146, §4.8).
 - Spazio apre la foto grande; **Trova simili** (D79-D81) resta dal menu e dal clic destro, coi suoi limiti (300 foto, somiglianza 0,80). Oltre al blocco di partenza (D81) si possono nascondere i giorni vicini; «riparti da questa» rilancia da un risultato (D142).
 - **Aggiungi alla raccolta** (⌘L) sulle foto selezionate: raccolta nuova o una esistente.
 
@@ -192,18 +192,20 @@ L'autore (8/12): un «dizionario univoco» che riconoscimento e modelli devono u
 
 ## 7. Dati
 
-Tutto nella cartella dati che Tauri dà all'app su ogni sistema (sul Mac `~/Library/Application Support/<id dell'app>/`, nella prova di oggi `org.archivista.tappa0`; D106) *(proposta: alla prima apertura l'app riprende il database di FotoTag, se c'è, con analisi, tag, serie e indice di ricerca)*. Tabelle di oggi: `accessi`, `cartelle`, `foto`, `originali`, `importati` (che tiene anche gli scatti lasciati fuori con «Non importare», D104). Nuove:
+Tutto nella cartella dati che Tauri dà all'app su ogni sistema (sul Mac `~/Library/Application Support/<id dell'app>/`, nella prova di oggi `org.archivista.tappa0`; D106) *(proposta: alla prima apertura l'app riprende il database di FotoTag, se c'è, con analisi, tag, serie e indice di ricerca)*. Il database è `archivista.db` (SQLite, tabelle in `nucleo/src/db.rs`); le importazioni stanno per ora in un file a parte, `importa.json`.
 
 | Tabella | Cosa tiene |
 |---|---|
-| `blocchi` | Rullino o sessione: nome, tipo, data, mie o di altri, personale o lavoro, cliente, pellicola, ISO, sviluppo, diluizione, cartella |
-| `raccolte`, `raccolta_foto` | Nome, data, ricerca d'origine; foto per impronta |
-| `correzioni` | Foto, tema, tolta |
-| `copie` | Per blocco e destinazione: completa o da completare |
-| `parole_mie` | Parola, sinonimi, data (§4.12; non ancora creata) |
-| `risposte` | Un evento per ogni risposta: foto (impronta), parola, sì, no, dubbio o tolto, data; mai cancellato (D123, §4.12) |
+| `foto` | Percorso, impronta, dimensione e date del file e del sidecar |
+| `scritte` | Per impronta, le parole scritte nei sidecar, campo per campo |
 | `impronte` | Le impronte già viste, per distinguere un file riscritto da una foto che ha cambiato nome |
-| `passate` | Cartella o raccolta, parola, data, foto viste, sì, no, interrotta (§4.12) |
+| `risposte` | Un evento per ogni risposta: foto (impronta), parola, sì, no, dubbio o tolto, data; mai cancellato (D123, §4.12) |
+| `passate` | Cartella o raccolta, parola, data, foto viste, sì, no, proposte giudicate, interrotta (§4.12) |
+| `raccolte`, `raccolta_foto` | Nome, data, ricerca d'origine; foto per impronta, con l'ordine (D144) |
+
+In `importa.json`: gli scatti importati, quelli lasciati fuori con «Non importare» (D104), i blocchi (rullino o sessione, coi loro dati) e l'importazione da riprendere (D93).
+
+Ancora da creare: `correzioni` (foto, tema, tolta) e `parole_mie` (parola, sinonimi, data; §4.12).
 
 ## 8. Architettura
 
@@ -293,4 +295,3 @@ Le decisioni prese stanno nella tabella Decisioni di `docs/INTENZIONI.md`; il te
 - Aperta 14: Qwen al momento della ricerca, dopo la v0.1 (D109).
 - Aperta 16: parole mie tolte in un altro programma (D151).
 - Aperta 17: albero delle parole e ultime raccolte sotto il campo vuoto di Cerca (D136).
-- Da registrare come superate: D19 (gruppi solo a mano: superata da N53 e N55), D9 per il nome dei file (N45).

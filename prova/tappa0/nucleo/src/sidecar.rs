@@ -9,7 +9,7 @@ pub use crate::xmp::{aggiorna, leggi_alt, leggi_lista, leggi_testo, modifica, pr
 
 const RAW: [&str; 18] = ["nef", "nrw", "arw", "srf", "sr2", "cr2", "cr3", "crw", "dng", "raf", "orf", "rw2", "pef", "srw", "x3f", "3fr", "iiq", "rwl"];
 
-/// Sidecar accanto alla foto (SPEC §6, scelta di Lorenzo 21/12): RAW `DSC_0412.xmp` (D18); JPG, TIFF e HEIC `DSC_0412.jpg.xmp`,
+/// Sidecar accanto alla foto (SPEC §6, scelta dell'autore 21/12): RAW `DSC_0412.xmp` (D18); JPG, TIFF e HEIC `DSC_0412.jpg.xmp`,
 /// perché `DSC_0412.NEF` e `DSC_0412.jpg` nella stessa cartella non devono finire nello stesso sidecar.
 pub fn percorso(foto: &Path) -> PathBuf {
     if foto.extension().and_then(|e| e.to_str()).is_some_and(|e| RAW.contains(&e.to_ascii_lowercase().as_str())) {
