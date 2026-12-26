@@ -155,6 +155,8 @@ const modo = () => document.querySelector('[name=modo]:checked').value;
 const testoIntero = () => $('testo').value.replace(/,\s*/g, ' ').trim();
 
 // ---------- miniature e scelta ----------
+// la griglia si riempie staccata: attaccata, WebKit ricalcola gli stili a ogni miniatura (secondi, con 2000 foto)
+function riempiGriglia(g, figli) { const dopo = g.nextSibling, padre = g.parentNode; g.remove(); g.replaceChildren(...figli); padre.insertBefore(g, dopo); }
 function tessera(f, i) {
   const b = el('button', { type: 'button', className: 'miniatura', title: f.percorso || 'Foto non raggiungibile: il disco è staccato o il file è stato spostato' });
   const nome = f.percorso ? f.percorso.split(/[\\/]/).pop() : 'non raggiungibile';
@@ -246,7 +248,7 @@ function mostraRisultati(r) {
     ? `«${r.libere.join('», «')}» non è nel dizionario: ricerca solo fra le parole già scritte`
     : '';
   ordine = [];
-  $('gruppi').replaceChildren(...r.gruppi.flatMap((g) => [
+  riempiGriglia($('gruppi'), r.gruppi.flatMap((g) => [
     el('h2', { className: 'scheda-t', title: g.cartella }, g.nome, ' ', el('span', { className: 'nota num', textContent: `· ${g.foto.length}` })),
     ...g.foto.map((f) => { const b = tessera(f, ordine.length); ordine.push(f); return b; }),
   ]));
@@ -334,7 +336,7 @@ function disegnaRaccolta() {
   ordine = aperta.foto;
   // i pulsanti si riusano: pindot.js ricorda lì da dove parte il ⇧clic
   const prima = new Map([...$('filaRaccolta').children].map((b) => [b.foto, b]));
-  $('filaRaccolta').replaceChildren(...aperta.foto.map((f, i) => {
+  riempiGriglia($('filaRaccolta'), aperta.foto.map((f, i) => {
     const b = prima.get(f) || tessera(f, i);
     b.foto = f;
     b.dataset.i = i;

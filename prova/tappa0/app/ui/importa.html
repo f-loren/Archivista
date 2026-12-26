@@ -168,6 +168,9 @@ function quando(prima, ultima) {
 function byte(n) { return n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.round(n / 1e6)} MB`; }
 function nomeBlocco(n) { return tipo === 'pellicola' ? (n === 1 ? 'rullino' : 'rullini') : (n === 1 ? 'sessione' : 'sessioni'); }
 
+// la griglia si riempie staccata: attaccata, WebKit ricalcola gli stili a ogni miniatura (secondi, con 2000 foto)
+function riempiGriglia(g, figli) { const dopo = g.nextSibling, padre = g.parentNode; g.remove(); g.replaceChildren(...figli); padre.insertBefore(g, dopo); }
+
 // ---------- 4.1 Inizio ----------
 let schedaCollegata = null;
 let impostazioni = null; // quelle salvate
@@ -264,7 +267,7 @@ function schermataScheda() {
   if (fuori) avvisi.push(fuori === 1 ? '1 esclusa in precedenza, «Importa lo stesso» la include' : `${fuori} escluse in precedenza, «Importa lo stesso» le include`);
   if (scheda.senza_data.length) avvisi.push(`${scheda.senza_data.length} file senza data restano sulla scheda: ${scheda.senza_data.slice(0, 5).join(', ')}${scheda.senza_data.length > 5 ? '…' : ''}`);
   $('avvisiScheda').replaceChildren(...avvisi.map((a) => Object.assign(document.createElement('div'), { textContent: a })));
-  $('anteprima').replaceChildren(...f.map((x) => tessera(x)));
+  riempiGriglia($('anteprima'), f.map((x) => tessera(x)));
   $('anteprima').parentElement.hidden = !f.length; // solo file senza data: niente scheda bianca vuota
 }
 for (const r of document.querySelectorAll('[name=tipo]')) r.onchange = () => {
@@ -328,7 +331,7 @@ function dividi() {
     b.setAttribute('aria-pressed', sel.has(i));
     fila.push(b);
   });
-  $('fila').replaceChildren(...fila);
+  riempiGriglia($('fila'), fila);
   aggiornaNonImportare();
 }
 // la scelta la fa pindot.js (data-scelta); qui solo ⌘A ed Esc quando il fuoco è fuori dalla griglia
@@ -383,7 +386,7 @@ function mostraDettagli() {
   $('dPrima').disabled = bloccoOra === 0;
   $('dDopo').disabled = bloccoOra === bl.length - 1;
   $('dDopo').textContent = tipo === 'pellicola' ? 'Rullino successivo' : 'Sessione successiva';
-  $('dFoto').replaceChildren(...scheda.foto.slice(a, b).map((f) => tessera(f)));
+  riempiGriglia($('dFoto'), scheda.foto.slice(a, b).map((f) => tessera(f)));
   $('dErrore').textContent = '';
 }
 function leggiDettagli() {

@@ -170,9 +170,7 @@ function tessera(f) {
 }
 
 function disegnaGriglia() {
-  const fr = document.createDocumentFragment();
-  for (const f of foto) fr.append(tessera(f));
-  $('griglia').replaceChildren(fr);
+  $('griglia').replaceChildren(...foto.map(tessera));
   $('sezTutte').hidden = !foto.length;
 }
 

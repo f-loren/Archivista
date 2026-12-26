@@ -3,10 +3,12 @@
 - Checklist:
   - [x] PR 8 unita (build Mac su macos-26-intel)
   - [x] Tre pagine sui pezzi nuovi; prova in Chromium e WebKitGTK con risposte finte (nessuno stile vecchio senza `app.js`)
+  - [x] Due giri di revisione in contesto pulito (5 difetti corretti) e prova nell'app compilata per Linux: Importa fino alla copia, Cerca, nuova raccolta, trascinamento; l'ultima correzione (griglie riempite staccate, per le schede da migliaia di foto) è provata ma non rivista
   - [ ] Prova nell'app vera sul Mac mini: aspetto, ⌥clic, scelta con ⌘ e ⇧, trascinamento nella raccolta, «Prova scorrimento»
-- Cambia rispetto a prima: col dito ogni tocco aggiunge o toglie; Spazio e Invio su una miniatura aggiungono o tolgono; i gruppi dei risultati stanno in una scheda sola
+- Cambia rispetto a prima: col dito ogni tocco aggiunge o toglie; Spazio e Invio su una miniatura aggiungono o tolgono; i gruppi dei risultati stanno in una scheda sola; dopo Esc il ⇧clic parte ancora dall'ultima foto cliccata
+- Limite noto (libreria): in Chromium (Windows) con 2000 foto in Dividi ogni clic costa circa 0,2 s
 - Dalla PR 8 i test di `nucleo` non girano più sul Mac in GitHub: vanno eseguiti sul Mac mini prima di ogni versione
-- Per PindotUI (da mandare dopo il sì dell'autore): miniatura non interattiva, ⌘A ed Esc fuori dalla griglia, due comandi con lo stesso nome e il doppio clic, scelta su più griglie
+- Per PindotUI (da mandare dopo il sì dell'autore): miniatura non interattiva, ⌘A ed Esc fuori dalla griglia, ancora del ⇧clic, due comandi con lo stesso nome e il doppio clic, peso della regola del passaggio del mouse, lentezza con molte miniature
 - Difetto noto: l'errore del riordino per trascinamento resta in cima alla raccolta e a pagina scorsa non si vede
 - Prossimo passo: unire la PR se l'autore approva
 
