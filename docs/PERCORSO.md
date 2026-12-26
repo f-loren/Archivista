@@ -48,8 +48,7 @@ Un'app per fotografi, digitale e pellicola, da pubblicare: nasce dall'unione di 
 - dici: sono cosciente di quello che c'è sulla pellicola
 - dietro: Ricorda gli ultimi valori del rullino
 - schermata: Dettagli
-- decisioni: N53, N54
-- aperto: Dove scrivere sviluppo e diluizione nel sidecar
+- decisioni: N53, N54, D145
 
 ### Tue o di altri?
 - tipo: domanda
@@ -104,8 +103,7 @@ Un'app per fotografi, digitale e pellicola, da pubblicare: nasce dall'unione di 
 - vincolo: Nessun tag da mettere a mano
 - vincolo: Tutto in locale sul Mac, niente cloud
 - dietro: Riconosce colore e soggetto; legge nome e dati del rullino
-- decisioni: T1, T2
-- aperto: Quale riconoscimento in locale basta per «natura» o «persone»: da provare
+- decisioni: T1, T2, D109
 
 ### Analisi dell'archivio
 - posto: Mac principale
@@ -168,6 +166,14 @@ Un'app per fotografi, digitale e pellicola, da pubblicare: nasce dall'unione di 
 - dietro: Scrive la correzione nel sidecar accanto alla foto
 - schermata: Risultati
 - decisioni: T2
+
+### Passata delle parole mie
+- posto: Mac principale o portatile
+- ramo: quando vuoi
+- fa: Scegli una cartella o una raccolta e fino a 7 parole tue, poi lavori una parola alla volta: sì, no o dubbio. Dopo i primi sì l'app propone le foto che somigliano; nel sidecar va solo ciò che confermi.
+- dietro: Ricorda le risposte e quali parole sono già passate su quale cartella
+- schermata: Passata
+- decisioni: D112, D113, D123, D126
 
 ### Raccolta
 - posto: Mac principale o portatile
@@ -277,7 +283,11 @@ Un'app per fotografi, digitale e pellicola, da pubblicare: nasce dall'unione di 
 - avviso: 3 foto nuove corrispondono alla raccolta. | Guarda
 - scelte: Torna a Risultati e scegli qualche foto.
 
+### Passata
+- descrizione: Una griglia con la parola in alto e le foto proposte per prime. Mockup: docs/mockup/passata.html.
+
 ## Decisioni
+- Le D sono nella tabella di docs/INTENZIONI.md
 - N45: Nomi originali dei file, estensione compresa
 - N46: Cartelle del modello d'archivio; rullini con la data della scansione
 - N47: Di altri: cartella a parte con scadenza, mai in archivio

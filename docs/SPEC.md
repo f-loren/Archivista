@@ -2,7 +2,7 @@
 
 > **Approvata dall'autore il 9/12/2026** (card «Approvo, mettila nel repo»). Prende il posto della SPEC di FotoTag del 31/10, ora nel repository di FotoTag (`docs/archivio/SPEC-fototag-2026-11.md`), ed è la SPEC anche della parte Importa che era di FotoOrdina. Le righe con **proposta** erano scelte fatte al posto dell'autore: approvate con la SPEC il 9/12; il segno resta per sapere da dove vengono. Aggiunta dopo l'approvazione: «Non importare» (D104, l'autore 9/12).
 
-Le decisioni non si ricopiano: «D88» rimanda alla tabella Decisioni di `docs/INTENZIONI.md` (D1-D96, dell'epoca FotoTag, in `docs/archivio/decisioni-fototag.md`), «N53» è una decisione di FotoOrdina per la parte Importa (D97): FotoOrdina è stata cancellata il 14/12/2026 con la sua tabella, e per quelle regole fa fede il testo di questa specifica. Il percorso passo per passo, con le parole dell'autore, è in `docs/PERCORSO.md`: questa specifica dice che cosa c'è in ogni schermata, come si comporta e come si prova. L'aspetto (colori, caratteri, spaziature) non ha ancora un `DESIGN.md`: per ora fanno fede i mockup in `docs/mockup/`.
+Le decisioni non si ricopiano: «D88» rimanda alla tabella Decisioni di `docs/INTENZIONI.md` (D1-D96, dell'epoca FotoTag, in `docs/archivio/decisioni-fototag.md`), «N53» è una decisione di FotoOrdina per la parte Importa (D97): FotoOrdina è stata cancellata il 14/12/2026 con la sua tabella, e per quelle regole fa fede il testo di questa specifica. Il percorso passo per passo, con le parole dell'autore, è in `docs/PERCORSO.md`: questa specifica dice che cosa c'è in ogni schermata, come si comporta e come si prova. L'aspetto è in `docs/DESIGN.md` (PindotUI, D161); i mockup in `docs/mockup/` valgono per la disposizione delle parti non ancora costruite. I testi sono in tono neutro, mai colloquiali (D161).
 
 ## 1. Obiettivo e perimetro
 
@@ -49,10 +49,10 @@ Un **blocco** è un rullino (pellicola) o una sessione (digitale): l'unità che 
 ## 4. Schermate
 
 ### 4.1 Inizio (D88, D92)
-- Titolo «Che cosa vuoi fare?», due pulsanti: **Importa** e **Cerca**. Con una scheda collegata, sotto Importa: «Scheda collegata: NIKON D750 · 23 foto · dal 14 al 16 nov 2025» e Importa è il pulsante predefinito (↩). L'app non passa mai da sola a Importa.
-- Senza scheda, Importa apre il pannello di macOS per scegliere una scheda o una cartella.
+- Titolo «Archivista», due comandi: **Importa** e **Cerca**. Con una scheda collegata, sotto Importa: «Scheda collegata: NIKON D750 · 23 foto · dal 14 al 16 nov 2025» e Importa è il pulsante predefinito (↩). L'app non passa mai da sola a Importa.
+- Senza scheda, Importa apre il pannello di sistema per scegliere una scheda o una cartella.
 - Sotto, al massimo una riga per ogni lavoro da solo, solo quando c'è qualcosa da dire: «Riconosciute 48 foto nuove», «2 rullini di altri si possono eliminare da domani. Vedi», «24 foto sincronizzate con l'archivio. Vedi», «Analisi dell'archivio: 12.400 di 87.791». Un clic apre la schermata del lavoro.
-- **Primo avvio** *(proposta)*: la prima volta che si preme Importa o Cerca, l'app chiede «Dove tieni le tue foto?» (pannello di macOS) e quella cartella diventa l'archivio. Copia di sicurezza e disco portatile restano facoltativi, nelle Impostazioni.
+- **Primo avvio** *(proposta)*: la prima volta che si preme Importa o Cerca, l'app chiede la «Cartella dell'archivio» (pannello di sistema) e quella cartella diventa l'archivio. Copia di sicurezza e disco portatile restano facoltativi, nelle Impostazioni.
 
 ### 4.2 Scheda inserita (N54)
 - Miniature della scheda, data del primo e dell'ultimo scatto, modello della fotocamera.
@@ -70,23 +70,23 @@ Un **blocco** è un rullino (pellicola) o una sessione (digitale): l'unità che 
 Un blocco alla volta, «Rullino 2 di 3». Tutto facoltativo tranne quanto detto sotto.
 - **Nome**: senza nome la cartella prende il solo giorno.
 - **Di chi**: Mie (predefinito) | Di altri. Di altri: il nome è quello del proprietario e il blocco va in Foto di altri, mai nell'archivio.
-- **Che cosa**: Personale (predefinito) | Lavoro. Lavoro chiede il **cliente** (obbligatorio, con suggerimenti dai clienti già usati) *(proposta)*.
+- **Tipo**: Personale (predefinito) | Lavoro. Lavoro chiede il **cliente** (obbligatorio, con suggerimenti dai clienti già usati) *(proposta)*.
 - Solo per i rullini: **pellicola** (da cui bianco e nero o colore), **ISO** di esposizione, **sviluppo** e **diluizione**. Si propone l'ultimo valore usato.
 - Solo per i rullini, facoltativi: **anno** (o anno e mese) in cui è stato scattato e **luogo**, scritti nel sidecar di ogni foto e cercabili; la cartella resta per data di scansione (D143, D55, D130).
 - **Stacca le selezionate**: le miniature scelte diventano un blocco a sé, con gli stessi dati, da mandare a un altro progetto (N55).
-- Pulsanti: «Rullino dopo» e **Copia**, sempre attivo; se a un lavoro manca il cliente, Copia porta a quel blocco e indica il campo.
+- Pulsanti: «Rullino successivo» e **Copia**, sempre attivo; se a un lavoro manca il cliente, Copia porta a quel blocco e indica il campo.
 - Il nome dato dopo l'importazione vive solo nel database e serve a Per sessione: la cartella non si rinomina (D55) *(proposta dalla rilettura)*.
 
 ### 4.5 Copia (N48, N56, N57, D91)
 - Dal Mac principale copia ogni blocco nell'archivio e nella copia di sicurezza insieme, con un avanzamento per disco. Ogni file copiato si rilegge e si confronta (sha256) con l'originale della scheda.
 - Senza l'archivio collegato Copia è spenta e dice perché. Si può saltare solo la copia di sicurezza: l'Inizio lo dice finché non è completa; «Completa la copia» copia dall'archivio quando il disco torna e confronta con gli sha256 presi dalla scheda all'importazione *(proposta dalla rilettura; dalla v0.2 la completa la sincronizzazione)*.
 - Due blocchi non condividono mai una cartella: il secondo dello stesso giorno e nome va in «2025-11-16 (2)». Due file con lo stesso nome nello stesso blocco (due fotocamere, contatore ripartito) fermano la Copia prima che parta, col motivo; un file già presente con lo stesso sha256 si salta *(proposta dalla rilettura)*.
-- Foto di altri: una copia sola, nella cartella scelta col pannello di macOS la prima volta che serve; restano fuori da Cerca.
+- Foto di altri: una copia sola, nella cartella scelta col pannello di sistema la prima volta che serve; restano fuori da Cerca.
 - Scheda tolta a metà: la copia si ferma col messaggio; ricollegata, riprende senza doppioni (giornale di FotoOrdina).
 - Alla fine: le cartelle pronte (§5), se ce ne sono «4 foto non importate restano solo sulla scheda» (D104), **Mostra nella cartella** e **Cerca fra le foto importate**, che apre i blocchi appena copiati come Per sessione (appena copiati sono RAW e scansioni, che non si riconoscono: le parole arrivano con le sviluppate).
 
 ### 4.6 Cerca (D84)
-- Titolo «Che cosa cerchi?», un campo, la scelta **Per tema** | **Per sessione** (predefinito: Per tema).
+- Titolo «Cerca», un campo, la scelta **Per tema** | **Per sessione** (predefinito: Per tema).
 - **Per tema**: due parole («bianco e nero natura») cercano in tutto l'archivio. Le parole cercate si riportano al dizionario (sinonimi, famiglie: «natura» trova anche «albero»); una foto corrisponde se ha tutte le parole. Una parola cercata che è l'inizio di più voci le cerca tutte («pesca» trova pesca e pesca sportiva, «tenda» tenda e tenda da campeggio); la voce intera cerca solo quella (l'autore 9/12). Le voci segnate `scrivi: false` (come «all'aperto») non si cercano. Una parola fuori dal dizionario cerca nelle didascalie e con SigLIP, alla soglia di oggi (1%, Aperta 10) *(proposta dalla rilettura)*. Anche una parola incompleta trova le voci che cominciano così («pesc» trova pesca), e gli accenti non contano («citta» trova città) (D118).
 - **Escludere e alternative** (D131): «senza <voce>» e «<voce> o <voce>», solo con voci del dizionario; «senza persone» toglie anche ciò che sta sotto. «senza» e «o» non valgono come prefissi (D129).
 - **Pastiglie** (D132): le voci scelte diventano pastiglie che si tolgono con un clic; con le voci del dizionario i risultati si aggiornano mentre si scrive.
@@ -100,7 +100,7 @@ Un blocco alla volta, «Rullino 2 di 3». Tutto facoltativo tranne quanto detto 
 - **Aggiungi parola** (D147) sulle foto selezionate: una voce del dizionario, scritta nel sidecar e protetta dal riconoscimento. Le parole mie entrano solo con la passata (§4.12).
 - **Non è questo** sulle foto selezionate (anche ⌫): escono da questa combinazione di parole, ora e nelle ricerche dopo; le singole parole della foto non cambiano (§6).
 - Nella **foto grande** le parole della foto hanno una ×: toglie la parola da quella foto e la segna come rifiutata, così il riconoscimento non la rimette (§6). Da tastiera (D150): le parole sono numerate, i tasti 1-9 le tolgono o le rimettono, Invio passa alla foto dopo, «Ripristina» torna alle parole del riconoscimento; ogni comando ha la sua voce di menu.
-- La foto grande mostra anche le raccolte in cui sta (un clic apre la raccolta) e le risposte delle parole mie: sì, no, dubbio, con la data (D149).
+- La foto grande mostra anche le raccolte in cui sta (un clic apre la raccolta) e le risposte delle parole mie: sì, no, dubbio, con la data (D149). Ha un campo **nota** per la foto, come la raccolta (D146, §4.8).
 - Spazio apre la foto grande; **Trova simili** (D79-D81) resta dal menu e dal clic destro, coi suoi limiti (300 foto, somiglianza 0,80). Oltre al blocco di partenza (D81) si possono nascondere i giorni vicini; «riparti da questa» rilancia da un risultato (D142).
 - **Aggiungi alla raccolta** (⌘L) sulle foto selezionate: raccolta nuova o una esistente.
 
@@ -141,7 +141,7 @@ Il riconoscimento dice che cosa c'è in una foto; le **parole mie** dicono che c
 - **Dove si apre**: dalla Raccolta e dai Risultati di Cerca per sessione, «Passata…» sulla cartella o sulla raccolta mostrata; anche dal menu Foto *(posizione: proposta)*.
 - **Inizio della passata**: l'utente scrive fino a 7 parole, nuove o già sue (completamento dalle parole mie esistenti). Sopra, il registro di quella cartella: quali parole ci sono già passate e quando, con quante foto confermate («calma · 12/12 · 14 foto»). Una parola già passata si può ripassare.
 - **Una parola alla volta**: la griglia della cartella con la parola in alto e «2 di 7». Un clic (o Spazio) segna sì; ⌥clic segna no; senza segno resta «non deciso». Le prime foto le sceglie l'utente; **da 3 sì** l'app mette in cima le foto che somigliano di più a quelle col sì e di meno a quelle col no, e le segna con un bordo tratteggiato «proposta» *(soglia e ordine: proposta)*. Ogni sì o no rifà l'ordine. Un terzo tasto, «Dubbio» (⇧clic o D), registra la foto come dubbia: resta nel registro del gusto ma non insegna e non conta fra le proposte giudicate (D126) *(gesto e conto: proposta)*.
-- **Fine di una parola**: «Parola dopo» o Invio. Si scrivono nel sidecar solo le foto col sì (D113). Il registro guadagna una riga: cartella o raccolta, parola, data, foto viste, sì, no.
+- **Fine di una parola**: «Parola successiva» o Invio. Si scrivono nel sidecar solo le foto col sì (D113). Il registro guadagna una riga: cartella o raccolta, parola, data, foto viste, sì, no.
 - **Interrompere**: «Fine passata» in qualunque momento. Le parole già chiuse restano nel registro; quella in corso vi entra con le foto confermate fin lì, segnata «interrotta».
 - **Con l'uso**: in Cerca una parola mia trova le foto confermate; sotto un divisorio «Forse (n)» mostra le foto di tutto l'archivio più vicine ai suoi esempi, con sì e no come nella passata *(proposta)*. Così la parola impara anche fuori dalla cartella dove è nata. Una foto col no non torna fra i «Forse».
 - **Nel sidecar**: `lr:hierarchicalSubject` con il ramo `Mie|calma` e `dc:subject` con `calma`, accanto alle parole del dizionario; i no stanno in `archivista:rifiutate` come le correzioni (§6) *(nome del ramo: proposta; nelle Impostazioni si può cambiare)*.
@@ -165,7 +165,7 @@ Il riconoscimento dice che cosa c'è in una foto; le **parole mie** dicono che c
 - **Con che cosa** (D100, D109, D120): specialisti per immagini più un nostro interprete, tutti in ONNX e uguali su Mac, Windows e Linux (D106). Gli specialisti sono SigLIP 2 base a 384 px (D105; impronte calcolate in sottofondo, D65), Places365 per interno ed esterno (regole `scena`), un rilevatore di oggetti per albero e fiore (regole `oggetti`), YuNet per i volti (quanti, quanto spazio occupano), D-FINE crowd per le persone, anche di spalle, e la saturazione media per il bianco e nero (sotto 12, come i tag fissi). Le scritte (regole `testo`) non si leggono nella v0.1: manca uno specialista scelto *(proposta del tagliando del 14/12, approvata il 15/12)*. Trova simili resta sulle impronte SigLIP. L'**interprete** è codice nostro: legge le uscite degli specialisti e, con le regole del dizionario (§6 bis), le traduce sempre nello stesso modo in parole del dizionario, mai fuori lista.
 - **Prima del codice, una prova senza Vision** (D109): sulle stesse 200 foto dell'archivio dell'autore etichettate a mano (criterio 13), gli specialisti in ONNX più l'interprete; si misurano parole giuste e secondi a foto sul Mac mini. *Storia:* la prova del 9/12 con Vision (`AppFotoTag/prova-D100/rapporto.md`, fuori dal repository) dava Vision + SigLIP 384 F1 0,913 a 0,28 s a foto contro Qwen3.5 2B 0,956 a 1,55 s, con SigLIP a 512 px peggio del 384. «Tag dettagliati…» con un modello che scrive (D105) è fuori dalla v0.1 (D109; Aperta 14). Per dopo: Xiaomi-Lens-0 (Apache 2.0, 4,6 miliardi di parametri, trova e ritaglia nella foto la cosa nominata) potrebbe evidenziare nella foto grande dove sta il soggetto cercato.
 - **Licenze dei modelli** (D58, D111; l'app è GPL 3.0): l'app non contiene modelli, li scarica al primo avvio mostrando nome e licenza di ognuno. Ammessi Apache 2.0, MIT, BSD e anche AGPL o GPL, compatibili con un'app GPL 3.0 aperta (per esempio YOLOv8s Open Images V7); un modello con licenza non commerciale si può scaricare con l'avviso «solo per ricerca». La licenza si verifica sulla pagina del modello prima di sceglierlo; di D-FINE si usano i pesi crowd, non quelli addestrati su Objects365, che il suo autore non dà per liberi.
-- **Correzioni** (D83): «Non è questo» registra la combinazione di parole della ricerca; la × nella foto grande toglie una parola e la segna come rifiutata. Nel sidecar le parole rifiutate stanno in un campo di Archivista (spazio dei nomi XMP proprio, `archivista:rifiutate`), così il riconoscimento non le rimette; valgono anche dopo uno spostamento della foto (identità per impronta) *(campo: proposta dalla rilettura)*. Si aggiunge una parola dai Risultati (D147). Una voce del dizionario tolta in un altro programma si segna in `archivista:rifiutate` come con la ×: l'app rilegge i sidecar cambiati fuori (data di modifica) (D151); le parole mie tolte altrove: Aperta 16.
+- **Correzioni** (D83): «Non è questo» registra la combinazione di parole della ricerca; la × nella foto grande toglie una parola e la segna come rifiutata. Nel sidecar le parole rifiutate stanno in un campo di Archivista (spazio dei nomi XMP proprio, `archivista:rifiutate`), così il riconoscimento non le rimette; valgono anche dopo uno spostamento della foto (identità per impronta) *(campo: proposta dalla rilettura)*. Accanto, `archivista:trovate` e `archivista:messe` dicono quali parole il riconoscimento ha trovato e quali ha aggiunto lui: solo le seconde si possono togliere da sole, e una trovata che poi manca è rifiutata. Si aggiunge una parola dai Risultati (D147). Una voce del dizionario tolta in un altro programma si segna in `archivista:rifiutate` come con la ×: l'app rilegge i sidecar cambiati fuori (data di modifica) (D151); le parole mie tolte altrove: Aperta 16.
 - **Dove si scrivono** riconoscimento e correzioni (D99, l'autore 8/12): da soli nel sidecar `.xmp` accanto alla foto, per tutti, senza impostazione e senza via; la foto non si tocca mai. Ogni parola, anche le parole mie, si scrive sia in `dc:subject` sia in `lr:hierarchicalSubject` (con la famiglia, §6 bis), perché darktable legge solo la gerarchia quando ci sono tutti e due (D121). Il database dell'app ne tiene una copia per cercare in fretta. Scrivere dentro JPG, TIFF e HEIC resta un comando esplicito (D4, «Scrivi nei file»).
 - **Nome del sidecar** *(proposta)*: per i RAW `DSC_0412.xmp` come oggi (D18); per JPG, TIFF e HEIC `DSC_0412.jpg.xmp`, perché in una cartella con `DSC_0412.NEF` e `DSC_0412.jpg` lo stesso nome servirebbe a due foto. Un sidecar che esiste già (Lightroom, darktable, Capture One) si aggiorna toccando solo i campi di Archivista, come oggi (§6 della SPEC di FotoTag).
 - **Dati del rullino** (D145): pellicola, ISO, sviluppo e diluizione si scrivono nel sidecar `.xmp` creato all'importazione accanto alla scansione, e in quelli delle conversioni arrivate dopo: come rami in `lr:hierarchicalSubject` (`Pellicola|HP5`, `ISO|1600`, `Sviluppo|Rodinal 1+50`, nomi tradotti D96) e come parole semplici in `dc:subject`. Anno vero e luogo (D143) e la nota (D146) vanno nel sidecar anche loro.
@@ -192,18 +192,20 @@ L'autore (8/12): un «dizionario univoco» che riconoscimento e modelli devono u
 
 ## 7. Dati
 
-Tutto nella cartella dati che Tauri dà all'app su ogni sistema (sul Mac `~/Library/Application Support/<id dell'app>/`, nella prova di oggi `org.archivista.tappa0`; D106) *(proposta: alla prima apertura l'app riprende il database di FotoTag, se c'è, con analisi, tag, serie e indice di ricerca)*. Tabelle di oggi: `accessi`, `cartelle`, `foto`, `originali`, `importati` (che tiene anche gli scatti lasciati fuori con «Non importare», D104). Nuove:
+Tutto nella cartella dati che Tauri dà all'app su ogni sistema (sul Mac `~/Library/Application Support/<id dell'app>/`, nella prova di oggi `org.archivista.tappa0`; D106) *(proposta: alla prima apertura l'app riprende il database di FotoTag, se c'è, con analisi, tag, serie e indice di ricerca)*. Il database è `archivista.db` (SQLite, tabelle in `nucleo/src/db.rs`); le importazioni stanno per ora in un file a parte, `importa.json`.
 
 | Tabella | Cosa tiene |
 |---|---|
-| `blocchi` | Rullino o sessione: nome, tipo, data, mie o di altri, personale o lavoro, cliente, pellicola, ISO, sviluppo, diluizione, cartella |
-| `raccolte`, `raccolta_foto` | Nome, data, ricerca d'origine; foto per impronta |
-| `correzioni` | Foto, tema, tolta |
-| `copie` | Per blocco e destinazione: completa o da completare |
-| `parole_mie` | Parola, sinonimi, data (§4.12; non ancora creata) |
-| `risposte` | Un evento per ogni risposta: foto (impronta), parola, sì, no, dubbio o tolto, data; mai cancellato (D123, §4.12) |
+| `foto` | Percorso, impronta, dimensione e date del file e del sidecar |
+| `scritte` | Per impronta, le parole scritte nei sidecar, campo per campo |
 | `impronte` | Le impronte già viste, per distinguere un file riscritto da una foto che ha cambiato nome |
-| `passate` | Cartella o raccolta, parola, data, foto viste, sì, no, interrotta (§4.12) |
+| `risposte` | Un evento per ogni risposta: foto (impronta), parola, sì, no, dubbio o tolto, data; mai cancellato (D123, §4.12) |
+| `passate` | Cartella o raccolta, parola, data, foto viste, sì, no, proposte giudicate, interrotta (§4.12) |
+| `raccolte`, `raccolta_foto` | Nome, data, ricerca d'origine; foto per impronta, con l'ordine (D144) |
+
+In `importa.json`: gli scatti importati, quelli lasciati fuori con «Non importare» (D104), i blocchi (rullino o sessione, coi loro dati) e l'importazione da riprendere (D93).
+
+Ancora da creare: `correzioni` (foto, tema, tolta) e `parole_mie` (parola, sinonimi, data; §4.12).
 
 ## 8. Architettura
 
@@ -293,4 +295,3 @@ Le decisioni prese stanno nella tabella Decisioni di `docs/INTENZIONI.md`; il te
 - Aperta 14: Qwen al momento della ricerca, dopo la v0.1 (D109).
 - Aperta 16: parole mie tolte in un altro programma (D151).
 - Aperta 17: albero delle parole e ultime raccolte sotto il campo vuoto di Cerca (D136).
-- Da registrare come superate: D19 (gruppi solo a mano: superata da N53 e N55), D9 per il nome dei file (N45).

@@ -1,0 +1,83 @@
+2026.12.10
+
+2026.12.10
+- Corretto: il doppio tocco sul pulsante Chiudi di un riquadro non attiva più ciò che sta sotto.
+- Corretto: su Safari 16 senza Popover, l'etichetta di un pulsante solo icona resta visibile dentro una finestra modale e il clic su un errore verso un campo nel riquadro non genera errori.
+- Corretto: disarma() non cancella annunci aria-live di altri avvisi; i nomi dei campi negli errori leggono anche aria-labelledby.
+- Corretto: la misura della barra considera la prima barra visibile, non aggiunge lunga a bar fissa da 760 px in su e filtra le mutazioni non pertinenti.
+- Corretto: showModal() non lascia attributi o scrollbarGutter sporchi se fallisce e delega al nativo sui dialog staccati; il menu gestisce getSelection() nullo; data-parole ignora nodi rimossi nello stesso giro.
+- Corretto: i collegamenti ad ancore verso i pannelli delle linguette rispettano aria-disabled, aria-busy, data-conferma e preventDefault() dell'app, anche se l'ascoltatore rimuove il collegamento.
+- Corretto: in gesti.js il gettone distingue il metodo HTTP (es. POST e DELETE sullo stesso indirizzo), riconosce select e textarea sensibili e gestisce gruppi di campi data-cambia omonimi.
+- Corretto: in miniature in-fila il segno di taglio segue l'altezza della foto anche in contenitori stretti.
+
+2026.12.9
+- Aggiunto: miniature, griglia di foto con la scelta (mouse, dito e tastiera con data-scelta; casella, collegamento o invio anche senza script). Togli la griglia, la spunta e i gesti di scelta dell'app.
+- Aggiunto: sopra la foto, pill in basso a sinistra, miniatura-n in alto a destra, usata ed esclusa. Togli le etichette dell'app sopra le foto.
+- Aggiunto: ricerca con le parole, un inp con data-parole; il modulo manda «a, b, c». Togli il campo a pillole dell'app.
+- Aggiunto: riepilogo, una card che resta in alto sotto la barra. Togli il riquadro fisso dell'app e il suo margine per il fuoco.
+- Aggiunto: taglio, un segno fra due foto in una griglia in-fila. Togli il segno di taglio dell'app.
+- Aggiunto: in window.pindotParole le parole togli, aggiunta, tolta, nessunaScelta, unaScelta, scelte.
+
+2026.12.8
+- Corretto: in WebKitGTK (le app su Linux) lo stato nella barra e l'errore dell'avanzamento prendono l'aspetto giusto anche quando cambia solo il testo: pindot.js commuta data-mosso sul figlio. Togli la classe che l'app commutava per ridisegnarli.
+- Corretto: fra due schermate con la stessa barra il secondo clic o tocco di un doppio non preme il comando comparso lì: vale solo su un comando che stava già lì con lo stesso nome, o col nome di quello premuto. La barra è un posto a sé, come finestre e avvisi. Togli il filtro dell'app sui doppi clic nei comandi della barra.
+- Corretto: con bar fissa, sotto i 760 px e senza ricerca, il nome non si tronca più a metà barra. Togli il ritocco dell'app al nome.
+- Cambiato: con compatta ciò che è spento si attenua al 55% invece che al 65%, così si distingue meglio da ciò che è attivo.
+
+2026.12.7
+- Corretto: con la barra la pagina non scorre più di 12 px: il body è flow-root. Togli il display:flow-root messo dall'app.
+- Corretto: con bar-stato i comandi della barra non vanno più a capo fra 760 e 794 px: al nome restano 160 invece di 240. Togli le regole dell'app che stringevano il nome.
+- Aggiunto: pannello alto, a tutta altezza anche con poco contenuto. Togli l'altezza messa dall'app.
+- Cambiato: una tabella senza thead non ha il filo sopra la prima riga. Togli la regola dell'app che lo levava.
+- Cambiato: nel messaggio i comandi accanto al testo stanno al centro in verticale. Togli l'align-self dell'app.
+- Cambiato: in opzione e casella l'anello del fuoco sta attorno a tutta l'etichetta. In una card senza pieno sta dentro. Togli le regole dell'app sul fuoco del controllo.
+- Aggiunto: un btn con role="radio" e aria-checked="true" ha l'aspetto di acceso. Togli lo stile dell'app per la voce scelta.
+- Corretto: il menu aperto da un comando della barra non copre il bordo della pillola.
+- Corretto: aperto da tastiera, il menu parte dalla prima voce che si può usare.
+- Aggiunto: window.pindotParole, per cambiare le parole scritte da pindot.js; va definito prima dello script.
+- Aggiunto: icone sliders-horizontal, copy, bring-to-front, send-to-back, minus, image-off, type, grid-3x3, panel-left-close, panel-right-close. Togli i simboli aggiunti dall'app.
+
+2026.12.6
+- Cambiato: con compatta pulsanti, ⋯, campi, voci di menu, righe di tabella e caselle sono più bassi e i testi un poco più leggeri; col dito le altezze restano da dito. Togli le regole dell'app che li abbassavano o alleggerivano.
+- Cambiato: con compatta ciò che è spento si legge meglio, e la voce scelta di un menu o di un'opzione ha solo il fondo, senza ombra; l'opzione non scelta non ha fondo. Metti le opzioni su una scheda e togli i ritocchi dell'app.
+- Cambiato: le cifre stanno in colonna solo in cifra, tendina-n, srow-a, avanzamento e nelle celle n di una tabella. Metti class="n" sulle colonne di numeri.
+- Cambiato: menu e riquadro hanno il fondo pieno, senza sfocatura.
+- Aggiunto: foglio ampio, la finestra larga per due colonne. Togli la larghezza messa dall'app.
+- Aggiunto: nudo, per un pulsante o una tendina senza fondo dentro una riga. Togli le regole dell'app che glielo levavano.
+- Aggiunto: casella, casella e pallino con la loro etichetta, senza scheda. Metti class="casella" sulla label e togli lo stile dell'app.
+- Aggiunto: bar fissa, la testata piena per le app da computer. Togli la testata disegnata dall'app.
+
+2026.12.5
+- Cambiato: con compatta pulsanti, scelte, interruttore, ⋯ e passi hanno misure loro e i pesi sono più leggeri; col dito le altezze restano da dito. Togli le regole dell'app che li rimpicciolivano o alleggerivano.
+- Aggiunto: piccolo e ampio, le grandezze del pulsante. Metti piccolo sui comandi dentro le righe e ampio sul principale della schermata.
+- Aggiunto: in compatta l'icona di un pulsante, prima o dopo la parola, sta più vicina al bordo. Togli i ritocchi dell'app.
+- Corretto: il tondo del passo è concentrico alla pillola, anche senza compatta: al telefono in una barra fitta il passo è 4 px più largo. Togli le regole che lo spostavano.
+
+2026.12.4
+- Corretto: ricaricando una pagina d'errore il testo torna anche se il suo indirizzo non è l'action del modulo, e non torna più dopo l'errore di un altro gesto.
+- Aggiunto: passo, i passi numerati nei comandi della barra. Togli le regole dell'app che li disegnavano.
+- Aggiunto: bar-stato, il terzo gruppo della barra per le informazioni. Mettilo al posto del gruppo dell'app, e togli la regola che lo nascondeva al telefono.
+- Aggiunto: pannello, la colonna di lato ferma sotto la barra. Usa aside class="pannello" e tieni nell'app solo le colonne.
+- Aggiunto: card pieno, per una scheda con titolo e campi. Togli la regola dell'app con lo stesso nome.
+- Aggiunto: drow sola, l'interruttore accanto ai pulsanti. Togli la card messa attorno.
+- Aggiunto: icone arrow-right, arrow-left-right, crop, download, info, redo-2. Togli il file di icone dell'app.
+
+2026.12.3
+- Aggiunto: licenza AGPL, in LICENZA.txt e in testa a pindot.js, gesti.js e pindot.css. Nessun cambio a stile e comportamenti; citala nel README dell'app.
+
+2026.12.2
+- Aggiunto: classe compatta, corpi più piccoli per le app da computer. Mettila su <html>.
+- Corretto: l'avanzamento in una card con titolo o paragrafi non ha più fili né rientro. Togli le regole che li annullavano.
+- Corretto: in drow con etichetta il ⋯ non va a capo. Togli il trow-tx messo al posto di drow-t, se serviva solo a questo.
+- Corretto: nella srow il ⋯ sta al centro della riga. Togli l'align-self sul ⋯.
+- Aggiunto: srighe brevi, per le date corte. Mettilo dove non c'è mai l'anno.
+- Corretto: al telefono tre comandi con la parola lasciano l'icona e stanno su una riga. Togli le regole che la nascondevano.
+- Cambiato: nei comandi della barra la conferma non allarga il pulsante, la domanda compare accanto. Aggiorna le prove che leggevano la parola nel pulsante.
+- Aggiunto: riga-link, il collegamento steso su tutta la riga. Togli lo ::after dell'app, il suo anello del fuoco e il position sul ⋯.
+- Aggiunto: window.pindot.disarma(). Togli il blur() usato per disarmare.
+- Corretto: con la ✕ della ricerca type="submit", Invio invia la ricerca invece di svuotarla. Usala per l'elenco filtrato dal server; togli il codice che ricaricava.
+- Aggiunto: data-resta, per un avviso che non va coperto. Mettilo su «Sessione scaduta».
+- Corretto: dopo un errore il testo torna anche con Indietro del browser.
+
+2026.12.1
+Prima versione: base, quindici pezzi, messaggio fisso, sezione che si apre, avanzamento, riquadro a comparsa, gesti di pagina.
