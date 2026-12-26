@@ -1,3 +1,15 @@
+## Consegna 2026-12-26 (thread «Adeguare l'interfaccia a PindotUI»)
+- Stato: ramo `claude/pindot-nuova`, da `main` dopo la PR 8. Libreria alla 2026.12.10; tolti `app/ui/app.js`, le miniature, la scelta, il taglio, il riquadro fisso e il campo a pillole scritti a mano: ora sono i pezzi di PindotUI
+- Checklist:
+  - [x] PR 8 unita (build Mac su macos-26-intel)
+  - [x] Tre pagine sui pezzi nuovi; prova in Chromium e WebKitGTK con risposte finte (nessuno stile vecchio senza `app.js`)
+  - [ ] Prova nell'app vera sul Mac mini: aspetto, ⌥clic, scelta con ⌘ e ⇧, trascinamento nella raccolta, «Prova scorrimento»
+- Cambia rispetto a prima: col dito ogni tocco aggiunge o toglie; Spazio e Invio su una miniatura aggiungono o tolgono; i gruppi dei risultati stanno in una scheda sola
+- Dalla PR 8 i test di `nucleo` non girano più sul Mac in GitHub: vanno eseguiti sul Mac mini prima di ogni versione
+- Per PindotUI (da mandare dopo il sì dell'autore): miniatura non interattiva, ⌘A ed Esc fuori dalla griglia, due comandi con lo stesso nome e il doppio clic, scelta su più griglie
+- Difetto noto: l'errore del riordino per trascinamento resta in cima alla raccolta e a pagina scorsa non si vede
+- Prossimo passo: unire la PR se l'autore approva
+
 ## Consegna 2026-12-25 (thread «Adeguare l'interfaccia a PindotUI»)
 - Stato: PR 7 unita in `main` il 25/12 su richiesta dell'autore. Le tre pagine usano PindotUI 2026.12.5 (`app/ui/pindot/`, non si modifica), `app/ui/app.css`, `app/ui/app.js` (ripiego WebKitGTK) e `docs/DESIGN.md` (D161)
 - Checklist:

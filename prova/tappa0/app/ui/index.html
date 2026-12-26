@@ -9,11 +9,12 @@
   .miniature { --mini-lato: 168px; }
   /* senza testo non occupa spazio, ma resta nella pagina per il lettore di schermo */
   .avanzamento:has(#impronte:empty) { position: absolute; }
-  /* il giudizio: parola sopra la foto (pill) e anello del suo colore; la proposta è tratteggiata */
-  .miniatura.si > img { outline: 3px solid var(--tinta-verde-pieno); }
-  .miniatura.no > img { outline: 3px solid var(--tinta-rosa-pieno); }
-  .miniatura.dubbio > img { outline: 3px solid var(--tinta-giallo-pieno); }
-  .miniatura.pr > img { outline: 2px dashed var(--inchiostro); outline-offset: 2px; }
+  /* il giudizio: parola sopra la foto (pill) e anello del suo colore; la proposta è tratteggiata.
+     Con .miniature davanti, se no il passaggio del mouse di pindot.css li copre */
+  .miniature .miniatura.si > img { outline: 3px solid var(--tinta-verde-pieno); }
+  .miniature .miniatura.no > img { outline: 3px solid var(--tinta-rosa-pieno); }
+  .miniature .miniatura.dubbio > img { outline: 3px solid var(--tinta-giallo-pieno); }
+  .miniature .miniatura.pr > img { outline: 2px dashed var(--inchiostro); outline-offset: 2px; }
 </style>
 </head>
 <body>

@@ -311,6 +311,9 @@ function dividi() {
   mostraSchermata('sDividi', '');
   intestaDividi();
   const fila = [];
+  // della stessa scheda le miniature si riusano: pindot.js ricorda lì da dove parte il ⇧clic
+  const prima = $('fila').di === scheda ? [...$('fila').querySelectorAll('.miniatura')] : [];
+  $('fila').di = scheda;
   scheda.foto.forEach((f, i) => {
     if (i > 0) {
       const t = document.createElement('button');
@@ -321,7 +324,7 @@ function dividi() {
       t.onclick = () => { tagli.has(i) ? tagli.delete(i) : tagli.add(i); dettagli = []; t.setAttribute('aria-pressed', tagli.has(i)); intestaDividi(); };
       fila.push(t);
     }
-    const b = tessera(f, i);
+    const b = prima[i] || tessera(f, i);
     b.setAttribute('aria-pressed', sel.has(i));
     fila.push(b);
   });

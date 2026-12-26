@@ -171,7 +171,11 @@ function segnaScelte() {
   if (!$('barraAgg').hidden) $('quante').textContent = `Aggiungi ${plurale(sel.size, 'foto', 'foto')}`;
 }
 // la scelta la fa pindot.js (data-scelta)
-document.addEventListener('scelta', (e) => { sel = new Set(e.detail.scelte.map((b) => +b.dataset.i)); segnaScelte(); });
+document.addEventListener('scelta', (e) => {
+  sel = new Set(e.detail.scelte.map((b) => +b.dataset.i));
+  segnaScelte();
+  if (!sel.size) chiudiAggiungi(); // senza foto la scheda creerebbe una raccolta vuota
+});
 function chiudiAggiungi() { $('barraAgg').hidden = true; comandi(); }
 function azzeraScelte() { sel = new Set(); segnaScelte(); chiudiAggiungi(); }
 
@@ -328,8 +332,12 @@ function disegnaRaccolta() {
   $('nomeRaccolta').value = r.nome;
   $('contaRaccolta').textContent = plurale(aperta.foto.length, 'foto', 'foto');
   ordine = aperta.foto;
+  // i pulsanti si riusano: pindot.js ricorda lì da dove parte il ⇧clic
+  const prima = new Map([...$('filaRaccolta').children].map((b) => [b.foto, b]));
   $('filaRaccolta').replaceChildren(...aperta.foto.map((f, i) => {
-    const b = tessera(f, i);
+    const b = prima.get(f) || tessera(f, i);
+    b.foto = f;
+    b.dataset.i = i;
     b.draggable = true;
     b.ondragstart = (e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; };
     b.ondragover = (e) => { e.preventDefault(); b.classList.add('sopra'); };
