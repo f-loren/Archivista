@@ -172,7 +172,8 @@ pub struct Riepilogo {
 }
 
 /// Prepara la copia e ne dà il riepilogo (N36). Si ferma se l'archivio non è collegato o se un blocco non va (SPEC §4.5).
-#[tauri::command]
+// (async): aspetta il registro fuori dal thread della finestra, che serve al riavvio dell'aggiornamento
+#[tauri::command(async)]
 pub fn prepara(app: tauri::AppHandle, tipo: Tipo, tagli: Vec<usize>, dettagli: Vec<Dettagli>, esclusi: Vec<String>) -> Result<Riepilogo, String> {
     let stato = app.state::<StatoImporta>();
     let scheda = stato.scheda.lock().map_err(|e| e.to_string())?;
@@ -210,7 +211,7 @@ pub async fn copia(app: tauri::AppHandle) -> Result<nucleo::importa::Esito, Stri
     .map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
+#[tauri::command(async)] // come prepara
 pub fn chiudi_senza_riprendere(app: tauri::AppHandle) -> Result<(), String> {
     let stato = app.state::<StatoImporta>();
     let _uno = stato.registro.lock().map_err(|e| e.to_string())?;

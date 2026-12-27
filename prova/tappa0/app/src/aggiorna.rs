@@ -35,9 +35,10 @@ pub async fn installa_aggiornamento(app: AppHandle) -> Result<(), String> {
         )
         .await
         .map_err(|e| format!("Scaricamento non riuscito: {e}"))?;
-    // il blocco del registro resta preso fino al riavvio: nessuna copia a metà, nessuna copia nuova
-    let stato = app.state::<StatoImporta>();
-    let _uno = stato.registro.try_lock().map_err(|_| "Copia in corso: aggiornamento possibile al termine")?;
+    // i due blocchi restano presi fino al riavvio: nessuna copia né scrittura a metà, nessuna nuova
+    let (importa, stato) = (app.state::<StatoImporta>(), app.state::<crate::Stato>());
+    let _uno = importa.registro.try_lock().map_err(|_| "Copia in corso: aggiornamento possibile al termine")?;
+    let _una = stato.scrittura.try_lock().map_err(|_| "Scrittura dei sidecar in corso: aggiornamento possibile al termine")?;
     nuova.install(byte).map_err(|e| format!("Installazione non riuscita: {e}"))?;
     app.restart()
 }

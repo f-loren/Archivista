@@ -25,6 +25,7 @@ struct Stato {
     siglip: Mutex<Option<nucleo::siglip::Siglip>>,
     impronte: Mutex<HashMap<String, Vec<f32>>>,
     db: Mutex<Option<Db>>, // si apre al primo uso
+    scrittura: Mutex<()>, // preso mentre si scrivono i sidecar: l'aggiornamento non riavvia a metà
 }
 
 #[derive(serde::Serialize)]
@@ -165,6 +166,8 @@ async fn scrivi_sidecar(app: tauri::AppHandle) -> Result<EsitoScrittura, String>
 }
 
 fn scrivi_tutti(app: &tauri::AppHandle) -> Result<EsitoScrittura, String> {
+    let stato = app.state::<Stato>();
+    let _una = stato.scrittura.lock().map_err(|e| e.to_string())?;
     let da = con_db(app, |db| db.da_scrivere())?;
     let mut esito = EsitoScrittura::default();
     esito.errori = da.errori;
