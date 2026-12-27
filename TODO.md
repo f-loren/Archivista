@@ -3,9 +3,11 @@
 - Checklist:
   - [x] Tagliando del 26/12: documenti riallineati, consegne vecchie in `docs/log-consegne.md`
   - [ ] Prova dell'interfaccia nuova sul Mac mini: aspetto, ⌥clic, scelta con ⌘ e ⇧, trascinamento nella raccolta, «Prova scorrimento», clic veri sulla passata («Scrivi» compreso), una scheda finta in Importa. Insieme, i test del nucleo, che GitHub non esegue più sul Mac
+  - [x] Aggiornamenti dall'app (D162, PR 13): sezione «Informazioni» dell'Inizio; test del nucleo sul Mac mini passati il 27/12 (114, 0 falliti); esce con la v0.0.2
+  - [ ] Aggiornamento vero sul Mac: si vede con la prima versione dopo la v0.0.2
   - [ ] Riconoscimento: portare in `main` il ramo `claude/analisi-archivio` (consegna in cima al suo TODO.md; conflitti attesi solo qui e in `docs/log-modelli.md`)
 - Già verificato (non rileggere): D118 e D129 sono scritte (`dizionario.rs`); D121 vale per le parole mie, per quelle riconosciute arriva col ramo dell'Analisi
-- Decisioni nuove: nessuna
+- Decisioni nuove: D162
 - Proposte aperte (in attesa del sì): README per la pagina GitHub; impronta più robusta (due TIFF non compressi, stesse misure, bordo uguale e senza metadati risultano la stessa foto; cambiarla tocca il formato condiviso con FotoTag); se le 100 foto controllate il 24/12 bastano per il criterio 13
 - Prossimo passo: la prova sul Mac mini
 
