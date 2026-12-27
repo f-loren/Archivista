@@ -91,7 +91,7 @@ const SEGNI = { si: ['sì', 'verde'], no: ['no', 'rosa'], dubbio: ['dubbio', 'gi
 let foto = [];          // { percorso, mini }
 let cartellaAperta = '';
 let impronteFatte = false;
-let passata = null;     // { parole, i, giudizi: Map percorso→'si'|'no'|'dubbio', proposteOra: Set, giudicate, giuste }
+let passata = null;     // { parole, i, giudizi: Map percorso→'si'|'no'|'dubbio', proposteOra: Set, daProposta: Set }
 
 async function apri() {
   if (passata) await finePassata(true); // riaprire a metà parola la chiude come interrotta
@@ -193,7 +193,7 @@ async function apriParola() {
   const parola = passata.parole[passata.i];
   const vecchi = r.esempi[parola] || {};
   passata.giudizi = new Map(foto.filter((f) => f.percorso in vecchi).map((f) => [f.percorso, vecchi[f.percorso]]));
-  passata.giudicate = 0; passata.giuste = 0;
+  passata.daProposta = new Set(); // foto giudicate mentre erano fra le proposte (criterio 23)
   $('parola').textContent = parola;
   $('passo').textContent = `${passata.i + 1} di ${passata.parole.length}`;
   $('barra').hidden = false;
@@ -233,10 +233,10 @@ async function giudica(p, valore) {
   try {
     await invoke('giudica', { parola: passata.parole[passata.i], foto: p, valore: nuovo });
   } catch (err) { $('conti').textContent = `Non salvato: ${err}`; return; }
-  if (nuovo === null) g.delete(p);
+  if (nuovo === null) { g.delete(p); passata.daProposta.delete(p); }
   else {
     // un dubbio non conta fra le proposte giudicate (criterio 23)
-    if (!g.has(p) && passata.proposteOra.has(p) && nuovo !== 'dubbio') { passata.giudicate++; if (nuovo === 'si') passata.giuste++; }
+    if (!g.has(p) && passata.proposteOra.has(p) && nuovo !== 'dubbio') passata.daProposta.add(p);
     g.set(p, nuovo);
   }
   await aggiorna();
@@ -245,10 +245,11 @@ async function giudica(p, valore) {
 async function chiudiParola(interrotta) {
   const parola = passata.parole[passata.i];
   const g = passata.giudizi;
+  const proposte = [...passata.daProposta].map((p) => g.get(p)); // conta il giudizio finale, non il primo
   await invoke('chiudi_parola', { passata: {
     cartella: cartellaAperta, parola, data: new Date().toLocaleDateString('sv'), viste: foto.length,
     si: [...g.values()].filter((v) => v === 'si').length, no: [...g.values()].filter((v) => v === 'no').length,
-    proposte_giudicate: passata.giudicate, proposte_si: passata.giuste, interrotta } });
+    proposte_giudicate: proposte.filter((v) => v !== 'dubbio').length, proposte_si: proposte.filter((v) => v === 'si').length, interrotta } });
 }
 
 async function parolaDopo(chiudi = true) {
