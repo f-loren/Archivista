@@ -10,7 +10,7 @@ use tauri_plugin_dialog::DialogExt;
 #[derive(Default)]
 pub struct StatoImporta {
     scheda: Mutex<Option<Scheda>>,
-    registro: Mutex<()>, // una scrittura del registro alla volta
+    pub(crate) registro: Mutex<()>, // una scrittura del registro alla volta
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Default, Clone)]

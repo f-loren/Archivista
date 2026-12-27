@@ -2,6 +2,7 @@
 // fatte in Rust e permette di segnare le foto parola per parola; da 3 sì propone le foto simili.
 // Uso per le misure: archivista-tappa0 --cartella <dir> --misura  (apre, scorre, stampa i numeri ed esce)
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod aggiorna;
 mod cerca;
 mod importa;
 use nucleo::db::{chiave, Db};
@@ -207,6 +208,7 @@ fn main() {
     };
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(avvio_args)
         .manage(Stato::default())
         .manage(importa::StatoImporta::default())
@@ -223,7 +225,8 @@ fn main() {
             importa::inizio, importa::leggi_impostazioni, importa::scegli_cartella, importa::salva_impostazioni, importa::apri_scheda, importa::prepara, importa::copia,
             importa::chiudi_senza_riprendere, importa::completa, importa::mostra,
             cerca::cerca, cerca::sessioni, cerca::foto_blocco, cerca::raccolte, cerca::aggiungi_a_raccolta, cerca::raccolta,
-            cerca::ordina_raccolta, cerca::togli_da_raccolta, cerca::rinomina_raccolta, cerca::elimina_raccolta])
+            cerca::ordina_raccolta, cerca::togli_da_raccolta, cerca::rinomina_raccolta, cerca::elimina_raccolta,
+            aggiorna::cerca_aggiornamento, aggiorna::installa_aggiornamento])
         .run(tauri::generate_context!())
         .expect("avvio di Tauri");
 }

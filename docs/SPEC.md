@@ -26,7 +26,7 @@ Le decisioni non si ricopiano: «D88» rimanda alla tabella Decisioni di `docs/I
 1. **Nessun file si elimina** dall'app. Le foto di altri scadute si segnalano: eliminarle è una scelta dell'utente, nel gestore dei file (N47).
 2. **Nessun file si rinomina** e nessun file esistente si sovrascrive (N45, N49). Unica eccezione: le esportazioni «nome.nef.jpg» diventano «nome.jpg» (N50). I sidecar restano accanto alla foto con lo stesso nome.
 3. **La scheda è in sola lettura** (E5 di FotoOrdina).
-4. **Tutto in locale** (D2): l'unico traffico di rete è il download dei modelli.
+4. **Tutto in locale** (D2): il solo traffico di rete è il download dei modelli e la ricerca delle versioni nuove su GitHub (D162), che non manda niente dell'utente.
 5. **Le foto non cambiano mai da sole.** Copia, sincronizzazione e cartelle vuote creano file e cartelle nuove dove il percorso lo dice. L'app aggiorna da sola solo i sidecar `.xmp`: riconoscimento, correzioni e raccolte (§6, D99, D103); dentro una foto si scrive solo col via dell'utente (D4).
 6. **Mai tutto insieme.** Ciò che lavora da solo si vede solo come una riga all'Inizio, che si apre a richiesta (D92). Ogni schermata ha un compito. Unica eccezione: la riga di ripasso delle parole mie, che propone una cosa da fare (D148, §4.12).
 7. **«Inizio» da ogni passo** riporta alla scelta, senza perdere ciò che si stava facendo: un'importazione a metà riprende da dove era (D93). Scorciatoia ⌘0 *(proposta)*.
@@ -135,6 +135,8 @@ Generali: archivio, copia di sicurezza, disco portatile (v0.2), cartella Foto di
 - **Ripasso** (D148): una riga all'Inizio («Ancora calma?») propone di ripassare le foto col sì da più di un anno d'uso; la risposta nuova si aggiunge, la vecchia resta (D123, D124). È l'eccezione alla regola 6 (§2).
 - **Ricollegare l'archivio** (D156): se il disco cambia nome o percorso, l'app confronta col database, mostra quante foto corrispondono e aggiorna i percorsi solo dopo il sì; nessun file si sposta.
 - **Archivio staccato** (D157): Cerca, Risultati e Raccolte funzionano dal database e dalle miniature salvate; foto grande, zip e scritture aspettano il disco.
+
+**Informazioni** (D162), sezione dell'Inizio: versione in uso e «Cerca aggiornamenti». L'app cerca da sola una volta a ogni apertura, e senza rete non dice niente. Se c'è una versione nuova la sezione si apre e il pulsante diventa «Aggiorna e riavvia»: scarica, controlla la firma, sostituisce l'app e la riapre. Con un'importazione o una copia in corso non parte. Per ora solo sul Mac, l'unico sistema con le Release.
 
 ### 4.12 Parole mie e passata (D112-D114, D123-D128; nella v0.1)
 Il riconoscimento dice che cosa c'è in una foto; le **parole mie** dicono che cosa ne pensa l'utente («calma», «mio stile», «da stampare»). Non le indovina nessun modello: l'app le impara dagli esempi che l'utente segna. Mockup: `docs/mockup/passata.html`.
