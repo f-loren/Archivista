@@ -108,7 +108,7 @@ pub(crate) fn file_in(cartella: &Path, tutti: &mut Vec<PathBuf>) -> std::io::Res
 
 /// Legge la scheda (o una cartella), sola lettura. Un video prende la data della foto che lo precede nella sua
 /// cartella (stesso contatore della fotocamera), così si copia col suo blocco (N42).
-// shortcut: la data EXIF si legge da JPG, TIFF e dai RAW in formato TIFF (NEF, DNG, ARW…); CR3 e HEIC finiscono senza data. Aggiungere un lettore quando una scheda vera li porta.
+// shortcut: la data EXIF si legge da JPG, TIFF e dai RAW in formato TIFF (NEF, DNG, ARW…); CR3, RAF, ORF, RW2 e HEIC finiscono senza data. Aggiungere un lettore quando una scheda vera li porta.
 pub fn leggi_scheda(cartella: &Path) -> std::io::Result<Scheda> {
     let mut tutti = vec![];
     file_in(cartella, &mut tutti)?;
