@@ -19,7 +19,7 @@ main > section.stretta { max-width: var(--larghezza-modulo); margin: 0 auto; }
 .miniature { --mini-lato: 140px; }
 /* muro di foto: la griglia prende tutta la finestra, il resto sta nella larghezza della barra */
 main.muro { max-width: none; }
-.muro .card, .muro .campi { width: 100%; max-width: var(--larghezza-pagina); margin-inline: auto; }
+.muro .card, .muro .campi, .muro .empty { width: 100%; max-width: var(--larghezza-pagina); margin-inline: auto; }
 /* il titolo di un gruppo sta fuori dalle schede: fondo pieno, se no il grigio cade sui puntini */
 .gruppo-t { justify-self: start; max-width: 100%; margin: 0; padding: var(--spazio-1) var(--spazio-4); border-radius: var(--scheda-angolo); background: var(--superficie); box-shadow: var(--ombra-bassa); overflow-wrap: anywhere; }
 /* risultati: una griglia sola, così la scelta vale per tutti i gruppi. Ogni gruppo ha le sue righe, alte almeno il lato

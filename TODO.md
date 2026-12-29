@@ -2,7 +2,8 @@
 - Stato: ramo `claude/vetro`, da `main` 2f2535d. PindotUI 2026.12.15 e aspetto «Vetro» in Cerca, Raccolta e Passata; i gesti non cambiano. Regole in docs/DESIGN.md
 - Checklist:
   - [x] Prova in Chromium e WebKitGTK con risposte finte, da 60 a 2000 foto; gesti confrontati con quelli di prima
-  - [ ] Prova nell'app vera sul Mac mini: vetro, fluidità con centinaia di foto, trascinamento nella raccolta
+  - [x] Prova nell'app vera sul Mac mini (29/12): 475 foto nella Passata, nessun fotogramma oltre 33 ms, come `main`; testi leggibili sul vetro, gesti giusti
+  - [x] Trascinamento nella Raccolta: non cambiava l'ordine, anche prima del vetro, perché lo intercettava Tauri. Corretto con `dragDropEnabled: false`, provato sul Mac; i file lasciati dal Finder sulla finestra si rifiutano (provato su Linux con eventi finti, sul Mac no)
 - Prossimo passo: unire la PR se l'autore approva
 
 ## Consegna 2026-12-29 (thread «Disegnare l'icona di Archivista»)
@@ -54,7 +55,7 @@
 - Quando torna il disco esterno: allineare la copia del Mac mini a `main` prima di lavorarci; togliere `Archivista-notte-2026-12-14` quando l'autore lo dice
 
 ## Difetti e limiti noti
-- Miniature in cache da 256 px: nel muro di foto (140 e 168 px) non arrivano al doppio, quindi sugli schermi fitti non sono al massimo della nitidezza
+- Miniature in cache da 256 px: nel muro di foto (140 e 168 px) sugli schermi fitti sono un po' morbide (visto sul Mac mini): ne servono almeno 340
 - Togliere un giudizio nella passata non scala i conti delle proposte (criterio 23)
 - In Chromium (Windows), con 2000 foto in Dividi, ogni clic costa circa 0,2 s
 - Aprire un blocco da Per sessione calcola la prima volta l'impronta di ogni foto e tiene occupato il database
