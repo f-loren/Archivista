@@ -63,6 +63,15 @@ const MIGRAZIONI: &[&str] = &[
         ordine INTEGER NOT NULL,
         PRIMARY KEY (raccolta, impronta)
     );",
+    // 4: ciò che ha riconosciuto l'Analisi (SPEC §4.9), anche per le foto accanto a cui non si scrive. `versione` = dizionario e
+    // soglia: con un'altra la foto si rifà. `rifiutata`: l'utente l'ha tolta dal sidecar, Cerca non la usa.
+    "CREATE TABLE analizzate (impronta TEXT PRIMARY KEY, versione TEXT NOT NULL);
+    CREATE TABLE riconosciute (
+        impronta TEXT NOT NULL,
+        voce TEXT NOT NULL,
+        rifiutata INTEGER NOT NULL,
+        PRIMARY KEY (impronta, voce)
+    );",
 ];
 
 #[derive(Debug)]
@@ -200,11 +209,7 @@ impl Db {
         let meta = std::fs::metadata(percorso).map_err(|e| format!("{p}: {e}"))?;
         let dimensione = i64::try_from(meta.len()).map_err(|_| format!("{p}: file troppo grande"))?;
         let mtime = nanosecondi(meta.modified().map_err(|e| format!("{p}: {e}"))?);
-        let nota: Option<(String, i64, i64)> = self
-            .conn
-            .query_row("SELECT impronta, dimensione, mtime_ns FROM foto WHERE percorso = ?1", [&k], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
-            .optional()
-            .map_err(sql)?;
+        let nota = self.nota(&k)?;
         if let Some((impronta, d, m)) = &nota {
             if *d == dimensione && *m == mtime {
                 return Ok(impronta.clone());
@@ -227,14 +232,27 @@ impl Db {
         Ok(impronta)
     }
 
+    /// Impronta, dimensione e data dell'ultima registrazione di un percorso (già passato da `chiave`).
+    fn nota(&self, chiave: &str) -> Result<Option<(String, i64, i64)>, String> {
+        self.conn
+            .query_row("SELECT impronta, dimensione, mtime_ns FROM foto WHERE percorso = ?1", [chiave], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .optional()
+            .map_err(sql)
+    }
+
+    /// Prima i percorsi già noti, il resto com'è: è l'ordine in cui registrare più foto (vedi `registra_tutte`).
+    pub fn noti_prima(&self, percorsi: &mut [PathBuf]) {
+        percorsi.sort_by_cached_key(|p| !matches!(self.impronta_di(p), Ok(Some(_))));
+    }
+
     /// Registra le foto di una cartella e restituisce gli errori, uno per foto. Prima i percorsi già noti: una copia di
     /// un file appena riscritto, vista per prima, farebbe sembrare già nota la sua impronta e le risposte non passerebbero.
     // shortcut: se la copia sta in un'altra cartella aperta prima di quella dell'originale succede lo stesso (le risposte
     // restano nel database sotto la vecchia impronta); se capita, ricontrollare qui tutti i percorsi noti.
     pub fn registra_tutte(&mut self, percorsi: &[PathBuf]) -> Vec<String> {
-        let mut in_ordine: Vec<&PathBuf> = percorsi.iter().collect();
-        in_ordine.sort_by_cached_key(|p| !matches!(self.impronta_di(p), Ok(Some(_))));
-        in_ordine.into_iter().filter_map(|p| self.registra(p).err()).collect()
+        let mut in_ordine = percorsi.to_vec();
+        self.noti_prima(&mut in_ordine);
+        in_ordine.iter().filter_map(|p| self.registra(p).err()).collect()
     }
 
     pub fn impronta_di(&self, percorso: &Path) -> Result<Option<String>, String> {
@@ -254,6 +272,53 @@ impl Db {
         let p = chiave(percorso)?;
         self.conn.execute("DELETE FROM foto WHERE percorso = ?1", [p]).map_err(sql)?;
         Ok(())
+    }
+
+    /// Le voci riconosciute in una foto, ciascuna col segno «rifiutata»; `None` se non è stata analizzata con questa versione.
+    pub fn riconosciute(&self, impronta: &str, versione: &str) -> Result<Option<Vec<(String, bool)>>, String> {
+        let fatta: bool = self
+            .conn
+            .query_row("SELECT EXISTS (SELECT 1 FROM analizzate WHERE impronta = ?1 AND versione = ?2)", (impronta, versione), |r| r.get(0))
+            .map_err(sql)?;
+        if !fatta {
+            return Ok(None);
+        }
+        let mut st = self.conn.prepare("SELECT voce, rifiutata FROM riconosciute WHERE impronta = ?1 ORDER BY rowid").map_err(sql)?;
+        let v = st.query_map([impronta], |r| Ok((r.get(0)?, r.get(1)?))).map_err(sql)?.collect::<Result<_, _>>().map_err(sql)?;
+        Ok(Some(v))
+    }
+
+    /// Le voci che l'utente ha tolto da questa foto, con qualunque versione sia stata analizzata.
+    pub fn rifiutate(&self, impronta: &str) -> Result<Vec<String>, String> {
+        let mut st = self.conn.prepare("SELECT voce FROM riconosciute WHERE impronta = ?1 AND rifiutata ORDER BY rowid").map_err(sql)?;
+        let v = st.query_map([impronta], |r| r.get(0)).map_err(sql)?.collect::<Result<_, _>>().map_err(sql)?;
+        Ok(v)
+    }
+
+    /// Mette le voci riconosciute al posto di quelle di prima. Tutto o niente: una foto a metà si rifà.
+    pub fn imposta_riconosciute(&mut self, impronta: &str, versione: &str, voci: &[(String, bool)]) -> Result<(), String> {
+        let tx = self.conn.transaction().map_err(sql)?;
+        tx.execute("INSERT INTO analizzate (impronta, versione) VALUES (?1, ?2) ON CONFLICT(impronta) DO UPDATE SET versione = excluded.versione", (impronta, versione)).map_err(sql)?;
+        tx.execute("DELETE FROM riconosciute WHERE impronta = ?1", [impronta]).map_err(sql)?;
+        {
+            let mut ins = tx.prepare("INSERT OR IGNORE INTO riconosciute (impronta, voce, rifiutata) VALUES (?1, ?2, ?3)").map_err(sql)?;
+            for (voce, rifiutata) in voci {
+                ins.execute((impronta, voce, rifiutata)).map_err(sql)?;
+            }
+        }
+        tx.commit().map_err(sql)
+    }
+
+    /// Quante parole ha una foto già analizzata con questa versione, se da allora il file non è cambiato; se no `None`.
+    /// Non apre il file: guarda dimensione e data.
+    pub fn gia_analizzata(&self, percorso: &Path, m: &std::fs::Metadata, versione: &str) -> Result<Option<usize>, String> {
+        let data = m.modified().map_err(|e| format!("{}: {e}", percorso.display()))?;
+        match self.nota(&chiave(percorso)?)? {
+            Some((impronta, d, mtime)) if d as u64 == m.len() && mtime == nanosecondi(data) => {
+                Ok(self.riconosciute(&impronta, versione)?.map(|v| v.iter().filter(|(_, rifiutata)| !rifiutata).count()))
+            }
+            _ => Ok(None),
+        }
     }
 
     /// Le parole che Archivista ha scritto in quel campo del sidecar della foto, in ordine.
@@ -319,6 +384,13 @@ impl Db {
         tx.execute("DELETE FROM scritte WHERE impronta = ?1 AND NOT EXISTS (SELECT 1 FROM foto WHERE impronta = ?1)", [vecchia]).map_err(sql)?;
         tx.execute("INSERT OR IGNORE INTO impronte (impronta) VALUES (?1)", [nuova]).map_err(sql)?;
         copia_risposte(&tx, vecchia, nuova)?;
+        // le parole riconosciute seguono la foto, se la nuova impronta non ha già le sue
+        if tx.execute("INSERT OR IGNORE INTO analizzate (impronta, versione) SELECT ?2, versione FROM analizzate WHERE impronta = ?1", (vecchia, nuova)).map_err(sql)? == 1 {
+            tx.execute("INSERT INTO riconosciute (impronta, voce, rifiutata) SELECT ?2, voce, rifiutata FROM riconosciute WHERE impronta = ?1 ORDER BY rowid", (vecchia, nuova)).map_err(sql)?;
+        }
+        for t in ["analizzate", "riconosciute"] {
+            tx.execute(&format!("DELETE FROM {t} WHERE impronta = ?1 AND NOT EXISTS (SELECT 1 FROM foto WHERE impronta = ?1)"), [vecchia]).map_err(sql)?;
+        }
         // le raccolte seguono la foto, allo stesso posto; la vecchia impronta esce solo quando nessun file la porta più
         tx.execute("INSERT OR IGNORE INTO raccolta_foto (raccolta, impronta, ordine) SELECT raccolta, ?2, ordine FROM raccolta_foto WHERE impronta = ?1", (vecchia, nuova)).map_err(sql)?;
         tx.execute("DELETE FROM raccolta_foto WHERE impronta = ?1 AND NOT EXISTS (SELECT 1 FROM foto WHERE impronta = ?1)", [vecchia]).map_err(sql)?;
@@ -333,7 +405,7 @@ mod test {
 
     /// Le tabelle con una colonna `impronta` che `cambia_impronta` sa spostare. Chi aggiunge una tabella con
     /// quella colonna deve aggiornare `cambia_impronta` e poi questo elenco.
-    const TABELLE_CON_IMPRONTA: &[&str] = &["foto", "impronte", "raccolta_foto", "risposte", "scritte"];
+    const TABELLE_CON_IMPRONTA: &[&str] = &["analizzate", "foto", "impronte", "raccolta_foto", "riconosciute", "risposte", "scritte"];
 
     fn cartella(nome: &str) -> std::path::PathBuf {
         static N: AtomicUsize = AtomicUsize::new(0);
@@ -383,6 +455,32 @@ mod test {
         let db = Db::in_memoria().unwrap();
         assert_eq!(versione(&db), MIGRAZIONI.len() as i64);
         assert_eq!(conta(&db, "foto"), 0);
+    }
+
+    #[test]
+    fn le_parole_riconosciute_valgono_per_una_versione_e_seguono_la_foto_riscritta() {
+        let d = cartella("riconosciute");
+        let foto = d.join("a.jpg");
+        std::fs::write(&foto, b"prima").unwrap();
+        let mut db = Db::in_memoria().unwrap();
+        let i = db.registra(&foto).unwrap();
+        let voci = vec![("natura.albero".to_string(), false), ("persona".to_string(), true)];
+        assert_eq!(db.riconosciute(&i, "v1").unwrap(), None);
+        db.imposta_riconosciute(&i, "v1", &voci).unwrap();
+        assert_eq!(db.riconosciute(&i, "v1").unwrap(), Some(voci.clone()));
+        assert_eq!(db.riconosciute(&i, "v2").unwrap(), None, "un dizionario nuovo rifà la foto");
+        assert_eq!(db.gia_analizzata(&foto, &std::fs::metadata(&foto).unwrap(), "v1").unwrap(), Some(1), "la rifiutata non conta");
+        let altro = d.join("b.jpg");
+        std::fs::write(&altro, b"ritoccata").unwrap();
+        assert_eq!(db.gia_analizzata(&foto, &std::fs::metadata(&altro).unwrap(), "v1").unwrap(), None, "il file è cambiato");
+        // senza parole è comunque analizzata
+        db.imposta_riconosciute("vuota", "v1", &[]).unwrap();
+        assert_eq!(db.riconosciute("vuota", "v1").unwrap(), Some(vec![]));
+
+        db.cambia_impronta(&foto, &i, "nuova").unwrap();
+        assert_eq!(db.riconosciute("nuova", "v1").unwrap(), Some(voci));
+        assert_eq!(db.riconosciute(&i, "v1").unwrap(), None);
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

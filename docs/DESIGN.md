@@ -18,7 +18,7 @@ L'aspetto è quello di PindotUI (la «Tela»): https://github.com/f-loren/Pindot
 - Testi: termine standard e tono neutro, mai colloquiali, niente punto in fondo alle scritte brevi.
 
 ## Parole
-Inizio · Importa · Cerca · rullino · sessione · Raccolta · Passata · Cartella.
+Inizio · Importa · Cerca · rullino · sessione · Raccolta · Passata · Cartella · Analisi (la schermata), Analizza (il comando) · file .xmp (nell'app non si dice «sidecar»).
 
 ## Licenza
 PindotUI è AGPL-3.0 (`app/ui/pindot/LICENZA.txt`); Archivista è GPL-3.0, che permette di unire le due (art. 13).

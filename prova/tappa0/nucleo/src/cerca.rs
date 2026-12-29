@@ -1,5 +1,6 @@
 //! Cerca per tema, i blocchi dei risultati e le raccolte (SPEC §4.6-4.8). Le parole di una foto sono quelle che
-//! Archivista ha scritto nel suo sidecar (`scritte`, campo `dc:subject`): finché il riconoscimento non le scrive, Cerca non trova niente.
+//! Archivista ha scritto nel suo sidecar (`scritte`, campo `dc:subject`) e quelle riconosciute dall'Analisi (`riconosciute`),
+//! anche per le foto accanto a cui non si scrive, tranne le parole che l'utente ha tolto.
 use crate::db::{sql, Db};
 use crate::dizionario::{normale, Dizionario, Ricerca};
 use std::collections::{BTreeMap, HashSet};
@@ -89,6 +90,21 @@ impl Db {
             let e = per_foto.entry(imp).or_insert((percorso, vec![]));
             e.1.push(normale(&valore));
         }
+        // le riconosciute di un file che non c'è più (ritoccato, quindi con un'altra impronta) non sono una foto da mostrare
+        let mut st = self
+            .conn
+            .prepare(
+                "SELECT r.impronta, r.voce, f.percorso FROM riconosciute r
+                 JOIN (SELECT impronta, MIN(percorso) AS percorso FROM foto GROUP BY impronta) f ON f.impronta = r.impronta
+                 WHERE NOT r.rifiutata",
+            )
+            .map_err(sql)?;
+        for riga in st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?))).map_err(sql)? {
+            let (imp, voce, percorso) = riga.map_err(sql)?;
+            if let Some(v) = diz.voce(&voce) {
+                per_foto.entry(imp).or_insert((Some(percorso), vec![])).1.push(normale(&v.it));
+            }
+        }
         let mut v: Vec<Trovata> = per_foto
             .into_iter()
             .filter(|(_, (_, ha))| {
@@ -97,6 +113,13 @@ impl Db {
             })
             .map(|(impronta, (percorso, _))| Trovata { impronta, percorso })
             .collect();
+        // una cartella spostata o rinominata lascia nel database anche i percorsi vecchi: si mostra il primo che esiste
+        for t in &mut v {
+            let percorsi = self.percorsi_di(&t.impronta)?;
+            if percorsi.len() > 1 {
+                t.percorso = percorsi.iter().find(|p| Path::new(p).exists()).or(percorsi.first()).cloned();
+            }
+        }
         v.sort_by(|a, b| a.percorso.cmp(&b.percorso));
         Ok(v)
     }
@@ -256,6 +279,20 @@ mod test {
         assert_eq!(trova(&db, "sea"), ["i2"]); // l'inglese della stessa voce
         assert_eq!(trova(&db, "mia"), ["i2"]); // parola fuori dal dizionario: cerca fra le parole scritte (parole mie)
         assert_eq!(trova(&db, ""), Vec::<String>::new());
+    }
+
+    #[test]
+    fn trova_le_riconosciute_ma_non_le_rifiutate() {
+        let (mut db, d) = (db(), diz());
+        let id = |it: &str| d.voci().iter().find(|v| v.scrivi && v.it == it).unwrap().id.clone();
+        db.conn.execute("INSERT INTO foto (percorso, impronta, dimensione, mtime_ns) VALUES ('/a/4.jpg', 'i4', 1, 1)", []).unwrap();
+        db.imposta_riconosciute("i4", "v", &[(id("quercia"), false), (id("mare"), true), ("voce tolta dal dizionario".into(), false)]).unwrap();
+        db.imposta_riconosciute("i2", "v", &[(id("quercia"), false)]).unwrap(); // si somma alle scritte
+        db.imposta_riconosciute("senza file", "v", &[(id("quercia"), false)]).unwrap();
+        assert_eq!(trova(&db, "quercia"), ["i3", "i1", "i2", "i4"]);
+        assert_eq!(trova(&db, "natura"), trova(&db, "quercia"));
+        assert_eq!(trova(&db, "mare"), ["i2"]);
+        assert_eq!(trova(&db, "mare quercia"), ["i2"]);
     }
 
     #[test]

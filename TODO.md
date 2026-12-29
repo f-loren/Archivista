@@ -1,11 +1,15 @@
+## Consegna 2026-12-29 (thread «Aggiungere Analizza ad Archivista»)
+- Stato: PR 17, ramo `claude/analizza` su `main`, versione 0.0.4: schermata «Analizza». Provata su Linux e sul Mac mini, su copie. Dettagli nella voce «Tappa 4» qui sotto
+- Prossimo passo: unirla se l'autore approva; poi il tag `v0.0.4` dall'Air e la prima cartella vera, scelta da lui. Sul Toshiba nessun .xmp senza un suo sì a parte
+
 ## Consegna 2026-12-29 (thread «Adeguare l'interfaccia a PindotUI»)
-- Stato: ramo `claude/pindot-2026-12-14`, PR aperta su `main`, non unita. Libreria alla 2026.12.14 (richiesta dell'autore del 29/12 per tutti i suoi progetti)
+- Stato: ramo `claude/pindot-2026-12-14`, PR 14 unita il 29/12. Libreria alla 2026.12.14 (richiesta dell'autore del 29/12 per tutti i suoi progetti)
 - Checklist:
   - [x] Libreria copiata con `strumenti/copia.sh`; nessuna regola dell'app da togliere
   - [x] Tinte di stato della passata: «sì» verde, «dubbio» arancio (prima giallo), «no» senza tinta e senza anello, con la foto attenuata (prima rosa, che ora vale «mancante»)
   - [x] Prova in Chromium e WebKitGTK con risposte finte
   - [ ] Prova nell'app vera sul Mac mini (resta quella del 26/12)
-- Prossimo passo: unire la PR se l'autore approva
+- Prossimo passo: la prova nell'app vera
 
 ## Consegna 2026-12-26 (thread «Fare la manutenzione di Archivista») · IN CORSO
 - Stato: `main` a 964325a, compila su Mac, Windows e Linux. Dentro: Importa, Cerca con risultati e raccolte, passata delle parole mie, interfaccia su PindotUI 2026.12.10. L'unica versione uscita è la v0.0.1, che ha solo la passata di prova
@@ -15,6 +19,7 @@
   - [x] Aggiornamenti dall'app (D162, PR 13): sezione «Informazioni» dell'Inizio; test del nucleo sul Mac mini passati il 27/12 (114, 0 falliti); esce con la v0.0.2
   - [ ] Aggiornamento vero sul Mac: si vede con la prima versione dopo la v0.0.2
   - [ ] Riconoscimento (PR 12, unita il 29/12): piano della taggazione approvato dall'autore il 29/12, in quattro tappe: la PR 12; modelli scaricati dall'app (PR 16, v0.0.3; i due file nostri sono nella Release `modelli-1`, scaricamento e ripresa provati); prova con darktable; schermata «Analizza» che riconosce e scrive da sola (v0.0.4)
+    - **Tappa 4, «Analizza» (PR 17, ramo `claude/analizza`)**: scritta e provata su Linux con l'app vera e i modelli veri, 25 foto di esempio: fermata, ripresa, aiutante chiuso a forza a metà, seconda analisi senza cambiare niente, foto identiche. Provata sul Mac mini su copie: 1,5 s a foto, prima preparazione dei modelli 2-3 minuti, poi mezzo minuto; circa 4 GB di memoria. Con darktable vero una parola tolta resta tolta, un file riscritto dal suo catalogo non toglie niente da Cerca. Con «after edit» darktable riscrive il .xmp già importando la foto (da lì Archivista lo salta come di un altro programma) e può cancellarlo cambiando solo le stelle. Manca la prima cartella vera, che lancia l'autore
     - `nucleo/src/analisi.rs` trova le foto e dà le parole, `scrittura.rs` le mette nei sidecar, comando `cargo run --release -p nucleo --bin analisi -- <modelli> <cartella foto> <risultati.tsv> [--scrivi]`; senza `--scrivi` accanto alle foto non scrive niente; rilanciato riprende
     - Con `--scrivi` salta, come «Scrivi», le foto con un sidecar di un altro programma o con dati propri dentro (`sidecar::motivo_per_saltare`), e dice prima quante e perché. Nessun sidecar di darktable si aggiorna più
     - Che cosa ha messo Archivista sta nel sidecar (`archivista:trovate`, `messe`, `rifiutate`), non nel database: una parola a mano non si toglie, una tolta non torna
@@ -29,7 +34,7 @@
 - Importa: selezione a rettangolo, «Stacca le selezionate», scatto vuoto in Dividi, «Cerca fra le foto importate», data di scatto senza leggere il RAW intero
 - Cerca e Risultati: Non è questo, foto grande con Spazio, Trova simili, Mescola, «n risultati più deboli» e SigLIP per le parole fuori dizionario, albero delle parole (Aperta 17), blocchi vecchi coi profili in Per sessione
 - Raccolta: `Serie|nome` nei sidecar (D103, criterio 16), zip (D144), nota (D146), «n foto nuove corrispondono»
-- Analisi: schermata, ore di lavoro (D154), processo aiutante (D153), resoconto nell'app (D152; il comando lo stampa già), parole riconosciute nel database perché Cerca le trovi
+- Analisi: ore di lavoro (D154), finestra chiusa (D155), conto per pellicola, digitali e lavoro, parole tolte altrove senza rifare l'analisi (D151)
 - HEIC con libheif (D158); importazione del database di FotoTag (SPEC §7); le altre funzioni D131-D160
 - Prova del gusto sulle foto dell'autore, poi leggere le tabelle `risposte` e `passate` (criterio 23; decide D128)
 - Prova senza Vision sulle 200 foto (criterio 13): le foto stanno sul disco esterno, oggi non collegabile

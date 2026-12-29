@@ -3,6 +3,7 @@
 // Uso per le misure: archivista-tappa0 --cartella <dir> --misura  (apre, scorre, stampa i numeri ed esce)
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod aggiorna;
+mod analisi;
 mod cerca;
 mod importa;
 mod modelli;
@@ -40,6 +41,8 @@ struct Avvio {
     misura: bool,
 }
 
+const DATABASE: &str = "archivista.db";
+
 fn cache(app: &tauri::AppHandle) -> PathBuf {
     app.path().app_cache_dir().unwrap_or_else(|_| std::env::temp_dir()).join("miniature")
 }
@@ -48,7 +51,7 @@ fn con_db<T>(app: &tauri::AppHandle, f: impl FnOnce(&mut Db) -> Result<T, String
     let stato = app.state::<Stato>();
     let mut db = stato.db.lock().map_err(|e| e.to_string())?;
     if db.is_none() {
-        *db = Some(Db::apri(&app.path().app_data_dir().map_err(|e| e.to_string())?.join("archivista.db"))?);
+        *db = Some(Db::apri(&app.path().app_data_dir().map_err(|e| e.to_string())?.join(DATABASE))?);
     }
     f(db.as_mut().unwrap())
 }
@@ -76,6 +79,17 @@ async fn apri(app: tauri::AppHandle, cartella: String) -> Result<Esito, String> 
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Il nome in cache della miniatura di ogni foto; `None` se il file non si apre.
+#[tauri::command]
+async fn miniature(app: tauri::AppHandle, foto: Vec<PathBuf>) -> Result<Vec<Option<String>>, String> {
+    let c = cache(&app);
+    tauri::async_runtime::spawn_blocking(move || {
+        nucleo::miniature::tutte(&foto, &c).into_iter().map(|m| Some(m.ok()?.file_name()?.to_string_lossy().into_owned())).collect()
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 /// Calcola (o legge dalla cache) le impronte SigLIP delle foto; avvisa la finestra a ogni foto con l'evento «impronte».
@@ -203,6 +217,11 @@ fn registra(app: tauri::AppHandle, testo: String, esci: bool) {
 }
 
 fn main() {
+    // l'app che fa da aiutante per l'Analisi (D153): niente finestra
+    let mut argomenti = std::env::args_os().skip(1);
+    if argomenti.next().is_some_and(|a| a == nucleo::aiutante::ARGOMENTO) {
+        return nucleo::aiutante::aiutante(argomenti);
+    }
     let args: Vec<String> = std::env::args().collect();
     let avvio_args = Avvio {
         cartella: args.iter().position(|a| a == "--cartella").and_then(|i| args.get(i + 1).cloned()),
@@ -215,6 +234,7 @@ fn main() {
         .manage(Stato::default())
         .manage(importa::StatoImporta::default())
         .manage(modelli::Scaricamento::default())
+        .manage(analisi::StatoAnalisi::default())
         .register_uri_scheme_protocol("mini", |ctx, req| {
             // solo i nomi che fa nome_cache (esadecimale + .jpg): niente «..», sottocartelle o altri file
             let nome = req.uri().path().trim_start_matches('/').to_string();
@@ -224,12 +244,13 @@ fn main() {
                 None => tauri::http::Response::builder().status(404).body(vec![]).unwrap(),
             }
         })
-        .invoke_handler(tauri::generate_handler![apri, impronte, proposte, registro, giudica, chiudi_parola, scrivi_sidecar, avvio, registra,
+        .invoke_handler(tauri::generate_handler![apri, miniature, impronte, proposte, registro, giudica, chiudi_parola, scrivi_sidecar, avvio, registra,
             importa::inizio, importa::leggi_impostazioni, importa::scegli_cartella, importa::salva_impostazioni, importa::apri_scheda, importa::prepara, importa::copia,
             importa::chiudi_senza_riprendere, importa::completa, importa::mostra,
             cerca::cerca, cerca::sessioni, cerca::foto_blocco, cerca::raccolte, cerca::aggiungi_a_raccolta, cerca::raccolta,
             cerca::ordina_raccolta, cerca::togli_da_raccolta, cerca::rinomina_raccolta, cerca::elimina_raccolta,
             modelli::stato_modelli, modelli::scarica_modelli,
+            analisi::stato_analisi, analisi::resoconto_analisi, analisi::analizza, analisi::ferma_analisi,
             aggiorna::cerca_aggiornamento, aggiorna::installa_aggiornamento])
         .run(tauri::generate_context!())
         .expect("avvio di Tauri");
