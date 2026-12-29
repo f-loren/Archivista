@@ -11,8 +11,7 @@ const LUNGHEZZA_TESTO: usize = 64; // come la prova D100 in Python (padding max_
 
 pub struct Siglip {
     vista: Session,
-    testo: Option<Session>, // None con solo_vista: il modello del testo pesa 1,1 GB e la passata non lo usa
-    tok: tokenizers::Tokenizer,
+    testo: Option<(Session, tokenizers::Tokenizer)>, // None con solo_vista: il modello del testo pesa 1,1 GB e l'app non lo usa
 }
 
 type R<T> = Result<T, String>;
@@ -37,7 +36,7 @@ impl Siglip {
         Self::carica_con(cartella, true)
     }
 
-    /// Solo il modello delle immagini: basta per le impronte e si carica in pochi secondi.
+    /// Solo il modello delle immagini (un file: `modelli::VISTA`): basta per le impronte e per l'analisi.
     pub fn solo_vista(cartella: &Path) -> R<Self> {
         Self::carica_con(cartella, false)
     }
@@ -65,8 +64,11 @@ impl Siglip {
         };
         Ok(Siglip {
             vista: sessione(&std::env::var("ARCHIVISTA_VISTA").unwrap_or("vision_model_fisso.onnx".into()), true)?,
-            testo: if con_testo { Some(sessione("text_model.onnx", false)?) } else { None },
-            tok: tokenizers::Tokenizer::from_file(cartella.join("tokenizer.json")).map_err(e)?,
+            testo: if con_testo {
+                Some((sessione("text_model.onnx", false)?, tokenizers::Tokenizer::from_file(cartella.join("tokenizer.json")).map_err(e)?))
+            } else {
+                None
+            },
         })
     }
 
@@ -90,19 +92,20 @@ impl Siglip {
     }
 
     pub fn testo(&mut self, frase: &str) -> R<Vec<f32>> {
-        let enc = self.tok.encode(frase, true).map_err(e)?;
-        let pad = self.tok.token_to_id("<pad>").unwrap_or(0) as i64;
+        let (testo, tok) = self.testo.as_mut().ok_or("modello del testo non caricato")?;
+        let enc = tok.encode(frase, true).map_err(e)?;
+        let pad = tok.token_to_id("<pad>").unwrap_or(0) as i64;
         let mut ids: Vec<i64> = enc.get_ids().iter().map(|&i| i as i64).take(LUNGHEZZA_TESTO).collect();
         ids.resize(LUNGHEZZA_TESTO, pad);
         let t = Tensor::from_array(([1usize, LUNGHEZZA_TESTO], ids)).map_err(e)?;
-        let out = self.testo.as_mut().ok_or("modello del testo non caricato")?.run(ort::inputs![t]).map_err(e)?;
+        let out = testo.run(ort::inputs![t]).map_err(e)?;
         vettore(&out)
     }
 
     pub fn descrivi(&self) -> String {
         let nomi = |s: &Session| format!("in {:?} out {:?}", s.inputs().iter().map(|o| o.name().to_string()).collect::<Vec<_>>(),
             s.outputs().iter().map(|o| o.name().to_string()).collect::<Vec<_>>());
-        format!("vista: {} · testo: {}", nomi(&self.vista), self.testo.as_ref().map_or("non caricato".into(), nomi))
+        format!("vista: {} · testo: {}", nomi(&self.vista), self.testo.as_ref().map_or("non caricato".into(), |(t, _)| nomi(t)))
     }
 }
 

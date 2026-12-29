@@ -1,5 +1,6 @@
 #!/bin/sh
-# Esporta YOLOv8s-OIV7 in ONNX (una volta; il risultato va in /modelli/yolov8s-oiv7.onnx dell'immagine del server).
+# Esporta YOLOv8s-OIV7 in ONNX: per l'immagine del server, e per la Release `modelli-1` da cui lo scarica l'app.
+# Il file contiene la data: rifatto ha un altro sha256, quindi per l'app vale quello pubblicato (`nucleo/src/modelli.rs`).
 # Su Hugging Face un ONNX già pronto non c'è. Fonte: yolov8s-oiv7.pt ufficiale di Ultralytics (release ultralytics/assets v8.3.0,
 # AGPL-3.0, compatibile con la GPL-3.0 di Archivista perché resta un file separato, mai incluso nel repository).
 # Provato il 15/12/2026 su Python 3.13: l'uscita coincide con l'ONNX di riferimento (massima differenza 1e-6 sulle classi, 1e-3 sulle caselle in pixel).

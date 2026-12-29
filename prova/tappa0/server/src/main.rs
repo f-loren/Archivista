@@ -3,7 +3,7 @@
 
 mod scarica;
 
-use nucleo::{parole, dizionario::Dizionario, interprete::Regole, siglip::Siglip, specialisti::{self, Specialisti}};
+use nucleo::{modelli, parole, dizionario::Dizionario, interprete::Regole, siglip::Siglip, specialisti::Specialisti};
 use serde::{Deserialize, Serialize};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -87,25 +87,23 @@ fn main() {
     });
 }
 
-fn prepara(modelli: &Path) -> Result<Pronto, String> {
+fn prepara(cartella: &Path) -> Result<Pronto, String> {
     let t = Instant::now();
-    scarica::assicura(modelli)?;
-    specialisti::scarica_modelli(modelli)?;
-    let oiv7 = modelli.join(specialisti::F_OIV7);
+    let [vista, testo, tokenizer] = &scarica::SIGLIP;
+    eprintln!("controllo dei modelli: quelli che mancano si scaricano");
+    modelli::scarica(&[vista, testo, tokenizer, &modelli::YUNET, &modelli::DFINE, &modelli::PLACES], cartella, |_| ())?;
+    let oiv7 = cartella.join(modelli::OIV7.file);
     if !oiv7.exists() && Path::new(OIV7_NELL_IMMAGINE).exists() {
         let tmp = oiv7.with_extension("part");
         std::fs::copy(OIV7_NELL_IMMAGINE, &tmp).and_then(|_| std::fs::rename(&tmp, &oiv7)).map_err(|e| format!("{}: {e}", oiv7.display()))?;
     }
-    let siglip = Siglip::carica(modelli)?;
-    let specialisti = Specialisti::carica(modelli)?;
+    let siglip = Siglip::carica(cartella)?;
+    let specialisti = Specialisti::carica(cartella)?;
     eprintln!("modelli caricati in {:.1} s", t.elapsed().as_secs_f32());
     let json = include_str!("../../../../Risorse/dizionario.json");
     let (dizionario, regole) = (Dizionario::leggi(json)?, Regole::leggi(json)?);
-    let t = Instant::now();
-    let siglip = Mutex::new(siglip);
-    let frasi = parole::codifica_frasi(&mut siglip.lock().unwrap(), &dizionario, modelli)?;
-    eprintln!("{} frasi del dizionario pronte in {:.1} s", frasi.len(), t.elapsed().as_secs_f32());
-    Ok(Pronto { siglip, specialisti: Mutex::new(specialisti), regole, dizionario, frasi })
+    let frasi = parole::frasi_codificate(&dizionario)?;
+    Ok(Pronto { siglip: Mutex::new(siglip), specialisti: Mutex::new(specialisti), regole, dizionario, frasi })
 }
 
 fn gestisci(mut rq: tiny_http::Request) {

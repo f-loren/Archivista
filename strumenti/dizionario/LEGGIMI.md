@@ -16,7 +16,13 @@ Rigenerare, dalla cartella `strumenti/dizionario`:
 python3 costruisci.py sorgenti vision-classi-rev2.txt ../../Risorse/dizionario.json revisione.md
 ```
 
-Si ferma con un errore se una classe di Vision resta senza voce o finisce in due voci, se un padre non esiste, se una parola o un sinonimo italiano sta in due voci, se una parola contiene `|` o una virgola.
+Poi si rifanno i vettori delle frasi (`Risorse/frasi.bin`), da `prova/tappa0`, con una cartella che contiene `vision_model_fisso.onnx`, `text_model.onnx` e `tokenizer.json` di SigLIP (circa un minuto; se non si fa, un test fallisce):
+
+```
+ORT_DISABLE_TELEMETRY=1 cargo run --release -p nucleo --bin frasi -- <cartella dei modelli>
+```
+
+`costruisci.py` si ferma con un errore se una classe di Vision resta senza voce o finisce in due voci, se un padre non esiste, se una parola o un sinonimo italiano sta in due voci, se una parola contiene `|` o una virgola.
 
 ## Righe delle liste
 

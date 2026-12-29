@@ -1,6 +1,6 @@
 //! Prova degli specialisti: `specialisti_prova <cartella_modelli> <foto>...` scrive una riga JSON per foto, con misure e tempi.
-//! `parole` sono quelle accese dalle regole non-SigLIP del dizionario vero. Se manca un modello fra i tre scaricabili lo scarica; yolov8s-oiv7.onnx va messo a mano (vedi server/esporta_oiv7.sh).
-use nucleo::specialisti::{scarica_modelli, Specialisti};
+//! `parole` sono quelle accese dalle regole non-SigLIP del dizionario vero. I modelli che mancano si scaricano.
+use nucleo::{modelli, specialisti::Specialisti};
 use std::path::Path;
 
 fn main() {
@@ -11,7 +11,7 @@ fn main() {
         std::process::exit(2);
     }
     let cartella = Path::new(&a[0]);
-    let mut s = scarica_modelli(cartella).and_then(|_| Specialisti::carica(cartella)).unwrap_or_else(|x| {
+    let mut s = modelli::scarica(&[&modelli::YUNET, &modelli::DFINE, &modelli::PLACES, &modelli::OIV7], cartella, |_| ()).and_then(|_| Specialisti::carica(cartella)).unwrap_or_else(|x| {
         eprintln!("{x}");
         std::process::exit(1);
     });

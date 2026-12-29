@@ -61,12 +61,12 @@ pub struct Riconoscitore {
 }
 
 impl Riconoscitore {
-    /// `modelli` contiene SigLIP (vista, testo, tokenizer) e i quattro specialisti.
+    /// `modelli` contiene i file di `modelli::DELL_APP`.
     pub fn carica(modelli: &Path, soglia: f32) -> Result<Self, String> {
-        let mut siglip = Siglip::carica(modelli)?;
+        let siglip = Siglip::solo_vista(modelli)?;
         let specialisti = Specialisti::carica(modelli)?;
         let (dizionario, regole) = (Dizionario::leggi(DIZIONARIO)?, Regole::leggi(DIZIONARIO)?);
-        let frasi = parole::codifica_frasi(&mut siglip, &dizionario, modelli)?;
+        let frasi = parole::frasi_codificate(&dizionario)?;
         Ok(Riconoscitore { siglip, specialisti, regole, dizionario, frasi, soglia })
     }
 

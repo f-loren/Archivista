@@ -11,6 +11,8 @@
   #rPellicola { grid-template-columns: repeat(auto-fit, minmax(calc(var(--larghezza-scheda) * .75), 1fr)); } /* quattro in riga anche a 900 */
   #dCliente { scroll-margin-bottom: var(--riga-altezza); } /* «Cliente mancante», sotto il campo, resta in vista */
   #esitoImp { font-size: var(--corpo-secondario); color: var(--grigio); }
+  #modelli .tab { --tab-lato: 0px; } /* allineata al testo della sezione */
+  #modelli td { white-space: nowrap; }
   /* regioni annunciate ancora vuote: restano nella pagina senza prendere posto */
   #righe:empty, #dErrore:empty { position: absolute; box-shadow: none; }
 </style>
@@ -50,6 +52,19 @@
       <div class="fld"><label class="fld-l" for="iSicurezza">Copia di sicurezza</label><div class="fld-riga"><input class="inp" id="iSicurezza"><button type="button" class="btn" data-scegli="iSicurezza" data-titolo="Cartella della copia di sicurezza" aria-label="Scegli la cartella della copia di sicurezza">Scegli…</button></div></div>
       <div class="fld"><label class="fld-l" for="iAltri">Foto di altri</label><div class="fld-riga"><input class="inp" id="iAltri"><button type="button" class="btn" data-scegli="iAltri" data-titolo="Cartella delle foto di altri" aria-label="Scegli la cartella delle foto di altri">Scegli…</button></div></div>
       <div class="fila"><button type="button" class="btn" id="salvaImp">Salva</button><span id="esitoImp" aria-live="polite"></span></div>
+    </div>
+  </details>
+  <details id="modelli" class="sezione">
+    <summary>Modelli di riconoscimento <svg class="ic ic-media chev" aria-hidden="true"><use href="pindot/icone.svg#chevron-down"/></svg></summary>
+    <div class="sezione-c pila">
+      <p class="nota">Il riconoscimento avviene su questo computer: si scaricano i modelli, le foto non vengono inviate</p>
+      <div class="tab-w"><table class="tab">
+        <caption class="sr">Modelli di riconoscimento</caption>
+        <thead><tr><th scope="col">Modello</th><th scope="col">Riconosce</th><th scope="col">Licenza</th><th scope="col" class="n">MB</th><th scope="col">Stato</th></tr></thead>
+        <tbody id="righeModelli"></tbody>
+      </table></div>
+      <div class="fila"><button type="button" class="btn" id="scaricaMod" hidden>Scarica</button><span id="esitoMod" class="nota" aria-live="polite"></span></div>
+      <progress id="avMod" aria-label="Scaricamento dei modelli" hidden></progress>
     </div>
   </details>
   <details id="informazioni" class="sezione">
@@ -251,6 +266,43 @@ $('importa').onclick = async () => {
 $('cerca').onclick = () => { location.href = 'cerca.html'; };
 let schermataImporta = 'sScheda';
 function vaiA(id) { ({ sScheda: schermataScheda, sDividi: dividi, sDettagli: mostraDettagli, sCopia: () => mostraSchermata('sCopia', 'Copia') })[id](); }
+
+// ---------- 4.1 Modelli di riconoscimento ----------
+const mb = (b) => Math.max(1, Math.round(b / 1e6));
+function cella(testo, classe = '') { return Object.assign(document.createElement('td'), { textContent: testo, className: classe }); }
+async function mostraModelli() {
+  let s;
+  try { s = await invoke('stato_modelli'); }
+  catch (e) { $('esitoMod').textContent = String(e); return; }
+  $('righeModelli').replaceChildren(...s.modelli.map((m) => {
+    const r = document.createElement('tr');
+    const nome = Object.assign(document.createElement('th'), { textContent: m.nome, scope: 'row' });
+    r.append(nome, cella(m.riconosce), cella(m.licenza), cella(mb(m.byte), 'n'), cella(m.presente ? 'Presente' : 'Mancante'));
+    return r;
+  }));
+  const mancano = s.modelli.filter((m) => !m.presente);
+  $('scaricaMod').hidden = !mancano.length;
+  $('scaricaMod').disabled = s.in_corso;
+  $('scaricaMod').textContent = `Scarica (${mb(mancano.reduce((t, m) => t + m.byte, 0))} MB)`;
+  $('avMod').hidden = !s.in_corso;
+  $('esitoMod').textContent = s.in_corso ? 'Scaricamento…' : '';
+}
+$('scaricaMod').onclick = () => {
+  $('scaricaMod').disabled = true;
+  $('esitoMod').textContent = 'Scaricamento…';
+  $('avMod').removeAttribute('value'); $('avMod').hidden = false;
+  invoke('scarica_modelli').catch((e) => { $('esitoMod').textContent = String(e); });
+};
+listen('modelli', (ev) => {
+  const [n, t] = ev.payload;
+  $('avMod').max = t; $('avMod').value = n;
+  $('esitoMod').textContent = `${mb(n)} di ${mb(t)} MB`;
+});
+listen('modelli-fine', async (ev) => {
+  await mostraModelli();
+  if (ev.payload) $('esitoMod').textContent = `Scaricamento non riuscito: ${ev.payload}`;
+});
+mostraModelli();
 
 // ---------- 4.11 Informazioni e aggiornamenti ----------
 let versioneNuova = '', leggeScheda = false;

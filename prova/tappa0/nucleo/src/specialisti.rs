@@ -2,14 +2,13 @@
 //! scena (Places365) e oggetti (YOLOv8s-OIV7). Danno le `Misure` che l'interprete (`interprete.rs`) confronta con le regole.
 //! SegFormer non c'è: licenza non commerciale. La preelaborazione imita OpenCV (INTER_AREA, HSV, grigio, Laplaciano, gaussiana)
 //! senza usarlo; le differenze misurate stanno nel rapporto della consegna.
+use crate::modelli;
 use image::{DynamicImage, RgbImage};
 use ort::session::Session;
 use ort::value::Tensor;
 use serde::Serialize;
-use sha2::{Digest, Sha256};
 use std::borrow::Cow;
 use std::collections::HashMap;
-use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::OnceLock;
 use std::time::Instant;
@@ -17,73 +16,6 @@ use std::time::Instant;
 type R<T> = Result<T, String>;
 fn e<E: std::fmt::Display>(x: E) -> String {
     x.to_string()
-}
-
-// ---------- modelli ----------
-
-pub const F_YUNET: &str = "yunet-2023mar.onnx";
-pub const F_DFINE: &str = "dfine-s-crowd.onnx";
-pub const F_PLACES: &str = "places365-resnet18-fp16.onnx";
-/// Non si scarica (su Hugging Face non c'è): lo esporta `server/esporta_oiv7.sh` e sta nell'immagine del server.
-pub const F_OIV7: &str = "yolov8s-oiv7.onnx";
-
-/// (repo, revisione, percorso nel repo, nome in locale, sha256)
-const DA_SCARICARE: [(&str, &str, &str, &str, &str); 3] = [
-    ("opencv/face_detection_yunet", "3cc26e7f1014a5ee5d74a42acee58bafc9d0a310", "face_detection_yunet_2023mar.onnx", F_YUNET,
-     "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"), // MIT
-    ("obendidi/dfine-s-crowd-ONNX", "985ea6c2c3aa403232e847c949d2e9992b6ee6ba", "onnx/model.onnx", F_DFINE,
-     "fd97c43449d52aae32e3baf65d7c2b2d0cb4cf4d7a8e865d5897bd2c77d8ad16"), // Apache 2.0
-    ("mlboydaisuke/Places365-ResNet18-OpenVINO", "807a738ad0bf6c700d89c1f14f345b6e2877a940", "places_fp16.onnx", F_PLACES,
-     "c076eeab9d1cc9679ffa08f93c2e3cb5c74734577b2c7221a60f53c57567042a"), // MIT
-];
-
-/// Scarica in `cartella` ciò che manca (YuNet, D-FINE, Places365): file temporaneo, controllo sha256, rinomina.
-/// Un file già presente non si ricontrolla: la rinomina finale garantisce che sia intero.
-pub fn scarica_modelli(cartella: &Path) -> R<()> {
-    std::fs::create_dir_all(cartella).map_err(|x| format!("{}: {x}", cartella.display()))?;
-    let agente = ureq::AgentBuilder::new()
-        .try_proxy_from_env(true)
-        .timeout_connect(std::time::Duration::from_secs(30))
-        .timeout_read(std::time::Duration::from_secs(60))
-        .build();
-    for (repo, rev, remoto, locale, sha) in DA_SCARICARE {
-        let dest = cartella.join(locale);
-        if dest.exists() {
-            continue;
-        }
-        eprintln!("scarico {repo}/{remoto}");
-        let tmp = dest.with_extension("part");
-        let r = agente
-            .get(&format!("https://huggingface.co/{repo}/resolve/{rev}/{remoto}"))
-            .call()
-            .map_err(e)
-            .and_then(|r| salva_verificato(r.into_reader(), &tmp, sha))
-            .and_then(|_| std::fs::rename(&tmp, &dest).map_err(e));
-        if let Err(x) = r {
-            std::fs::remove_file(&tmp).ok();
-            return Err(format!("{remoto}: {x}"));
-        }
-    }
-    Ok(())
-}
-
-pub fn salva_verificato(mut corpo: impl Read, tmp: &Path, sha: &str) -> R<()> {
-    let mut f = std::fs::File::create(tmp).map_err(e)?;
-    let (mut h, mut buf) = (Sha256::new(), vec![0u8; 1 << 20]);
-    loop {
-        let n = corpo.read(&mut buf).map_err(e)?;
-        if n == 0 {
-            break;
-        }
-        h.update(&buf[..n]);
-        f.write_all(&buf[..n]).map_err(e)?;
-    }
-    f.sync_all().map_err(e)?;
-    let trovato: String = h.finalize().iter().map(|b| format!("{b:02x}")).collect();
-    if trovato != sha {
-        return Err(format!("sha256 diverso: atteso {sha}, trovato {trovato}"));
-    }
-    Ok(())
 }
 
 /// ONNX Runtime ammette un solo ambiente per processo: chi crea sessioni (anche `Siglip`) lo prende da qui.
@@ -460,7 +392,7 @@ pub struct Specialisti {
 }
 
 impl Specialisti {
-    /// `cartella` contiene i quattro file `F_*` (i primi tre li porta `scarica_modelli`, il quarto l'immagine del server).
+    /// `cartella` contiene i quattro file di YuNet, D-FINE, Places365 e OIV7 (vedi `modelli`).
     /// Thread di ONNX Runtime: `ARCHIVISTA_THREAD` (predefinito 2).
     pub fn carica(cartella: &Path) -> R<Self> {
         let percorso = |f: &str| {
@@ -483,10 +415,10 @@ impl Specialisti {
         let nomi: HashMap<String, String> = serde_json::from_str(include_str!("../../../../Risorse/oiv7_names.json")).map_err(e)?;
         let piante = nomi.iter().filter(|(_, v)| OIV7_PIANTE.contains(&v.as_str())).filter_map(|(k, v)| Some((k.parse().ok()?, v.clone()))).collect();
         Ok(Specialisti {
-            yunet: sessione(&percorso(F_YUNET)?)?,
-            dfine: sessione(&percorso(F_DFINE)?)?,
-            places: sessione(&percorso(F_PLACES)?)?,
-            yolo: sessione(&percorso(F_OIV7)?)?,
+            yunet: sessione(&percorso(modelli::YUNET.file)?)?,
+            dfine: sessione(&percorso(modelli::DFINE.file)?)?,
+            places: sessione(&percorso(modelli::PLACES.file)?)?,
+            yolo: sessione(&percorso(modelli::OIV7.file)?)?,
             interno,
             scene,
             piante,
@@ -724,17 +656,6 @@ mod test {
         let t = nms(c.clone(), 0.3, 5000);
         assert_eq!(t.iter().map(|x| x.1).collect::<Vec<_>>(), [0.95, 0.85]);
         assert_eq!(nms(c, 0.3, 1).len(), 1);
-    }
-
-    #[test]
-    fn sha_sbagliato_non_lascia_file_buoni() {
-        let dir = std::env::temp_dir().join(format!("archivista-sha-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let sha_abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-        assert!(salva_verificato(&b"abc"[..], &dir.join("a.part"), sha_abc).is_ok());
-        let r = salva_verificato(&b"abd"[..], &dir.join("b.part"), sha_abc);
-        assert!(r.unwrap_err().contains("sha256 diverso"));
-        std::fs::remove_dir_all(&dir).ok();
     }
 
     /// Con i modelli veri: `ARCHIVISTA_MODELLI=<cartella> cargo test -p nucleo -- specialisti`. Senza la variabile non fa nulla.
