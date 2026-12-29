@@ -7,12 +7,14 @@ L'aspetto è quello di PindotUI (la «Tela»): https://github.com/f-loren/Pindot
 - Le pagine usano `compatta` (app da computer) e caricano `pindot/tema.css`, `pindot/pindot.css`, `app.css`, poi `pindot/pindot.js`.
 - `app/ui/app.css` tiene solo ciò che la libreria non ha: la disposizione, il lato delle miniature e dove cade la foto trascinata. Ciò che serve a una pagina sola sta nel suo `<style>`. Niente colori né misure a mano, salvo i contorni di 1-4 px e il lato delle miniature.
 - Miniature, scelta con mouse e tasti, parole sopra la foto, taglio, riquadro che resta in alto e ricerca con le parole sono pezzi di PindotUI (`docs/PEZZI.md`): l'app non li riscrive. Aggiunge solo ⌘A ed Esc quando il fuoco è fuori dalla griglia.
-- Più gruppi di foto con la stessa scelta (Risultati) stanno in una griglia sola, coi titoli che prendono la riga.
+- **Vetro** (scelto dall'autore il 29/12): Cerca, Raccolta e Passata sono un muro di foto (`main.muro`). Foto senza riquadro (`miniature libere`) a tutta finestra; barra e testata di vetro (`bar vetro`, `card riepilogo vetro`), ferme in alto, larghe `--larghezza-pagina`. Nella testata di Cerca stanno ricerca, conto e gesti; in quella della Raccolta nome, conto ed errore. Importa e Analisi restano di schede: lì sotto la barra non passano foto.
+- Più gruppi di foto con la stessa scelta (Risultati) stanno in una griglia sola: ogni gruppo ha il titolo (`gruppo-t`) e il suo blocco `libere`.
+- Le foto libere hanno un filo al posto dell'ombra sfumata della libreria: con 2000 foto WebKitGTK, senza scheda grafica, passava da 0,1 a 0,4-0,5 s a fotogramma.
 - Due comandi diversi che compaiono nello stesso posto hanno nomi diversi per i lettori di schermo (`aria-label`, i due «Avanti»): il freno al doppio clic di PindotUI guarda il nome.
 
 ## Regole dell'app
 - Barra: nome della schermata, casa per «Inizio» (⌘0), comandi della schermata. Un solo comando giallo alla volta.
-- Testi grigi e piccoli sempre in una scheda, mai sui puntini; anche le miniature stanno in una scheda.
+- Testi grigi e piccoli sempre in una scheda, sul vetro o su un fondo pieno (`gruppo-t`), mai sui puntini. Le miniature stanno in una scheda, tranne nel muro di foto.
 - Miniature: lato minimo 140 px in Importa, Cerca e Raccolta, 168 nella passata (`--mini-lato`). Lo stato si scrive sopra la foto (mai il solo colore).
 - Tinte: quelle di stato hanno il significato di PindotUI (verde fatto, arancio attenzione, rosa mancante). Nella passata «sì» è verde, «dubbio» arancio, «no» senza tinta con la foto attenuata. Le tinte di categoria (azzurro, viola, acqua, giallo) oggi non si usano.
 - Testi: termine standard e tono neutro, mai colloquiali, niente punto in fondo alle scritte brevi.

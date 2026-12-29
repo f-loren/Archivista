@@ -9,13 +9,17 @@
   .parole:has(> .pill) > input::placeholder { color: transparent; } /* con le pillole il suggerimento non serve */
   .choice span { white-space: nowrap; }
   .scheda-t { overflow-wrap: anywhere; }
+  /* testata: il campo prende il posto che resta, il tipo di ricerca il suo, il conto la riga sotto */
+  .riepilogo.vetro > .campo { flex-grow: 99; }
+  .riepilogo.vetro > fieldset { flex: none; }
+  .riepilogo > .riepilogo-t { flex-basis: 100%; }
   .campi { align-items: start; }
   /* vuoto ma presente per i lettori di schermo: non occupa una riga */
   .errore:empty { position: absolute; }
 </style>
 </head>
 <body>
-<header class="bar">
+<header class="bar vetro">
   <div class="bar-nav">
     <div class="bar-l" id="barCerca"><h1 class="bar-title" id="titolo">Cerca</h1></div>
     <a class="bar-l bar-back" id="aCerca" href="cerca.html" hidden><span class="sr">Indietro, </span><svg class="ic ic-grande" aria-hidden="true"><use href="pindot/icone.svg#chevron-left"/></svg><span class="bar-title">Cerca</span></a>
@@ -30,22 +34,24 @@
   <div class="bar-stato"><span id="stato" role="status"></span></div>
 </header>
 
-<main>
+<main class="muro">
 <!-- 4.6 Cerca e 4.7 Risultati: i risultati stanno sotto il campo e si aggiornano mentre si scrive (D132) -->
 <section id="sCerca">
-  <div class="card pieno pila">
-    <div class="fila">
-      <div class="cresce" id="campoTema"><input class="inp" id="testo" data-parole autocomplete="off" spellcheck="false" aria-label="Cerca per tema" placeholder="Parole"></div>
-      <div class="cresce" id="campoSessione" hidden><input class="inp" id="testoS" autocomplete="off" spellcheck="false" aria-label="Cerca per sessione" placeholder="Rullino o sessione"></div>
-      <fieldset class="fld">
-        <legend class="sr">Tipo di ricerca</legend>
-        <div class="choice">
-          <label><input type="radio" name="modo" value="tema" checked><span>Per tema</span></label>
-          <label><input type="radio" name="modo" value="sessione"><span>Per sessione</span></label>
-        </div>
-      </fieldset>
+  <div class="card riepilogo vetro" id="testata">
+    <div class="fld campo" id="campoTema"><input class="inp" id="testo" data-parole autocomplete="off" spellcheck="false" aria-label="Cerca per tema" placeholder="Parole"></div>
+    <div class="fld campo" id="campoSessione" hidden><input class="inp" id="testoS" autocomplete="off" spellcheck="false" aria-label="Cerca per sessione" placeholder="Rullino o sessione"></div>
+    <fieldset class="fld">
+      <legend class="sr">Tipo di ricerca</legend>
+      <div class="choice">
+        <label><input type="radio" name="modo" value="tema" checked><span>Per tema</span></label>
+        <label><input type="radio" name="modo" value="sessione"><span>Per sessione</span></label>
+      </div>
+    </fieldset>
+    <div class="riepilogo-t">
+      <strong id="conta" class="num" aria-live="polite"></strong>
+      <span id="avvisoLibere" class="hint"></span>
+      <span id="aiuto" class="hint"></span>
     </div>
-    <div id="aiuto" class="nota"></div>
   </div>
 
   <div id="vuoto" class="campi">
@@ -79,29 +85,22 @@
         <span id="erroreAgg" class="errore" aria-live="assertive"></span>
       </div>
     </div>
-    <div class="card pieno pila">
-      <div class="fila">
-        <strong id="conta" class="num" aria-live="polite"></strong>
-        <span id="avvisoLibere" class="nota cresce"></span>
-      </div>
-      <div class="nota">Clic, ⌘, ⇧: selezione · ⌘A tutte · Esc nessuna</div>
-    </div>
-    <div class="card pieno" hidden><div id="gruppi" class="miniature" data-scelta></div></div>
+    <div id="gruppi" class="miniature" data-scelta hidden></div>
   </div>
 </section>
 
 <!-- 4.8 Raccolta -->
 <section id="sRaccolta" hidden>
-  <div class="card pieno pila">
+  <div class="card riepilogo vetro">
     <h1 class="scheda-t">Raccolta</h1>
-    <input class="inp" id="nomeRaccolta" aria-label="Nome della raccolta (Invio per rinominare)">
-    <div class="fila">
-      <span id="contaRaccolta" class="nota num"></span>
-      <span class="nota">Trascina: ordine · Clic, ⌘, ⇧: selezione</span>
+    <div class="fld campo"><input class="inp" id="nomeRaccolta" aria-label="Nome della raccolta (Invio per rinominare)"></div>
+    <div class="riepilogo-t">
+      <strong id="contaRaccolta" class="num"></strong>
+      <span class="hint">Trascina: ordine · Clic, ⌘, ⇧: selezione</span>
     </div>
-    <div id="erroreRaccolta" class="errore" aria-live="assertive"></div>
-    <div id="filaRaccolta" class="miniature" data-scelta></div>
+    <div id="erroreRaccolta" class="err" role="alert"></div>
   </div>
+  <div id="filaRaccolta" class="miniature libere" data-scelta></div>
 </section>
 </main>
 
@@ -192,9 +191,6 @@ async function aggiorna() {
   $('campoTema').hidden = !tema;
   $('campoSessione').hidden = tema;
   const testo = tema ? testoIntero() : $('testoS').value.trim();
-  $('aiuto').textContent = tema
-    ? 'Più parole: foto che le hanno tutte. Invio o virgola conferma una parola'
-    : 'Nome di un rullino o di una sessione';
   azzeraScelte();
   blocco = null;
   try {
@@ -210,7 +206,17 @@ async function aggiorna() {
   } catch (e) { if (mio === giro) errore(e); }
 }
 
+// la riga sotto il campo: il conto e i gesti con le foto, se no come si cerca
+function testata(conto = '', libere = '', foto = false) {
+  $('conta').textContent = conto;
+  $('avvisoLibere').textContent = libere;
+  $('aiuto').textContent = foto ? 'Clic, ⌘, ⇧: selezione · ⌘A tutte · Esc nessuna'
+    : modo() === 'tema' ? 'Più parole: foto che le hanno tutte. Invio o virgola conferma una parola'
+    : 'Nome di un rullino o di una sessione';
+}
+
 async function mostraVuoto(mio) {
+  testata();
   $('risultati').hidden = $('sessioni').hidden = true;
   comandi();
   const [raccolte, recenti] = await Promise.all([invoke('raccolte'), invoke('sessioni', { testo: '' }).catch((e) => String(e))]);
@@ -229,6 +235,7 @@ function rigaSessione(s) {
   return riga(s.nome, `${tipo} · ${plurale(s.foto, 'foto', 'foto')}`, { title: s.cartella, onclick: () => apriBlocco(s) });
 }
 function mostraSessioni(s) {
+  testata();
   $('risultati').hidden = true;
   $('sessioni').hidden = false;
   $('sessioni').replaceChildren(scheda(s.map(rigaSessione), 'Nessun risultato'));
@@ -241,18 +248,16 @@ function mostraRisultati(r) {
   $('risultati').hidden = false;
   comandi();
   const nGruppi = r.gruppi.filter((g) => g.cartella).length; // le foto non raggiungibili non sono una sessione
-  $('conta').textContent = r.totale
-    ? `${plurale(r.totale, 'foto', 'foto')} in ${plurale(nGruppi, 'sessione', 'sessioni')}`
-    : 'Nessuna foto';
-  $('avvisoLibere').textContent = r.libere?.length
-    ? `«${r.libere.join('», «')}» non è nel dizionario: ricerca solo fra le parole già scritte`
-    : '';
+  testata(
+    r.totale ? `${plurale(r.totale, 'foto', 'foto')} in ${plurale(nGruppi, 'sessione', 'sessioni')}` : 'Nessuna foto',
+    r.libere?.length ? `«${r.libere.join('», «')}» non è nel dizionario: ricerca solo fra le parole già scritte` : '',
+    r.totale > 0);
   ordine = [];
   riempiGriglia($('gruppi'), r.gruppi.flatMap((g) => [
-    el('h2', { className: 'scheda-t', title: g.cartella }, g.nome, ' ', el('span', { className: 'nota num', textContent: `· ${g.foto.length}` })),
-    ...g.foto.map((f) => { const b = tessera(f, ordine.length); ordine.push(f); return b; }),
+    el('h2', { className: 'scheda-t gruppo-t', title: g.cartella }, g.nome, ' ', el('span', { className: 'nota num', textContent: `· ${g.foto.length}` })),
+    el('div', { className: 'libere' }, ...g.foto.map((f) => { const b = tessera(f, ordine.length); ordine.push(f); return b; })),
   ]));
-  $('gruppi').parentElement.hidden = !r.gruppi.length;
+  $('gruppi').hidden = !r.gruppi.length;
 }
 
 async function apriBlocco(s) {
@@ -360,6 +365,7 @@ async function sposta(da, a) {
   try {
     await invoke('ordina_raccolta', { id: aperta.raccolta.id, impronte: nuovo.map((f) => f.impronta) });
     aperta.foto = nuovo;
+    $('erroreRaccolta').textContent = '';
     sel = new Set(prese.map((f) => nuovo.indexOf(f)));
     disegnaRaccolta();
   } catch (e) { $('erroreRaccolta').textContent = String(e); }

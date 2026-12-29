@@ -230,6 +230,10 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        // dragDropEnabled è spento in tauri.conf.json, se no la Raccolta non riceve il trascinamento. Così però un file lasciato
+        // dal Finder sulla finestra prenderebbe il posto dell'app: si rifiuta in ogni schermata
+        .plugin(tauri::plugin::Builder::<_, ()>::new("file-lasciati").js_init_script(
+            "for (const t of ['dragover', 'drop']) addEventListener(t, (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });").build())
         .manage(avvio_args)
         .manage(Stato::default())
         .manage(importa::StatoImporta::default())

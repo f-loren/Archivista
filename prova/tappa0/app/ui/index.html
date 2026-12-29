@@ -18,7 +18,7 @@
 </style>
 </head>
 <body>
-<header class="bar">
+<header class="bar vetro">
   <div class="bar-nav">
     <div class="bar-l"><h1 class="bar-title" id="titolo">Passata</h1></div>
     <a class="bar-home" id="aInizio" href="importa.html" aria-label="Inizio" title="Inizio (⌘0)"><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#home"/></svg></a>
@@ -31,7 +31,7 @@
   <div class="bar-stato"><span id="stato" role="status"></span></div>
 </header>
 
-<main>
+<main class="muro">
 <section>
   <div class="card pieno">
     <div class="fld">
@@ -64,20 +64,20 @@
     <div id="giaPassate"></div>
   </div>
 
-  <div class="card riepilogo" id="barra" hidden>
+  <div class="card riepilogo vetro" id="barra" hidden>
     <div class="riepilogo-t">
       <strong id="parola"></strong> <span id="passo" class="nota"></span>
       <span class="hint"><span id="conti"></span> · Clic: sì · ⌥clic o N: no · ⇧clic o D: dubbio</span>
     </div>
   </div>
 
-  <div class="card pieno pila" id="sezProposte" hidden>
-    <h2 class="scheda-t">Proposte simili ai sì</h2>
-    <div id="proposte" class="miniature"></div>
+  <div class="pila" id="sezProposte" hidden>
+    <h2 class="scheda-t gruppo-t">Proposte simili ai sì</h2>
+    <div id="proposte" class="miniature libere"></div>
   </div>
-  <div class="card pieno pila" id="sezTutte" hidden>
-    <h2 class="scheda-t" id="titoloTutte" hidden>Altre foto</h2>
-    <div id="griglia" class="miniature"></div>
+  <div class="pila" id="sezTutte" hidden>
+    <h2 class="scheda-t gruppo-t" id="titoloTutte" hidden>Altre foto</h2>
+    <div id="griglia" class="miniature libere"></div>
   </div>
 </section>
 </main>
