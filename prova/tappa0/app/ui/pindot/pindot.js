@@ -35,6 +35,7 @@
   var voce = document.createElement("div"); // l'unica regione che parla ai lettori di schermo
   voce.className = "sr";
   voce.setAttribute("aria-live", "polite");
+  voce.setAttribute("data-pindot-voce", ""); // le linguette ignorano questa, non le zone aria-live dell'app
   document.body.appendChild(voce);
 
   function ferma(e) { e.preventDefault(); e.stopImmediatePropagation(); }
@@ -159,6 +160,7 @@
     clearTimeout(a.parla);
     rimettiNodi(a);
     el.classList.remove("conferma");
+    if (el.closest(".bar")) window.pindot.barre(); // armata non si riordinava; la misura arriva al fotogramma dopo
     ATTRIBUTI.forEach(function (nome, i) {
       if (a.prima[i] === null) el.removeAttribute(nome);
       else el.setAttribute(nome, a.prima[i]);
@@ -570,6 +572,9 @@
     if (!el.validity) return;
     spazi(el);
     daRivedere.add(el);
+    // lo slider scrive nel campo accanto senza eventi: si rivede anche quello
+    var riga = el.matches("input.slider") && el.closest(".slider-riga"), campo = riga && riga.querySelector("input.inp");
+    if (campo) daRivedere.add(campo);
     setTimeout(rivedi);
   }
   document.addEventListener("input", cambiato, true);
@@ -603,7 +608,13 @@
     if (meta && !meta.matches("input,select,textarea,button")) meta = meta.querySelector("input:checked:enabled") || meta.querySelector("input:enabled:not([type=hidden]),select:enabled,textarea:enabled");
     if (!meta) return;
     e.preventDefault();
-    for (var d = meta.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+    for (var d = meta.closest("details"); d; d = d.parentElement.closest("details")) {
+      // si apre di colpo: mentre l'altezza cresce (pindot.css) lo scorrimento qui sotto si fermerebbe a metà
+      d.style.interpolateSize = "numeric-only";
+      d.open = true;
+      d.offsetHeight;
+      d.style.interpolateSize = "";
+    }
     meta.focus({ preventScroll: true });
     if (riquadroDi(meta)) {
       // «nearest»: la pagina dietro resta ferma. Prima la riga d'errore, poi il campo: non restano sotto il piede
@@ -681,6 +692,7 @@
       radice.setProperty("--barra-alta", barra.offsetHeight - sicura + "px");
       if (alti) radice.setProperty("--comandi-alti", alti + "px");
     });
+    if (!prima && document.querySelector(".bar")) radice.setProperty("--barra-alta", "0px"); // tutte nascoste
     // il riepilogo che resta in alto: lo spazio che copre, per il fuoco
     var fermo = Array.prototype.find.call(document.querySelectorAll(".riepilogo"), function (r) { return r.offsetHeight; });
     if (fermo) document.documentElement.style.setProperty("--riepilogo-alto", fermo.offsetHeight + "px");
@@ -690,6 +702,7 @@
     if (!giroBarre) giroBarre = requestAnimationFrame(function () { giroBarre = 0; misuraBarre(); });
   }
   var occhioBarre = new ResizeObserver(pianificaBarre);
+  window.pindot.barre = pianificaBarre; // per disarma()
   function guardaBarre() {
     document.querySelectorAll(".bar, .bar > .acts, .bar-title, .riepilogo").forEach(function (el) { occhioBarre.observe(el); });
     pianificaBarre();
@@ -878,8 +891,10 @@
     if (!d || !d.matches("dialog.foglio")) return;
     e.preventDefault(); // una strada sola anche dove il browser capisce command
     if (d.open) return;
+    window.pindot.svela(d); // in un pannello di linguette chiuso sarebbe modale e invisibile
     comando = apre;
     try { d.showModal(); } finally { comando = null; }
+    if (!d.getClientRects().length) d.close(); // linguetta spenta o sezione chiusa: modale e invisibile bloccherebbe la pagina
   });
 
   // Il conto della tastiera è di Basecoat 1.5.2 (drawer.js), Copyright (c) 2025 Ronan Berder, licenza MIT.
@@ -892,6 +907,7 @@
       if (valori) d.style.setProperty("--finestra-" + n, valori[n] + "px");
       else d.style.removeProperty("--finestra-" + n);
     });
+    window.pindot.tirabile(d);
   }
   function segui() { document.querySelectorAll("dialog.foglio[open]").forEach(misura); }
   if (vista) {
@@ -916,6 +932,142 @@
       d.showModal();
     });
   });
+})();
+
+// ========== foglio dal basso: si chiude trascinandolo in giù ==========
+// La finestra dal titolo, il menu da tutta la sua superficie, dove c'è data-tira: lo mette e lo toglie solo tirabile(). Vale come Esc.
+// Sta prima del menu: il suo ascoltatore del clic deve arrivare prima.
+(function () {
+  "use strict";
+  // PARTE: quanto scende il dito prima che sia un trascinamento; STRAPPO in px/ms, contato sugli ultimi ULTIMI_MS
+  var PARTE = 10, STRAPPO = .5, ULTIMI_MS = 100, QUOTA = 1 / 3, CLIC_MS = 450;
+  var telefono = matchMedia("(max-width:519.98px)"), grosso = matchMedia("(pointer:coarse)"), ridotto = matchMedia("(prefers-reduced-motion:reduce)");
+  var tiro = null, uscita = null, trascinato = false;
+
+  function pulisci(d) {
+    if (!d.pindotMosso) return;
+    d.pindotMosso = false;
+    d.style.transform = d.style.transition = "";
+  }
+
+  // preventDefault sul movimento di un dito solo: senza, dopo uno strappo Chromium si mangia il tocco successivo.
+  // Con due dita no: ingrandiscono. E il testo lungo di un avviso dentro il menu continua a scorrere
+  // Entro PARTE nemmeno: in Safari un movimento annullato toglie il clic al dito che trema
+  function tieni(e) {
+    var t = e.touches[0];
+    if (!e.cancelable || e.touches.length !== 1 || e.target.closest(".toast") || e.target.closest("dialog") !== e.currentTarget.closest("dialog")) return;
+    if (!tiro || Math.hypot(t.clientX - tiro.x, t.clientY - tiro.y) > PARTE) e.preventDefault();
+  }
+
+  // una superficie che scorre resta al dito che la scorre, e a pagina ingrandita il dito la sposta
+  function tirabile(d) {
+    if ((!tiro || tiro.d !== d) && (!uscita || uscita.d !== d)) pulisci(d); // riaperta dopo un «movimento ridotto»: niente resti
+    var titolo = d.matches(".foglio") && d.querySelector(":scope>.sh-t,:scope>form>.sh-t"), menu = d.matches(".menu");
+    var vv = window.visualViewport, intera = !(vv && vv.scale > 1.01);
+    d.toggleAttribute("data-tira", intera && (menu ? d.matches("[data-modo=foglio][open]")
+      : !!titolo && d.matches(":modal") && d.getAttribute("role") !== "alertdialog" && telefono.matches && grosso.matches));
+    // si misura con la maniglia addosso: è anche lei a poter far scorrere il menu. La finestra intera scorre sugli schermi bassi
+    if (d.scrollHeight > d.clientHeight || titolo && titolo.scrollHeight > titolo.clientHeight) d.removeAttribute("data-tira");
+    var superficie = menu ? d : titolo;
+    if (superficie) superficie[d.hasAttribute("data-tira") ? "addEventListener" : "removeEventListener"]("touchmove", tieni, { passive: false });
+  }
+  window.pindot.tirabile = tirabile; // per la finestra, il menu e l'avviso
+
+  function ricalcola() { document.querySelectorAll("dialog.foglio[open],dialog.menu[open]").forEach(tirabile); }
+  window.addEventListener("resize", ricalcola);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", ricalcola); // l'ingrandimento con le dita
+
+  // il gesto cade: la finestra si è chiusa o è stata tolta intanto
+  function molla() {
+    if (tiro) pulisci(tiro.d);
+    tiro = null;
+  }
+
+  // come Esc: l'app può trattenerla
+  function chiudi(d) {
+    if (d.requestClose) return d.requestClose();
+    if (d.dispatchEvent(new Event("cancel", { cancelable: true }))) d.close();
+  }
+
+  document.addEventListener("pointerdown", function (e) {
+    // un secondo dito ingrandisce la pagina, anche senza pointercancel: il foglio torna su.
+    // Uno primo nuovo: il gesto di prima è rimasto senza fine
+    molla();
+    if (!e.isPrimary || !e.target.closest) return;
+    trascinato = false;
+    var d = e.target.closest("dialog");
+    if (!d || !d.matches(".foglio,.menu") || uscita && uscita.d === d) return;
+    tirabile(d); // il contenuto può essere cambiato a dialog aperto
+    if (e.pointerType === "mouse" || !d.hasAttribute("data-tira") || e.target.closest(".toast") || d.matches(".foglio") && !e.target.closest(".sh-t")) return;
+    var r = d.getBoundingClientRect(); // anche il velo ha per bersaglio il dialog
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    tiro = { d: d, id: e.pointerId, x: e.clientX, y: e.clientY, base: null, ora: 0, passi: [{ t: e.timeStamp, y: e.clientY }] };
+  }, true);
+
+  document.addEventListener("pointermove", function (e) {
+    var g = tiro;
+    if (!g || e.pointerId !== g.id) return;
+    if (!g.d.open || !g.d.isConnected) return molla();
+    g.passi.push({ t: e.timeStamp, y: e.clientY });
+    var giu = e.clientY - g.y;
+    if (g.base === null) {
+      if (giu <= PARTE || Math.abs(e.clientX - g.x) > giu) return; // un tocco, o un gesto di lato
+      // da dove il foglio è, anche mentre sta ancora entrando o tornando su: niente salti
+      // meno la soglia e basta: un primo passo lungo (uno strappo) non lascia il foglio indietro
+      g.base = new DOMMatrix(getComputedStyle(g.d).transform).m42 - PARTE;
+      g.d.style.transition = "none";
+      g.d.pindotMosso = true;
+    }
+    g.ora = Math.max(0, g.base + giu);
+    g.d.style.transform = "translateY(" + g.ora + "px)";
+  }, true);
+
+  function lascia(e) {
+    var g = tiro;
+    if (!g || e.pointerId !== g.id) return;
+    var d = g.d;
+    if (g.base === null || !d.open || !d.isConnected) return molla();
+    tiro = null;
+    trascinato = true;
+    setTimeout(function () { trascinato = false; }, CLIC_MS); // il clic, se arriva, arriva subito
+    var p = g.passi.filter(function (x) { return e.timeStamp - x.t < ULTIMI_MS; });
+    var v = p.length > 1 ? (p[p.length - 1].y - p[0].y) / (p[p.length - 1].t - p[0].t || 1) : 0;
+    // oltre la quota torna su solo chi la rimanda indietro: un tremolio al rilascio non conta
+    var chiude = e.type === "pointerup" && (v > STRAPPO || v > -STRAPPO && g.ora > d.offsetHeight * QUOTA);
+    function via() {
+      uscita = null;
+      d.offsetHeight; // la transizione riparte da dov'è il dito
+      d.style.transition = "";
+      if (chiude && d.open) chiudi(d);
+      if (d.open || !ridotto.matches) pulisci(d); // col movimento ridotto svanisce da dov'è
+    }
+    if (!chiude || ridotto.matches || CSS.supports("overlay", "auto")) return via();
+    // senza «overlay» (Safari, Firefox) chiusa sparirebbe di colpo: prima scende, poi si chiude
+    d.style.transform = "translateY(100%)";
+    uscita = { d: d, a: d.animate([{ transform: "translateY(" + g.ora + "px)" }, { transform: "translateY(100%)" }], {
+      duration: window.pindot.durata(d, "--durata-normale", 240), easing: getComputedStyle(d).getPropertyValue("--movimento-curva-foglio").trim() || "ease" }) };
+    uscita.a.onfinish = via;
+  }
+  document.addEventListener("pointerup", lascia, true);
+  document.addEventListener("pointercancel", lascia, true);
+
+  // chiusa da altri (Esc, Indietro, l'app) a metà del gesto o della discesa
+  document.addEventListener("close", function (e) {
+    if (tiro && tiro.d === e.target) molla();
+    if (!uscita || uscita.d !== e.target) return;
+    uscita.a.cancel();
+    pulisci(uscita.d);
+    uscita = null;
+  }, true);
+
+  // dopo un trascinamento il clic non è un tocco: non deve azionare la voce da cui si è partiti.
+  // E sul foglio che sta scendendo per chiudersi non si preme più niente
+  window.addEventListener("click", function (e) {
+    if (!(uscita && uscita.d.contains(e.target)) && !(trascinato && e.detail)) return;
+    trascinato = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
 })();
 
 // ========== menu ==========
@@ -988,6 +1140,7 @@
     if (tocco && innerWidth > document.documentElement.clientWidth) document.documentElement.style.scrollbarGutter = "stable";
     if (tocco) m.showModal(); else m.showPopover();
     window.pindot.sepolte(m);
+    window.pindot.tirabile(m);
     m.pindotDa = da;
     aperto = { m: m, ancora: ancora, da: da, prima: prima };
     comandiDi(m).concat(da && da.matches && da.matches("[aria-haspopup]") ? da : []).forEach(function (c) { c.setAttribute("aria-expanded", "true"); });
@@ -1316,8 +1469,12 @@
       // sopra, l'avviso sta a --spazio-2 dal foglio: deve starci anche lo stacco
       if (f.offsetTop >= t.offsetHeight + parseFloat(getComputedStyle(t).getPropertyValue("--spazio-2"))) {
         f.style.removeProperty("--avviso-posto");
+        window.pindot.tirabile(f); // prima di misurare: la maniglia cambia l'altezza
         t.style.setProperty("--sotto", Math.max(sotto, innerHeight - f.offsetTop) + "px");
-      } else f.style.setProperty("--avviso-posto", parseFloat(getComputedStyle(t).bottom) + t.offsetHeight + "px");
+      } else {
+        f.style.setProperty("--avviso-posto", parseFloat(getComputedStyle(t).bottom) + t.offsetHeight + "px");
+        window.pindot.tirabile(f); // il menu può cominciare a scorrere
+      }
       return;
     }
     if (!piede || !piede.offsetHeight) return;
@@ -1347,6 +1504,7 @@
       if (prima && prima.isConnected) prima.focus({ preventScroll: true });
     }
     t.remove();
+    document.querySelectorAll("dialog.menu[open]").forEach(window.pindot.tirabile); // senza avviso il menu può smettere di scorrere
     if (t === attuale) { vita.cancel(); attuale = null; attese.forEach(clearTimeout); }
   }
 
@@ -1463,9 +1621,21 @@
 // con name il browser chiude l'altra senza muovere la pagina: se era lunga e stava sopra, il titolo toccato finisce fuori schermo
 (function () {
   "use strict";
+  var fine = 0;
+  // chi scorre o scrive comanda: non si riporta più il titolo in vista
+  ["wheel", "touchmove", "keydown"].forEach(function (tipo) { addEventListener(tipo, function () { fine = 0; }, { capture: true, passive: true }); });
   document.addEventListener("click", function (e) { // il clic, non «toggle»: al caricamento la pagina non si sposta
     var s = e.target.closest && e.target.closest("details.sezione[name]>summary");
-    if (s) setTimeout(function () { if (s.parentNode.open) s.scrollIntoView({ block: "nearest" }); });
+    if (!s) return;
+    var sezione = s.parentNode; // il titolo può sparire dal documento mentre si segue
+    var altra = document.querySelector('details[open][name="' + CSS.escape(sezione.getAttribute("name")) + '"]'); // prima che il browser la chiuda
+    fine = altra && altra !== sezione ? performance.now() + window.pindot.durata(s, "--durata-normale", 240) : 0;
+    // l'altra si richiude in un movimento (pindot.css): il titolo si tiene in vista finché dura
+    setTimeout(function segui() {
+      if (!sezione.open) return;
+      s.scrollIntoView({ block: "nearest" });
+      if (performance.now() < fine) requestAnimationFrame(function () { if (fine) segui(); });
+    });
   });
 })();
 
@@ -1675,7 +1845,7 @@
     var ci = !!document.querySelector(GRUPPO);
     if (cambi.some(function (c) {
       var el = c.target.nodeType === 1 ? c.target : c.target.parentElement;
-      if (el && el.closest("[aria-live],.toast,.etichetta")) return false;
+      if (el && el.closest("[data-pindot-voce],.toast,.etichetta")) return false;
       if (ci) return true;
       return c.type === "attributes" && c.attributeName === "data-viste" || Array.from(c.addedNodes).some(toccaViste);
     })) sistema();
@@ -2080,4 +2250,134 @@
     });
   }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "readonly", "required"] });
   cerca(document);
+})();
+
+// ========== slider ==========
+// .slider: la parte percorsa (--p, da 0 a 1). In una .slider-riga lo slider e il campo accanto hanno lo stesso numero. I limiti sono quelli
+// dello slider: min, max e step li tiene il browser, decimali compresi. Comanda quello dei due che ha il name (se nessuno, il campo).
+// Il campo scritto a mano si corregge al «change», non mentre si scrive. L'app che cambia un valore da script lancia «change» sul comando.
+// Un solo stato, sui due comandi: pindotPrima, il loro ultimo valore a posto. Il campo si riscrive se è stato scritto o se lo slider si è mosso da lì.
+// [data-passo] nella riga (meno e più): muove lo slider di tanti passi, e l'app sente «input» e «change» come col gesto
+(function () {
+  "use strict";
+  // [slider, campo] di cui el è uno dei due (il campo manca se lo slider è da solo); null per tutto il resto
+  function coppia(el) {
+    var riga = el.closest && el.closest(".slider-riga"), s = el.matches && el.matches("input.slider") ? el : riga && riga.querySelector("input.slider");
+    var campo = riga && riga.querySelector("input.inp");
+    return s && (el === s || el === campo) ? [s, campo] : null;
+  }
+  var PASSO = ".slider-riga>[data-passo]";
+  function numero(v) { return v.trim() !== "" && isFinite(v); }
+  function riempi(s) {
+    var min = +s.min || 0, max = s.max === "" ? 100 : +s.max;
+    s.style.setProperty("--p", max > min ? (s.value - min) / (max - min) : 0);
+  }
+  function segna(s, campo) {
+    s.pindotPrima = s.value;
+    if (campo) campo.pindotPrima = campo.value;
+    riempi(s);
+  }
+  // scritto: il campo l'ha cambiato qualcuno, e vale lui. Vuoto torna com'era; se il numero si corregge l'app risente «input»
+  function sistema(s, campo, scritto) {
+    if (!campo) return segna(s);
+    var era = campo.value, noto = campo.pindotPrima !== undefined, torna = scritto && noto && !numero(era);
+    if (torna) campo.value = campo.pindotPrima;
+    if (scritto || !s.name) {
+      if (numero(campo.value)) s.value = campo.value;
+      else if (s.pindotPrima) s.value = s.pindotPrima; // un numero a metà, poi cancellato, l'aveva mosso
+    }
+    var mosso = noto && numero(campo.value) && s.value !== s.pindotPrima; // un valore salvato e mai toccato resta, anche fuori passo
+    if ((s.name || scritto && !torna || mosso) && !(numero(campo.value) && +campo.value === +s.value)) campo.value = s.value; // «2,50» resta com'è scritto
+    segna(s, campo);
+    if (scritto && campo.value !== era) campo.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  // all'avvio e quando l'app cambia qualcosa. Il campo in cui si sta non si tocca: ci si pensa uscendo
+  function guarda(s) {
+    var campo = coppia(s)[1];
+    if (campo && campo === document.activeElement && campo.pindotPrima !== undefined) riempi(s);
+    else sistema(s, campo);
+  }
+  function tutti(dove) { dove.querySelectorAll("input.slider").forEach(guarda); }
+  // si lascia il campo, o si invia da lì: true se il numero è cambiato
+  function lascia(el) {
+    var p = el && coppia(el), era = el && el.value;
+    if (!p || el !== p[1]) return false;
+    sistema(p[0], el, era !== el.pindotPrima);
+    return el.value !== era;
+  }
+
+  // in cattura: l'app legge già il valore a posto
+  function cambiato(e) {
+    var el = e.target, p = coppia(el);
+    if (!p) return;
+    var s = p[0], campo = p[1];
+    if (el === s) {
+      if (campo) campo.value = s.value;
+      return segna(s, campo);
+    }
+    if (e.type === "change") return sistema(s, campo, true);
+    // mentre si scrive vale solo un numero già dentro i limiti, e il campo non si tocca
+    var min = +s.min || 0, max = s.max === "" ? 100 : +s.max;
+    if (!numero(el.value) || +el.value < min || +el.value > max) return;
+    s.value = el.value;
+    riempi(s);
+  }
+  document.addEventListener("input", cambiato, true);
+  document.addEventListener("change", cambiato, true);
+  // un valore scritto dall'app senza eventi: vuoto si torna a quello
+  document.addEventListener("focusin", function (e) {
+    var p = coppia(e.target);
+    if (p && e.target === p[1]) e.target.pindotPrima = e.target.value;
+  });
+  // limiti o valori cambiati mentre si stava nel campo, e nessun «change» (non se esce solo la finestra)
+  document.addEventListener("focusout", function (e) { if (e.target !== document.activeElement) lascia(e.target); }, true);
+  // requestSubmit() dell'app col fuoco nel campo: il «change» non c'è ancora stato
+  document.addEventListener("submit", function (e) {
+    var el = document.activeElement;
+    if (el && el.form === e.target) lascia(el);
+  }, true);
+  // un Invio che corregge ciò che si vede corregge e basta: il secondo invia (tenuto giù, invierebbe subito la correzione)
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.repeat && e.target.closest && e.target.closest(PASSO)) return e.preventDefault(); // tenuto giù non si ripete
+    var el = e.target, p = e.key === "Enter" && !e.defaultPrevented && !e.isComposing && e.keyCode !== 229 && coppia(el);
+    if (p && el === p[1] && el.form && (e.repeat || lascia(el))) e.preventDefault();
+  });
+  document.addEventListener("reset", function (e) {
+    var form = e.target;
+    setTimeout(function () { // l'evento arriva prima dei valori
+      Array.from(form.elements).forEach(function (el) {
+        var p = coppia(el);
+        if (!p || el !== p[0]) return;
+        if (p[1] && !e.defaultPrevented) el.pindotPrima = p[1].pindotPrima = undefined; // si riparte, anche nel campo in cui si sta
+        guarda(el);
+      });
+    });
+  });
+  window.addEventListener("pageshow", function () { tutti(document); }); // con Indietro il browser rimette i valori di prima
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(PASSO), s = b && !e.defaultPrevented && b.parentNode.querySelector("input.slider");
+    if (!s || s.matches(":disabled")) return;
+    var era = s.value, quanti = +b.dataset.passo || 0;
+    if (s.step === "any") s.value = +era + quanti; else s.stepUp(quanti); // con «any» stepUp() lancia un errore
+    if (s.value === era) return;
+    s.dispatchEvent(new Event("input", { bubbles: true }));
+    s.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  // nascono «hidden»: senza script non farebbero niente
+  function scopri(dove) {
+    if (dove.matches && dove.matches(PASSO)) dove.hidden = false;
+    dove.querySelectorAll(PASSO).forEach(function (b) { b.hidden = false; });
+  }
+  // anche gli slider nati dopo, e i limiti cambiati dall'app
+  new MutationObserver(function (cambi) {
+    cambi.forEach(function (c) {
+      (c.type === "attributes" ? [c.target] : c.addedNodes).forEach(function (n) {
+        var p = coppia(n);
+        if (p) guarda(p[0]);
+        if (c.type === "childList" && n.nodeType === 1) { tutti(n); scopri(n); }
+      });
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["min", "max", "step", "value"] });
+  tutti(document);
+  scopri(document);
 })();

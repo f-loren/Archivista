@@ -1,3 +1,12 @@
+## Consegna 2026-12-29 (thread «Adeguare l'interfaccia a PindotUI»)
+- Stato: ramo `claude/pindot-2026-12-14`, PR aperta su `main`, non unita. Libreria alla 2026.12.14 (richiesta dell'autore del 29/12 per tutti i suoi progetti)
+- Checklist:
+  - [x] Libreria copiata con `strumenti/copia.sh`; nessuna regola dell'app da togliere
+  - [x] Tinte di stato della passata: «sì» verde, «dubbio» arancio (prima giallo), «no» senza tinta e senza anello, con la foto attenuata (prima rosa, che ora vale «mancante»)
+  - [x] Prova in Chromium e WebKitGTK con risposte finte
+  - [ ] Prova nell'app vera sul Mac mini (resta quella del 26/12)
+- Prossimo passo: unire la PR se l'autore approva
+
 ## Consegna 2026-12-26 (thread «Fare la manutenzione di Archivista») · IN CORSO
 - Stato: `main` a 964325a, compila su Mac, Windows e Linux. Dentro: Importa, Cerca con risultati e raccolte, passata delle parole mie, interfaccia su PindotUI 2026.12.10. L'unica versione uscita è la v0.0.1, che ha solo la passata di prova
 - Checklist:
