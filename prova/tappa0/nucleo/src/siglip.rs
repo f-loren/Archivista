@@ -113,9 +113,13 @@ pub fn coseno(a: &[f32], b: &[f32]) -> f32 {
     a.iter().zip(b).map(|(x, y)| x * y).sum()
 }
 
+fn in_cache(foto: &Path, cache: &Path) -> R<std::path::PathBuf> {
+    Ok(cache.join(crate::miniature::nome_cache(foto).map_err(e)?).with_extension("vec"))
+}
+
 /// Impronta di una foto, tenuta in cache accanto alle miniature (stesso nome, `.vec`): la seconda volta non si ricalcola.
 pub fn impronta(s: &mut Siglip, foto: &Path, cache: &Path) -> R<Vec<f32>> {
-    let dest = cache.join(crate::miniature::nome_cache(foto).map_err(e)?).with_extension("vec");
+    let dest = in_cache(foto, cache)?;
     if let Ok(b) = std::fs::read(&dest) {
         if b.len() % 4 == 0 && !b.is_empty() {
             return Ok(b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect());
@@ -123,11 +127,17 @@ pub fn impronta(s: &mut Siglip, foto: &Path, cache: &Path) -> R<Vec<f32>> {
     }
     let img = crate::apri(foto).map_err(|x| format!("{}: {x}", foto.display()))?;
     let v = s.immagine(&img)?;
+    salva_impronta(foto, cache, &v)?;
+    Ok(v)
+}
+
+/// Mette in cache un'impronta già calcolata (dall'Analisi): la passata non la rifà.
+pub fn salva_impronta(foto: &Path, cache: &Path, v: &[f32]) -> R<()> {
+    let dest = in_cache(foto, cache)?;
     std::fs::create_dir_all(cache).map_err(e)?;
     let tmp = dest.with_extension("vectmp");
     std::fs::write(&tmp, v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>()).map_err(e)?;
-    std::fs::rename(&tmp, &dest).map_err(e)?;
-    Ok(v)
+    std::fs::rename(&tmp, &dest).map_err(e)
 }
 
 #[cfg(test)]
