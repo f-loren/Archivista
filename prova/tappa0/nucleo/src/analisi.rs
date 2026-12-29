@@ -228,6 +228,10 @@ fn segna_rifiutate(diz: &Dizionario, foto: &Path, voci: &mut [(String, bool)]) {
         return;
     }
     let (ci_sono, famiglie) = (normali(lista(sidecar::NS_DC, "subject")), normali(lista(sidecar::NS_LR, "hierarchicalSubject")));
+    // darktable, se per lui vale il catalogo, riscrive il file senza nessuna delle nostre parole: non le ha tolte l'utente
+    if !sidecar::e_nostro(&x) && !trovate.is_empty() && !trovate.iter().any(|r| ci_sono.contains(&normale(foglia(r)))) {
+        return;
+    }
     for (id, segno) in voci {
         let Some(p) = diz.voce(id).map(|v| normale(&v.it)) else { continue };
         *segno = match trovate.iter().find(|r| normale(foglia(r)) == p) {
@@ -434,9 +438,11 @@ mod test {
         let (_, m) = passa(&mut db, &r, "v", &ids, 99);
         assert!(matches!(fatte(&m)[..], [(_, _, Sidecar::Saltata(_))]));
         assert_eq!(db.cerca(&d, &d.cerca("mare")).unwrap().len(), 1, "riscritto senza togliere niente");
-        let v = sidecar::leggi_lista(&x, sidecar::NS_DC, "subject").unwrap().into_iter().filter(|p| p != "mare").collect();
-        let campo = sidecar::Campo { ns: sidecar::NS_DC, prefisso: "dc", nome: "subject", valore: Some(sidecar::Valore::Bag(v)) };
-        let senza = sidecar::modifica(&x, &[campo]).unwrap();
+        let soggetti = |v: &[&str]| sidecar::Campo { ns: sidecar::NS_DC, prefisso: "dc", nome: "subject", valore: Some(sidecar::Valore::Bag(v.iter().map(|s| s.to_string()).collect())) };
+        std::fs::write(&s, sidecar::modifica(&x, &[soggetti(&["Mario"])]).unwrap()).unwrap();
+        passa(&mut db, &r, "v", &ids, 99).0.unwrap();
+        assert_eq!(db.cerca(&d, &d.cerca("mare quercia")).unwrap().len(), 1, "riscritto dal catalogo di darktable: sparite tutte, non tolte");
+        let senza = sidecar::modifica(&x, &[soggetti(&["quercia"])]).unwrap();
         std::fs::write(&s, &senza).unwrap();
         passa(&mut db, &r, "v", &ids, 99).0.unwrap();
         assert!(db.cerca(&d, &d.cerca("mare")).unwrap().is_empty());

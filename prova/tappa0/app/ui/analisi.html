@@ -114,7 +114,7 @@ function mostra(id) {
 let giro = 0;
 async function pronta() {
   mostra('sPronta');
-  if (!$('cartella').value) $('cartella').value = localStorage.getItem('analisi.cartella') || (await invoke('leggi_impostazioni').catch(() => ({}))).archivio || '';
+  if (!$('cartella').value) $('cartella').value = localStorage.getItem('analisi.cartella') || ''; // la prima volta la sceglie l'utente: lì accanto si scrive
   await leggi();
 }
 async function leggi() {
