@@ -98,7 +98,7 @@ pub struct Sessione {
 /// Per sessione: i blocchi importati il cui nome o cartella contiene il testo (accenti e maiuscole non contano),
 /// dal più recente. Le foto di altri restano fuori (SPEC §4.5).
 // shortcut: solo i blocchi passati da Importa; quelli vecchi arrivano coi profili (SPEC §4.10, D54).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn sessioni(app: tauri::AppHandle, testo: String) -> Result<Vec<Sessione>, String> {
     let archivio = PathBuf::from(crate::importa::impostazioni(&app)?.archivio);
     let r = nucleo::importa::Registro::leggi(&crate::importa::dati(&app, "importa.json")?)?;
@@ -136,13 +136,13 @@ pub async fn foto_blocco(app: tauri::AppHandle, cartella: String) -> Result<Grup
     .map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn raccolte(app: tauri::AppHandle) -> Result<Vec<Raccolta>, String> {
     crate::con_db(&app, |db| db.raccolte())
 }
 
 /// Mette le foto in una raccolta: quella con `id`, o una nuova con `nome`. Restituisce l'id e quante foto sono entrate.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn aggiungi_a_raccolta(app: tauri::AppHandle, id: Option<i64>, nome: Option<String>, impronte: Vec<String>, ricerca: Option<String>) -> Result<(i64, usize), String> {
     crate::con_db(&app, |db| {
         let id = match (id, nome) {
@@ -170,22 +170,22 @@ pub async fn raccolta(app: tauri::AppHandle, id: i64) -> Result<RaccoltaAperta, 
     .map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ordina_raccolta(app: tauri::AppHandle, id: i64, impronte: Vec<String>) -> Result<(), String> {
     crate::con_db(&app, |db| db.ordina_raccolta(id, &impronte))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn togli_da_raccolta(app: tauri::AppHandle, id: i64, impronte: Vec<String>) -> Result<(), String> {
     crate::con_db(&app, |db| db.togli_da_raccolta(id, &impronte))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn rinomina_raccolta(app: tauri::AppHandle, id: i64, nome: String) -> Result<(), String> {
     crate::con_db(&app, |db| db.rinomina_raccolta(id, &nome))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn elimina_raccolta(app: tauri::AppHandle, id: i64) -> Result<(), String> {
     crate::con_db(&app, |db| db.elimina_raccolta(id))
 }

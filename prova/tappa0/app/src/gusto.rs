@@ -20,41 +20,42 @@ async fn a_parte<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send
     tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
+// `async`: fuori dal thread della finestra, che se no si ferma ad aspettare una ricerca lunga sul database
+#[tauri::command(async)]
 pub fn parole_mie(app: AppHandle) -> Result<Vec<ParolaMia>, String> {
     con_db(&app, |db| db.parole_mie())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn passate(app: AppHandle, luogo: String) -> Result<Vec<Passata>, String> {
     con_db(&app, |db| db.passate(&luogo))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn risposte(app: AppHandle, parola: String) -> Result<BTreeMap<String, Risposta>, String> {
     con_db(&app, |db| db.risposte_di(&parola))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn risposte_foto(app: AppHandle, impronta: String) -> Result<Vec<(String, Risposta)>, String> {
     con_db(&app, |db| db.risposte_della_foto(&impronta))
 }
 
 /// Sì, no, dubbio o risposta tolta (`None`) su una o più foto, salvati subito: chiudere la finestra a metà parola non perde niente.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn rispondi(app: AppHandle, parola: String, risposte: Vec<(String, Option<Risposta>)>) -> Result<(), String> {
     let parola = parola_valida(&parola)?;
     con_db(&app, |db| db.rispondi(&parola, &risposte))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn assegna_gruppo(app: AppHandle, parola: String, gruppo: String) -> Result<(), String> {
     let parola = parola_valida(&parola)?;
     con_db(&app, |db| db.assegna_gruppo(&parola, &gruppo))
 }
 
 /// Chiude una parola della passata: aggiunge la sua riga al registro (le risposte sono già salvate da `rispondi`).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn chiudi_parola(app: AppHandle, passata: Passata) -> Result<(), String> {
     let parola = parola_valida(&passata.parola)?;
     con_db(&app, |db| db.chiudi_passata(&Passata { parola, ..passata }))
@@ -139,7 +140,7 @@ fn esempi(app: &AppHandle, parola: &str) -> Result<Esempi, String> {
         // senza modello si va avanti con gli esempi già pronti, se bastano
         if si.iter().filter(|i| pronti.contains_key(*i)).count() < SI_MINIMI {
             esito?;
-            return Err("le foto col sì non si raggiungono".into());
+            return Err("le foto col sì non si riescono a leggere".into());
         }
     }
     Ok(Esempi { risposte, si, no, note })
@@ -179,16 +180,16 @@ fn trovate<'a>(app: &AppHandle, note: &[(String, PathBuf)], impronte: impl Itera
 }
 
 /// «Forse»: fra le foto di tutto l'archivio senza risposta, le più vicine agli esempi della parola (D115).
-/// Solo quelle già analizzate: calcolare qui l'impronta di tutto l'archivio bloccherebbe la ricerca per ore.
+/// `escluse`: quelle già mostrate sopra. Solo quelle già analizzate: calcolare qui l'impronta di tutto l'archivio bloccherebbe la ricerca per ore.
 #[tauri::command]
-pub async fn forse(app: AppHandle, parola: String, quante: usize) -> Result<Vec<Foto>, String> {
+pub async fn forse(app: AppHandle, parola: String, quante: usize, escluse: HashSet<String>) -> Result<Vec<Foto>, String> {
     a_parte(move || {
         let e = esempi(&app, &parola)?;
         if e.si.len() < SI_MINIMI {
             return Ok(vec![]);
         }
         vettori(&app, &e.note, None)?;
-        let uniche: HashSet<String> = e.note.iter().map(|(i, _)| i.clone()).collect();
+        let uniche: HashSet<String> = e.note.iter().map(|(i, _)| i).filter(|i| !escluse.contains(*i)).cloned().collect();
         let v = in_ordine(&app, &e, uniche.into_iter().collect())?;
         Ok(trovate(&app, &e.note, v.iter(), quante))
     })

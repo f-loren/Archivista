@@ -33,16 +33,22 @@ pub fn grande(foto: &Path, cache: &Path) -> Result<PathBuf, String> {
     riduci(foto, LATO_GRANDE, cache.join(format!("{LATO_GRANDE}{}", nome_cache(foto).map_err(|e| e.to_string())?)))
 }
 
+/// Una foto di qualunque tipo; di un RAW l'anteprima, col lato lungo di almeno `lato_min` se c'è.
+pub fn apri(foto: &Path, lato_min: u32) -> Result<image::DynamicImage, String> {
+    if crate::importa::e_raw(foto) { apri_raw(foto, lato_min) } else { crate::apri(foto).map_err(|e| e.to_string()) }
+}
+
 fn riduci(foto: &Path, lato: u32, dest: PathBuf) -> Result<PathBuf, String> {
     if dest.exists() {
         return Ok(dest);
     }
-    let img = if crate::importa::e_raw(foto) { apri_raw(foto, lato) } else { crate::apri(foto).map_err(|e| e.to_string()) };
-    let img = img.map_err(|e| format!("{}: {e}", foto.display()))?;
+    let img = apri(foto, lato).map_err(|e| format!("{}: {e}", foto.display()))?;
     // una foto più piccola resta com'è: ingrandirla non aggiunge niente
     let t = if lato > LATO && img.width().max(img.height()) <= lato { img } else { img.thumbnail(lato, lato) }.to_rgb8();
     // scrittura su file temporaneo e rinomina: una miniatura a metà non resta mai in cache
-    let tmp = dest.with_extension("tmp");
+    // e ognuno ha il suo: la stessa foto si può chiedere due volte insieme
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let tmp = dest.with_extension(format!("{}tmp", N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     t.save_with_format(&tmp, image::ImageFormat::Jpeg).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp, &dest).map_err(|e| e.to_string())?;
     Ok(dest)
@@ -182,6 +188,7 @@ pub(crate) mod test {
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("DSC_1.NEF");
         std::fs::write(&f, raw(6, &[&giusta])).unwrap();
+        assert!(apri(&f, 384).is_ok(), "serve anche all'impronta per le proposte");
         let m = image::open(miniatura(&f, &dir).unwrap()).unwrap();
         assert_eq!((m.width(), m.height()), (128, 256), "verticale");
 

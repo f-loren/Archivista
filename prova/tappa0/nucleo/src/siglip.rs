@@ -134,7 +134,7 @@ pub fn impronta(s: &mut Siglip, foto: &Path, cache: &Path) -> R<Vec<f32>> {
     if let Some(v) = dalla_cache(foto, cache) {
         return Ok(v);
     }
-    let img = crate::apri(foto).map_err(|x| format!("{}: {x}", foto.display()))?;
+    let img = crate::miniature::apri(foto, LATO).map_err(|x| format!("{}: {x}", foto.display()))?;
     let v = s.immagine(&img)?;
     salva_impronta(foto, cache, &v)?;
     Ok(v)

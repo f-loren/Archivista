@@ -135,7 +135,7 @@ pub fn motivo_per_saltare(foto: &Path) -> std::io::Result<Option<&'static str>> 
     crate::incorporati::motivo_per_saltare(foto)
 }
 
-/// Scrive le parole mie (`Mie|parola`) accanto alla foto: crea il sidecar se manca, aggiorna il nostro, salta quello di un
+/// Scrive le parole mie (`Mie|gruppo|parola`) accanto alla foto: crea il sidecar se manca, aggiorna il nostro, salta quello di un
 /// altro programma. In un sidecar nostro si toccano solo i rami `Mie|` e le loro parole; il resto rimane com'è.
 /// Si salta, dicendo il motivo, ogni volta che scrivendo qualcosa andrebbe perso o nascosto, anche dentro la foto.
 pub fn scrivi(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Result<Scrittura> {

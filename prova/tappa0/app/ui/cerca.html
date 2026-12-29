@@ -249,6 +249,7 @@ let sel = new Set();         // le foto scelte (indici in `ordine`)
 let blocco = null;           // il blocco aperto da Per sessione
 let aperta = null;           // la raccolta aperta: { raccolta, foto }
 let giro = 0;                // scarta le risposte arrivate dopo una ricerca più nuova
+let daFinire = false;        // la ricerca di ciò che è scritto nel campo non è ancora a schermo
 
 function mostraSchermata(id) {
   for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== id;
@@ -321,21 +322,29 @@ async function aggiorna() {
   $('campoSessione').hidden = tema;
   const testo = tema ? testoIntero() : $('testoS').value.trim();
   azzeraScelte();
-  blocco = null;
-  mia = null;
+  daFinire = true;
+  // finché la ricerca non arriva restano le foto di prima, e la parola aperta è ancora la loro
+  const lascia = () => { blocco = null; mia = null; daFinire = false; };
   try {
-    if (!testo) return await mostraVuoto(mio);
+    if (!testo) { lascia(); return await mostraVuoto(mio); }
     $('vuoto').hidden = true;
     if (tema) {
       const r = await invoke('cerca', { testo });
-      const date = r.mia && new Map(Object.entries(await invoke('risposte', { parola: r.mia })));
+      const date = r.mia && await leggiRisposte(r.mia);
       if (mio !== giro) return;
-      if (r.mia) { mia = r.mia; risposte = date; }
+      lascia();
+      if (r.mia) {
+        mia = r.mia;
+        risposte = date;
+        riconosciute = new Set(r.gruppi.flatMap((g) => g.foto.map((f) => f.impronta)).filter((i) => !date.has(i)));
+      }
       mostraRisultati(r);
       if (mia) await caricaForse(mio);
     } else {
       const s = await invoke('sessioni', { testo });
-      if (mio === giro) mostraSessioni(s);
+      if (mio !== giro) return;
+      lascia();
+      mostraSessioni(s);
     }
   } catch (e) { if (mio === giro) errore(e); }
 }
@@ -404,7 +413,8 @@ function mostraRisultati(r) {
 }
 
 async function apriBlocco(s) {
-  const mio = ++giro;
+  fermaRicerche();
+  const mio = giro;
   $('stato').textContent = 'Apertura…';
   try {
     const g = await invoke('foto_blocco', { cartella: s.cartella });
@@ -414,6 +424,7 @@ async function apriBlocco(s) {
     azzeraScelte();
     blocco = s;
     mia = null;
+    daFinire = false;
     mostraRisultati({ gruppi: [g], totale: g.foto.length, libere: [] });
   } catch (e) { errore(e); }
 }
@@ -469,7 +480,9 @@ for (const r of document.querySelectorAll('[name=modo]')) r.onchange = () => {
 // ---------- 4.8 Raccolta ----------
 async function apriRaccolta(id) {
   try {
-    aperta = await invoke('raccolta', { id });
+    const letta = await invoke('raccolta', { id });
+    fermaRicerche();
+    aperta = letta;
     $('stato').textContent = '';
     azzeraScelte();
     $('confermaElimina').close();

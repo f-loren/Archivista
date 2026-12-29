@@ -10,12 +10,25 @@ let mia = null;             // in Cerca, la parola mia se si cerca solo quella
 let risposte = new Map();   // impronta → 'si' | 'dubbio' | 'no', per la parola aperta
 let forse = [];             // le impronte mostrate sotto «Forse» (o fra le proposte della passata)
 let P = null;               // la passata: { parole, i, foto, luogo, vista, ora, nate, celle, dietro }
+let riconosciute = new Set(); // in Cerca: trovate dalla voce del dizionario con lo stesso nome della parola mia, senza risposta
+let statoForse = '';        // in Cerca: 'pochi' sì, 'carica', 'pronte', 'nessuna'
 let annulli = [];           // le ultime risposte, da annullare con ⌘Z
 let coda = Promise.resolve(); // le risposte si salvano una dopo l'altra, nell'ordine in cui si danno
 let pannelloChiuso = false;
 
 const impostaMie = (l) => { mie = l; };
 const leggiMie = async () => impostaMie(await invoke('parole_mie'));
+/** Le risposte salvate di una parola. Se intanto se ne dà un'altra si rilegge: quella più nuova non si perde. */
+async function leggiRisposte(parola) {
+  for (;;) {
+    const prima = coda;
+    await prima;
+    const r = new Map(Object.entries(await invoke('risposte', { parola })));
+    if (prima === coda) return r;
+  }
+}
+/** Lascia perdere ricerche e aperture in corso: chi apre un'altra schermata non deve vederle arrivare. */
+function fermaRicerche() { clearTimeout(attesa); giro++; }
 const piano = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 /** La parola come è già scritta fra le mie, se c'è: «Calma» e «calma» sono la stessa. */
 const comeMia = (p) => mie.find((m) => piano(m.parola) === piano(p))?.parola ?? p.trim();
@@ -59,7 +72,7 @@ function pulsantiSu(c) {
   sopra = null;
   const b = c?.querySelector('.miniatura'), imp = b && ordine[+b.dataset.i]?.impronta;
   if (!imp || !parolaOra()) return;
-  sopra = tre(risposte.get(imp), (r) => { rispondi(parolaOra(), [imp], r); pulsantiSu(c); }, { nome: parolaOra() });
+  sopra = tre(risposte.get(imp), (r) => rispondi(parolaOra(), [imp], r), { nome: parolaOra() });
   c.append(sopra);
 }
 document.addEventListener('pointerover', (e) => {
@@ -79,6 +92,8 @@ function mostraRisposte(parola, coppie) {
   if (parola !== parolaOra()) return;
   for (const [imp, r] of coppie) r ? risposte.set(imp, r) : risposte.delete(imp);
   segnaTutte(new Set(coppie.map(([i]) => i)));
+  const ora = sopra && risposte.get(ordine[+sopra.parentNode.querySelector('.miniatura').dataset.i]?.impronta);
+  for (const b of sopra?.children ?? []) b.setAttribute('aria-pressed', b.dataset.r === ora);
   if (P) contaPassata(); else contaMie();
 }
 /** Risponde a `parola` su una o più foto. Su una sola, la stessa risposta di nuovo la toglie. Dice se ora c'è una risposta. */
@@ -86,8 +101,7 @@ async function rispondi(parola, impronte, valore, commuta = true) {
   const aperta = parola === parolaOra();
   let prima = risposte;
   if (!aperta) {
-    await coda; // una risposta ancora in viaggio non si vedrebbe
-    prima = new Map(Object.entries(await invoke('risposte', { parola })));
+    prima = await leggiRisposte(parola);
   }
   const nuovo = commuta && impronte.length === 1 && prima.get(impronte[0]) === valore ? null : valore;
   const coppie = impronte.map((i) => [i, nuovo]), indietro = impronte.map((i) => [i, prima.get(i) ?? null]);
@@ -115,6 +129,7 @@ async function annulla(gesto = annulli.at(-1)) {
   if (P?.vista === 'una' && gesto.parola === parolaOra()) P.ora = gesto.indietro[0][0];
   mostraRisposte(gesto.parola, gesto.indietro);
   if (P?.vista === 'una') disegnaUna();
+  if (gesto.parola !== parolaOra()) avviso(`${gesto.parola}: risposta annullata`); // a schermo non si vedrebbe
   disegnaPannello();
   try { await salva(gesto.parola, gesto.indietro); await leggiMie(); disegnaPannello(); }
   catch (e) { avviso(`Annullamento non salvato: ${e}`); }
@@ -123,7 +138,7 @@ async function annulla(gesto = annulli.at(-1)) {
 async function nuoveProposte(ultima) {
   if (forse.some((i) => !risposte.has(i)) || quante('si') < SI_MINIMI) return;
   if (P) { if (P.foto.some((f) => !risposte.has(f.impronta))) await aggiornaProposte(ultima); }
-  else if (forse.length || !$('forseG')?.children.length) await aggiornaForse();
+  else if (statoForse === 'pochi' || statoForse === 'pronte') await aggiornaForse();
 }
 // dopo una risposta da tastiera si passa alla prossima foto senza risposta
 function prossima() {
@@ -151,11 +166,13 @@ async function disegnaPannello() {
   if (via) { p.replaceChildren(); return; }
   if (!w) mettiDiLato(p); else p.classList.remove('a-sinistra');
   // ciò che si sta scrivendo in «Parola mia» resta: il pannello si rifà a ogni risposta
-  const campo = $('altraParola');
-  if (campo && p.contains(document.activeElement) && p.dataset.foto === imp.join()) return;
+  const attivo = p.contains(document.activeElement) ? document.activeElement : null;
+  if (attivo?.id === 'altraParola' && p.dataset.foto === imp.join()) return;
+  const dove = attivo && [...p.querySelectorAll('button, select, input')].indexOf(attivo), stesse = p.dataset.foto === imp.join();
+  const rimettiFuoco = () => { if (attivo && stesse) p.querySelectorAll('button, select, input')[dove]?.focus({ preventScroll: true }); };
   p.dataset.foto = imp.join();
   const nome = imp.length === 1 ? 'Foto' : plurale(imp.length, 'foto', 'foto');
-  if (!imp.length) { p.replaceChildren(...schedaParola(w)); return; }
+  if (!imp.length) { p.replaceChildren(...schedaParola(w)); rimettiFuoco(); return; }
   const capo = el('div', { className: 'capo' }, el('h2', { className: 'scheda-t', textContent: nome }));
   if (!w) {
     const x = el('button', { type: 'button', className: 'btn ib nudo piccolo', onclick: () => { pannelloChiuso = true; disegnaPannello(); } }, icona('x', 'ic-piccola'));
@@ -167,6 +184,7 @@ async function disegnaPannello() {
   p.replaceChildren(capo,
     ...(w ? [el('div', { className: 'blocco' }, el('h3', { textContent: w }), tre(uguale, (r) => rispondi(w, imp, r), { tasti: true, nome: w }))] : []),
     somiglia, altre, schedaAltra(imp, w));
+  rimettiFuoco();
   if (imp.length > 1) return;
   try {
     // perché una proposta: i sì a cui somiglia di più (D171)
@@ -212,7 +230,6 @@ function schedaAltra(imp, w) {
     if (err.textContent) return campo.focus();
     const parola = comeMia(campo.value);
     campo.value = '';
-    document.activeElement?.blur(); // il pannello si può rifare, con la risposta nuova
     try { await rispondi(parola, imp, r, false); } catch (e) { errore(e); }
   };
   return el('div', { className: 'blocco' },
@@ -224,7 +241,8 @@ function schedaAltra(imp, w) {
 // ---------- Cerca: una parola mia e «Forse» ----------
 function contaMie() {
   if (!mia || blocco) return;
-  $('conta').textContent = plurale(quante('si'), 'foto confermata', 'foto confermate');
+  const altre = [...riconosciute].filter((i) => !risposte.has(i)).length;
+  $('conta').textContent = plurale(quante('si'), 'foto confermata', 'foto confermate') + (altre ? ` · ${plurale(altre, 'riconosciuta', 'riconosciute')}` : '');
   const n = forse.filter((i) => !risposte.has(i)).length;
   $('aForse').hidden = !n;
   $('aForse').textContent = `Forse · ${n}`;
@@ -237,12 +255,14 @@ async function caricaForse(mio) {
   g.id = 'forseG';
   $('gruppi').append(testa, g);
   const si = quante('si');
+  statoForse = si < SI_MINIMI ? 'pochi' : 'carica';
   if (si < SI_MINIMI) { dice.textContent = `Servono ${SI_MINIMI} sì, ora ${si}`; return; }
   dice.textContent = 'Ricerca delle foto simili…';
   let foto;
-  try { foto = await invoke('forse', { parola: mia, quante: FORSE }); }
-  catch (e) { if (mio === giro) dice.textContent = `Non disponibili: ${e}`; return; }
+  try { foto = await invoke('forse', { parola: mia, quante: FORSE, escluse: ordine.map((f) => f.impronta) }); }
+  catch (e) { if (mio === giro) { statoForse = 'nessuna'; dice.textContent = `Non disponibili: ${e}`; } return; }
   if (mio !== giro) return;
+  statoForse = foto.length ? 'pronte' : 'nessuna';
   foto = foto.filter((f) => f.mini && !risposte.has(f.impronta)); // si può aver risposto intanto, sulla stessa foto
   if (!foto.length) { dice.textContent = 'Nessuna foto simile fra quelle analizzate senza risposta'; return; }
   forse = foto.map((f) => f.impronta);
@@ -254,8 +274,9 @@ async function caricaForse(mio) {
 }
 /** Rifà la ricerca: i sì passano fra le confermate e arrivano proposte nuove. Il titolo «Forse» resta dov'era. */
 async function aggiornaForse() {
-  const prima = $('forseT').getBoundingClientRect().top;
+  const w = mia, prima = $('forseT').getBoundingClientRect().top;
   await coda;
+  if (P || schermata !== 'sCerca' || mia !== w) return; // intanto si è aperto altro
   await aggiorna();
   if ($('forseT') && scrollY) scrollBy({ top: $('forseT').getBoundingClientRect().top - prima, behavior: 'instant' });
 }
@@ -273,10 +294,11 @@ function mostraMie() {
   $('mie').replaceChildren(...mie.length ? mie.map((m) => pastiglia(m.parola, m.si)) : [vuoto('Nessuna parola')]);
 }
 const PRIME = 8;
+let alberoLetto = null; // si conta una volta sola: con un archivio grande sono secondi, e le parole riconosciute cambiano solo con Analizza
 async function mostraAlbero(mio) {
   let rami;
-  try { rami = await invoke('albero'); }
-  catch (e) { if (mio === giro) $('albero').replaceChildren(el('div', { className: 'card pieno errore', textContent: String(e) })); return; }
+  try { rami = await (alberoLetto ??= invoke('albero')); }
+  catch (e) { alberoLetto = null; if (mio === giro) $('albero').replaceChildren(el('div', { className: 'card pieno errore', textContent: String(e) })); return; }
   if (mio !== giro) return;
   if (!rami.length) { $('albero').replaceChildren(nessuno('Nessuna parola · «Analizza», dall\'Inizio, le trova')); return; }
   $('albero').replaceChildren(el('div', { className: 'card pieno pila' }, ...rami.map((r) => {
@@ -318,6 +340,7 @@ async function apriCartella(cartella) {
   $('vuoto').hidden = $('sessioni').hidden = true;
   azzeraScelte();
   blocco = { cartella };
+  daFinire = false;
   mia = null;
   mostraRisultati({ gruppi: e.foto.length ? [{ cartella, nome: cartella.split(/[\\/]/).filter(Boolean).pop() ?? cartella, foto: e.foto }] : [], totale: e.foto.length });
   return e;
@@ -372,12 +395,16 @@ $('siNuova').onclick = async (e) => {
   if ($('erroreNuova').textContent) return;
   $('nuova').close();
   chiudiAggiungi();
-  P = { ...daPassare, parole, i: 0, vista: 'griglia', ora: null, nate: new Set(), celle: new Map(), pronte: false,
+  fermaRicerche();
+  annulli = [];
+  $('stato').textContent = '';
+  P = { ...daPassare, parole, i: 0, vista: 'griglia', ora: null, nate: new Set(), celle: new Map(), pronte: false, chiede: '', dopo: false,
     dietro: { schermata, ordine, sel, risposte, forse, y: scrollY } };
   document.querySelector('[name=vista][value=griglia]').checked = true;
+  $('una').hidden = true;
   mostraSchermata('sPassata');
   prepara(P);
-  try { await apriParola(); } catch (x) { errore(x); }
+  try { await apriParola(0); } catch (x) { errore(x); }
 };
 
 /** Le impronte SigLIP delle foto della passata: finché non ci sono si può già rispondere, mancano solo le proposte. */
@@ -400,10 +427,12 @@ window.__TAURI__.event.listen('impronte', (e) => {
 });
 
 // ---------- Passata: una parola ----------
-async function apriParola() {
-  const w = parolaOra();
-  await coda;
-  risposte = new Map(Object.entries(await invoke('risposte', { parola: w })));
+async function apriParola(i) {
+  const w = P.parole[i], date = await leggiRisposte(w);
+  P.i = i; // solo adesso: fino a qui lo schermo e i tasti sono della parola di prima
+  risposte = date;
+  annulli = []; // ⌘Z non deve toccare una parola già chiusa, che non si vede più
+  pulsantiSu(null);
   forse = [];
   sel = new Set();
   P.nate = new Set();
@@ -417,7 +446,7 @@ async function apriParola() {
   $('dopo').textContent = P.i < P.parole.length - 1 ? 'Parola successiva' : 'Concludi';
   scrollTo(0, 0);
   disegnaPassata();
-  await nuoveProposte();
+  nuoveProposte().catch(errore); // possono metterci minuti: intanto si risponde
 }
 function contaPassata() {
   const n = (r) => P.foto.filter((f) => risposte.get(f.impronta) === r).length, si = quante('si');
@@ -453,6 +482,14 @@ function disegnaPassata() {
 /** Chiede le proposte e le mette in testa. `ultima`: la foto appena giudicata, che resta sotto gli occhi. */
 async function aggiornaProposte(ultima) {
   const passata = P, w = parolaOra();
+  if (P.chiede === w) { P.dopo = true; return; } // una richiesta alla volta, se no la seconda cambierebbe le proposte appena mostrate
+  P.chiede = w;
+  P.dopo = false;
+  try { await mettiProposte(passata, w, ultima); }
+  finally { if (passata.chiede === w) passata.chiede = ''; }
+  if (P === passata && w === parolaOra() && P.dopo && !forse.length) { P.dopo = false; await nuoveProposte(ultima); }
+}
+async function mettiProposte(passata, w, ultima) {
   await coda;
   let nuove;
   try { nuove = await invoke('proposte', { parola: w, candidate: P.foto.map((f) => f.impronta), quante: PROPOSTE }); }
@@ -490,8 +527,12 @@ async function disegnaUna() {
   const img = $('foto1');
   img.src = urlMini(f.mini);
   img.alt = f.percorso.split(/[\\/]/).pop();
+  const fuoco = document.activeElement, risposta = $('tre1').contains(fuoco) && fuoco.dataset.r, pellicola = $('pellicola').contains(fuoco);
   $('tre1').replaceWith(Object.assign(tre(v, rispondiUna, { tasti: true, nome: w }), { id: 'tre1' }));
   $('annulla1').disabled = annulli.at(-1)?.parola !== w;
+  // il fuoco resta sui comandi: se cade sulla pagina, l'Invio dopo chiude la parola
+  if (risposta) $('tre1').querySelector(`[data-r=${risposta}]`).focus();
+  else if (fuoco === $('annulla1') && fuoco.disabled) $('tre1').firstChild.focus();
   $('dove1').textContent = `${i + 1} di ${ordine.length}${primaSenza() ? '' : ' · tutte con una risposta'}`;
   $('simili1').replaceChildren();
   const da = Math.max(0, Math.min(i - VICINE, ordine.length - 1 - VICINE * 2));
@@ -502,6 +543,7 @@ async function disegnaUna() {
     return b;
   }));
   const qui = $('pellicola').querySelector('[aria-current]');
+  if (pellicola) qui.focus({ preventScroll: true });
   $('pellicola').scrollLeft = qui.offsetLeft - ($('pellicola').clientWidth - qui.offsetWidth) / 2;
   if (!v && forse.includes(f.impronta)) invoke('simili', { parola: w, impronta: f.impronta })
     .then((s) => { if (mio === giroU && s.length) $('simili1').replaceChildren(vuoto('Proposta, somiglia a'), ...s.map(imm)); }, () => {});
@@ -550,7 +592,7 @@ function tornaIndietro() {
   comandi();
   scrollTo({ top: d.y, behavior: 'instant' });
   // le risposte di una parola mia aperta in Cerca possono essere cambiate
-  if (d.schermata === 'sCerca' && mia) aggiorna();
+  if (d.schermata === 'sCerca' && (mia || daFinire)) aggiorna();
 }
 // un'azione alla volta: un doppio clic non chiude due volte la stessa parola né ne salta una
 let occupato = false;
@@ -564,8 +606,7 @@ const unaVolta = (f) => async (ev) => {
 const dopo = unaVolta(async () => {
   await chiudiParola(false);
   if (P.i === P.parole.length - 1) return finita();
-  P.i++;
-  await apriParola();
+  await apriParola(P.i + 1);
 });
 const fine = unaVolta(async () => { await chiudiParola(true); finita(); });
 function finita() { tornaIndietro(); avviso('Passata terminata: risposte salvate nell\'app, file invariati'); }
