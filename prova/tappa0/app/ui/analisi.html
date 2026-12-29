@@ -126,7 +126,7 @@ async function leggi() {
   try { r = await invoke('resoconto_analisi', { cartella }); }
   catch (e) { if (mio === giro) $('resoconto').replaceChildren(el('p', { className: 'errore', textContent: String(e) })); return; }
   if (mio !== giro) return; // intanto è stata scelta un'altra cartella
-  const saltate = Object.entries(r.saltate), escluse = saltate.reduce((t, [, k]) => t + k, 0), gia = r.foto - r.da_analizzare - r.errori.length;
+  const saltate = Object.entries(r.saltate), escluse = saltate.reduce((t, [, k]) => t + k, 0), gia = r.gia_analizzate;
   const righe = [];
   if (!r.foto) righe.push(el('div', { textContent: 'Nessuna foto JPG o TIFF nella cartella' }));
   else {

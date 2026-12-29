@@ -1,8 +1,9 @@
 //! Schermata «Analisi» (SPEC §4.9): il resoconto prima di partire (D152), poi il lavoro nel processo aiutante (D153).
 //! L'analisi continua anche cambiando schermata: qui resta il punto a cui è, e l'esito dell'ultima.
 use crate::modelli;
-use nucleo::aiutante::{comando, dirigi};
+use nucleo::aiutante::{comando, dirigi, BLOCCATA};
 use nucleo::analisi::{dizionario, foto_da_analizzare, resoconto, versione, Messaggio, Resoconto, Sidecar, SOGLIA};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -19,6 +20,9 @@ pub struct StatoAnalisi {
     pub in_corso: Mutex<()>,
     ferma: AtomicBool,
     ultima: Mutex<Option<Andamento>>,
+    /// Le foto su cui l'aiutante è caduto: la volta dopo vanno in fondo, se no cinque di fila fermerebbero sempre l'analisi lì.
+    // shortcut: si ricordano finché l'app è aperta; nel database se capitano davvero.
+    bloccate: Mutex<HashSet<String>>,
     /// Il resoconto di una cartella si interrompe quando se ne chiede un altro.
     giro: AtomicUsize,
 }
@@ -146,7 +150,8 @@ fn lavora(app: &AppHandle, cartella: &str) -> Result<(), String> {
     })?;
     // un percorso non UTF-8 non entra nel database: si dice subito
     let (foto, strane): (Vec<_>, Vec<_>) = percorsi.into_iter().map(|p| p.into_os_string().into_string()).partition(Result::is_ok);
-    let foto: Vec<String> = foto.into_iter().map(Result::unwrap).collect();
+    let mut foto: Vec<String> = foto.into_iter().map(Result::unwrap).collect();
+    foto.sort_by_key(|f| s.bloccate.lock().unwrap().contains(f)); // le altre restano nel loro ordine
     let non_lette: Vec<Voce> =
         strane.into_iter().filter_map(Result::err).map(|p| Voce { foto: p.to_string_lossy().into_owned(), motivo: "nome del file non valido".into() }).collect();
     let totale = foto.len() + non_lette.len();
@@ -188,7 +193,12 @@ fn lavora(app: &AppHandle, cartella: &str) -> Result<(), String> {
                         a.esempi.push(Esempio { foto, parole });
                     }
                 }
-                Messaggio::NonLetta { foto, motivo } => a.non_lette.push(Voce { foto, motivo }),
+                Messaggio::NonLetta { foto, motivo } => {
+                    if motivo == BLOCCATA {
+                        s.bloccate.lock().unwrap().insert(foto.clone());
+                    }
+                    a.non_lette.push(Voce { foto, motivo });
+                }
                 _ => {}
             }
             av.creati = a.creati;

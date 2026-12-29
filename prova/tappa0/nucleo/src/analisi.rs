@@ -4,6 +4,7 @@ use crate::db::Db;
 use crate::dizionario::{normale, Dizionario};
 use crate::interprete::Regole;
 use crate::parole;
+use crate::scrittura::foglia;
 use crate::siglip::Siglip;
 use crate::sidecar::{self, Scrittura};
 use crate::specialisti::Specialisti;
@@ -22,8 +23,11 @@ pub fn dizionario() -> Result<Dizionario, String> {
 /// Cartelle che non contengono foto sviluppate (D63, SPEC §5): i RAW e le scansioni dei negativi.
 const SALTA: [&str; 2] = ["raw", "scansione"];
 
+/// Cartelle che sul Mac si presentano come un file solo: dentro ci sono le copie interne di Foto, Aperture, Lightroom e Capture One.
+const PACCHETTI: [&str; 5] = [".photoslibrary", ".migratedphotolibrary", ".aplibrary", ".lrdata", ".cocatalog"];
+
 /// Le foto da analizzare sotto `radice`, in ordine di percorso, e le cartelle che non si sono lette.
-/// Salta file e cartelle nascosti, le cartelle `raw` e `scansione`, i collegamenti simbolici e i formati che `apri` non legge.
+/// Salta file e cartelle nascosti, le cartelle `raw` e `scansione`, le librerie di altri programmi, i collegamenti simbolici e i formati che `apri` non legge.
 // shortcut: le scansioni dei negativi dell'archivio vecchio, fuori da `scansione/`, entrano; i profili (D54) e lo scanner nell'EXIF (D137) le distingueranno.
 pub fn foto_da_analizzare(radice: &Path) -> (Vec<PathBuf>, Vec<String>) {
     let (mut foto, mut errori, mut coda) = (vec![], vec![], vec![radice.to_path_buf()]);
@@ -48,7 +52,7 @@ pub fn foto_da_analizzare(radice: &Path) -> (Vec<PathBuf>, Vec<String>) {
             if nome.starts_with('.') {
                 continue;
             }
-            if tipo.is_dir() && !SALTA.contains(&nome.as_str()) {
+            if tipo.is_dir() && !SALTA.contains(&nome.as_str()) && !PACCHETTI.iter().any(|p| nome.ends_with(p)) {
                 coda.push(e.path());
             } else if tipo.is_file() && crate::e_foto_aperta(&e.path()) {
                 foto.push(e.path());
@@ -168,6 +172,7 @@ pub fn analizza<R: FnMut(&Path) -> Result<Vec<String>, String>>(
             let prima = db.riconosciute(&impronta, versione)?;
             let mut voci = match &prima {
                 Some(v) => v.clone(),
+                // con un dizionario nuovo le parole tolte dall'utente restano tolte, anche quelle che stavolta non si riconoscono
                 None => {
                     if let Some(c) = carica.take() {
                         di(Messaggio::Caricamento);
@@ -175,7 +180,13 @@ pub fn analizza<R: FnMut(&Path) -> Result<Vec<String>, String>>(
                     }
                     di(Messaggio::Riconosce);
                     match modelli.as_mut().unwrap()(f) {
-                        Ok(ids) => ids.into_iter().map(|id| (id, false)).collect(),
+                        Ok(ids) => {
+                            let mut tolte = db.rifiutate(&impronta)?;
+                            let mut v: Vec<_> = ids.into_iter().map(|id| (id.clone(), tolte.contains(&id))).collect();
+                            tolte.retain(|t| !v.iter().any(|(id, _)| id == t));
+                            v.extend(tolte.into_iter().map(|t| (t, true)));
+                            v
+                        }
                         Err(e) => return Ok(Err(e)),
                     }
                 }
@@ -205,18 +216,24 @@ pub fn analizza<R: FnMut(&Path) -> Result<Vec<String>, String>>(
     Ok(())
 }
 
-/// Le parole che l'utente ha tolto dal nostro sidecar (`archivista:rifiutate`) non valgono nemmeno per Cerca; se le ha rimesse, sì.
-/// Senza un sidecar nostro resta il segno di prima: una copia della stessa foto non le fa tornare.
+/// Le parole che l'utente ha tolto dal nostro sidecar non valgono nemmeno per Cerca; se le ha rimesse, sì. Vale anche se il
+/// sidecar l'ha riscritto un altro programma (darktable): i segni `archivista:` restano, e una parola trovata che ora manca l'ha
+/// tolta qualcuno. Senza i nostri segni resta il rifiuto di prima: una copia della stessa foto non le fa tornare.
 fn segna_rifiutate(diz: &Dizionario, foto: &Path, voci: &mut [(String, bool)]) {
     let Ok(x) = std::fs::read_to_string(sidecar::percorso(foto)) else { return };
-    if !sidecar::e_nostro(&x) {
+    let lista = |ns, nome| sidecar::leggi_lista(&x, ns, nome).unwrap_or_default();
+    let normali = |v: Vec<String>| v.iter().map(|p| normale(p)).collect::<Vec<_>>();
+    let (trovate, rifiutate) = (lista(sidecar::NS_ARCHIVISTA, "trovate"), normali(lista(sidecar::NS_ARCHIVISTA, "rifiutate")));
+    if trovate.is_empty() && rifiutate.is_empty() && !sidecar::e_nostro(&x) {
         return;
     }
-    let lista = |ns, nome| sidecar::leggi_lista(&x, ns, nome).unwrap_or_default().iter().map(|p| normale(p)).collect::<Vec<_>>();
-    let (ci_sono, rifiutate) = (lista(sidecar::NS_DC, "subject"), lista(sidecar::NS_ARCHIVISTA, "rifiutate"));
+    let (ci_sono, famiglie) = (normali(lista(sidecar::NS_DC, "subject")), normali(lista(sidecar::NS_LR, "hierarchicalSubject")));
     for (id, segno) in voci {
         let Some(p) = diz.voce(id).map(|v| normale(&v.it)) else { continue };
-        *segno = !ci_sono.contains(&p) && (*segno || rifiutate.contains(&p));
+        *segno = match trovate.iter().find(|r| normale(foglia(r)) == p) {
+            Some(ramo) => !ci_sono.contains(&p) || !famiglie.contains(&normale(ramo)),
+            None => !ci_sono.contains(&p) && (*segno || rifiutate.contains(&p)),
+        };
     }
 }
 
@@ -224,8 +241,8 @@ fn segna_rifiutate(diz: &Dizionario, foto: &Path, voci: &mut [(String, bool)]) {
 #[derive(serde::Serialize, Default, Debug, PartialEq)]
 pub struct Resoconto {
     pub foto: usize,
-    /// Le altre sono già analizzate.
     pub da_analizzare: usize,
+    pub gia_analizzate: usize,
     /// Al massimo quanti sidecar nuovi: una foto senza parole non ne ha.
     pub nuovi: usize,
     /// Motivo → quante foto non avranno il sidecar.
@@ -253,6 +270,7 @@ pub fn resoconto(radice: &Path, mut gia: impl FnMut(&Path, &std::fs::Metadata) -
             }
         };
         r.da_analizzare += parole.is_none() as usize;
+        r.gia_analizzate += parole.is_some() as usize;
         match sidecar::motivo_per_saltare(f) {
             Ok(Some(motivo)) => *r.saltate.entry(motivo).or_default() += 1,
             Ok(None) => r.nuovi += (parole != Some(0) && !sidecar::percorso(f).exists()) as usize,
@@ -282,7 +300,7 @@ mod test {
     #[test]
     fn trova_le_sviluppate_e_salta_raw_scansioni_e_nascosti() {
         let r = cartella();
-        for f in ["a/1.jpg", "a/2.TIF", "a/raw/3.jpg", "a/scansione/4.tif", "a/conversione/5.tif", "a/.nascosta/6.jpg", "a/._7.jpg", "a/8.NEF", "a/9.jpg.xmp", "b/c/10.jpeg"] {
+        for f in ["a/1.jpg", "a/2.TIF", "a/raw/3.jpg", "a/scansione/4.tif", "a/conversione/5.tif", "a/.nascosta/6.jpg", "a/._7.jpg", "a/8.NEF", "a/9.jpg.xmp", "b/c/10.jpeg", "Foto.photoslibrary/originals/11.jpg"] {
             file(&r.join(f), "x");
         }
         let (foto, errori) = foto_da_analizzare(&r);
@@ -350,7 +368,7 @@ mod test {
         assert!(m.iter().any(|m| matches!(m, Messaggio::NonLetta { motivo, .. } if motivo == "illeggibile")));
         assert_eq!(db.cerca(&d, &d.cerca("quercia")).unwrap().len(), 3, "anche la saltata si trova");
         let dopo = resoconto(&db);
-        assert_eq!((dopo.da_analizzare, dopo.nuovi), (1, 1), "resta quella non letta");
+        assert_eq!((dopo.da_analizzare, dopo.gia_analizzate, dopo.nuovi), (1, 3, 1), "resta quella non letta");
 
         std::fs::remove_file(r.join("3-rotta.jpg")).unwrap();
         let xmp = std::fs::read(r.join("1.jpg.xmp")).unwrap();
@@ -391,6 +409,45 @@ mod test {
         std::fs::copy(r.join("a/1.jpg"), r.join("b/1.jpg")).unwrap();
         let (_, m) = passa(&mut db, &r, "v", &ids, 99);
         assert_eq!(fatte(&m)[1], ("1.jpg", vec!["quercia"], &Sidecar::Creato));
+        // nemmeno un dizionario nuovo, anche passando per una versione che non la riconosce
+        assert_eq!(passa(&mut db, &r, "v2", &ids[..1], 99).0, Ok(()));
+        std::fs::remove_dir_all(r.join("a")).unwrap();
+        std::fs::remove_file(r.join("b/1.jpg.xmp")).unwrap();
+        let (_, m) = passa(&mut db, &r, "v3", &ids, 99);
+        assert_eq!(fatte(&m), [("1.jpg", vec!["quercia"], &Sidecar::Creato)]);
+        std::fs::remove_dir_all(&r).unwrap();
+    }
+
+    #[test]
+    fn una_parola_tolta_da_un_programma_che_riscrive_il_file_sparisce_da_cerca() {
+        let r = cartella();
+        jpeg(&r.join("1.jpg"), 9);
+        let d = dizionario().unwrap();
+        let ids = [id(&d, "quercia"), id(&d, "mare")];
+        let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+        let mut db = Db::in_memoria().unwrap();
+        assert_eq!(passa(&mut db, &r, "v", &ids, 99).0, Ok(()));
+        let s = r.join("1.jpg.xmp");
+        let x = std::fs::read_to_string(&s).unwrap().replace("x:xmptk=\"Archivista\"", "x:xmptk=\"XMP Core 4.4.0-Exiv2\"");
+        assert!(!sidecar::e_nostro(&x));
+        std::fs::write(&s, &x).unwrap();
+        let (_, m) = passa(&mut db, &r, "v", &ids, 99);
+        assert!(matches!(fatte(&m)[..], [(_, _, Sidecar::Saltata(_))]));
+        assert_eq!(db.cerca(&d, &d.cerca("mare")).unwrap().len(), 1, "riscritto senza togliere niente");
+        let v = sidecar::leggi_lista(&x, sidecar::NS_DC, "subject").unwrap().into_iter().filter(|p| p != "mare").collect();
+        let campo = sidecar::Campo { ns: sidecar::NS_DC, prefisso: "dc", nome: "subject", valore: Some(sidecar::Valore::Bag(v)) };
+        let senza = sidecar::modifica(&x, &[campo]).unwrap();
+        std::fs::write(&s, &senza).unwrap();
+        passa(&mut db, &r, "v", &ids, 99).0.unwrap();
+        assert!(db.cerca(&d, &d.cerca("mare")).unwrap().is_empty());
+        assert_eq!(db.cerca(&d, &d.cerca("quercia")).unwrap().len(), 1);
+        assert_eq!(std::fs::read_to_string(&s).unwrap(), senza, "il file dell'altro programma non si tocca");
+        // spostata: Cerca mostra il percorso di adesso, non quello vecchio
+        std::fs::create_dir_all(r.join("z")).unwrap();
+        std::fs::rename(r.join("1.jpg"), r.join("z/1.jpg")).unwrap();
+        passa(&mut db, &r, "v", &ids, 99).0.unwrap();
+        let nuovo = r.join("z/1.jpg").display().to_string();
+        assert_eq!(db.cerca(&d, &d.cerca("quercia")).unwrap()[0].percorso.as_deref(), Some(nuovo.as_str()));
         std::fs::remove_dir_all(&r).unwrap();
     }
 

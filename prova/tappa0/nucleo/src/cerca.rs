@@ -113,6 +113,13 @@ impl Db {
             })
             .map(|(impronta, (percorso, _))| Trovata { impronta, percorso })
             .collect();
+        // una cartella spostata o rinominata lascia nel database anche i percorsi vecchi: si mostra il primo che esiste
+        for t in &mut v {
+            let percorsi = self.percorsi_di(&t.impronta)?;
+            if percorsi.len() > 1 {
+                t.percorso = percorsi.iter().find(|p| Path::new(p).exists()).or(percorsi.first()).cloned();
+            }
+        }
         v.sort_by(|a, b| a.percorso.cmp(&b.percorso));
         Ok(v)
     }

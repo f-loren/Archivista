@@ -15,6 +15,10 @@ use std::time::Duration;
 pub const ARGOMENTO: &str = "--aiutante-analisi";
 /// Quante volte di fila può cadere senza finire nemmeno una foto.
 const CADUTE: usize = 5;
+/// Il motivo di una foto non letta perché l'aiutante è caduto o non rispondeva più.
+pub const BLOCCATA: &str = "il riconoscimento si è bloccato su questa foto";
+/// Quanto può durare ancora l'aiutante dopo la fermata: se il modello è bloccato, e l'app chiusa, nessun altro lo spegne.
+const CONGEDO: Duration = Duration::from_secs(60);
 const PASSO: Duration = Duration::from_millis(200);
 
 /// Il comando che avvia `programma` come aiutante.
@@ -54,6 +58,8 @@ fn lavora(a: &[PathBuf]) -> Result<(), String> {
     std::thread::spawn(|| {
         std::io::copy(&mut std::io::stdin(), &mut std::io::sink()).ok();
         FERMA.store(true, Ordering::Relaxed);
+        std::thread::sleep(CONGEDO);
+        std::process::exit(1);
     });
     let (d, mut db) = (dizionario()?, crate::db::Db::apri(db)?);
     let v = versione(&d, SOGLIA);
@@ -130,7 +136,7 @@ pub fn dirigi(mut comando: impl FnMut() -> Command, foto: Vec<String>, attesa: D
         }
         if in_mano {
             if let Some(foto) = da_fare.pop_front() {
-                di(Messaggio::NonLetta { foto, motivo: "il riconoscimento si è bloccato su questa foto".into() });
+                di(Messaggio::NonLetta { foto, motivo: BLOCCATA.into() });
             }
         }
         cadute += 1;

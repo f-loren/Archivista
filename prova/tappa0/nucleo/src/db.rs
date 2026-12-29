@@ -288,6 +288,13 @@ impl Db {
         Ok(Some(v))
     }
 
+    /// Le voci che l'utente ha tolto da questa foto, con qualunque versione sia stata analizzata.
+    pub fn rifiutate(&self, impronta: &str) -> Result<Vec<String>, String> {
+        let mut st = self.conn.prepare("SELECT voce FROM riconosciute WHERE impronta = ?1 AND rifiutata ORDER BY rowid").map_err(sql)?;
+        let v = st.query_map([impronta], |r| r.get(0)).map_err(sql)?.collect::<Result<_, _>>().map_err(sql)?;
+        Ok(v)
+    }
+
     /// Mette le voci riconosciute al posto di quelle di prima. Tutto o niente: una foto a metà si rifà.
     pub fn imposta_riconosciute(&mut self, impronta: &str, versione: &str, voci: &[(String, bool)]) -> Result<(), String> {
         let tx = self.conn.transaction().map_err(sql)?;
