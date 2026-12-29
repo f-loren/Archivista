@@ -26,7 +26,7 @@ Le decisioni non si ricopiano: «D88» rimanda alla tabella Decisioni di `docs/I
 1. **Nessun file si elimina** dall'app. Le foto di altri scadute si segnalano: eliminarle è una scelta dell'utente, nel gestore dei file (N47).
 2. **Nessun file si rinomina** e nessun file esistente si sovrascrive (N45, N49). Unica eccezione: le esportazioni «nome.nef.jpg» diventano «nome.jpg» (N50). I sidecar restano accanto alla foto con lo stesso nome.
 3. **La scheda è in sola lettura** (E5 di FotoOrdina).
-4. **Tutto in locale** (D2): l'unico traffico di rete è il download dei modelli.
+4. **Tutto in locale** (D2): il solo traffico di rete è il download dei modelli e la ricerca delle versioni nuove su GitHub (D162), che non manda niente dell'utente.
 5. **Le foto non cambiano mai da sole.** Copia, sincronizzazione e cartelle vuote creano file e cartelle nuove dove il percorso lo dice. L'app aggiorna da sola solo i sidecar `.xmp`: riconoscimento, correzioni e raccolte (§6, D99, D103); dentro una foto si scrive solo col via dell'utente (D4).
 6. **Mai tutto insieme.** Ciò che lavora da solo si vede solo come una riga all'Inizio, che si apre a richiesta (D92). Ogni schermata ha un compito. Unica eccezione: la riga di ripasso delle parole mie, che propone una cosa da fare (D148, §4.12).
 7. **«Inizio» da ogni passo** riporta alla scelta, senza perdere ciò che si stava facendo: un'importazione a metà riprende da dove era (D93). Scorciatoia ⌘0 *(proposta)*.
@@ -114,7 +114,7 @@ Un blocco alla volta, «Rullino 2 di 3». Tutto facoltativo tranne quanto detto 
 - La raccolta ricorda la prima ricerca per tema da cui ha preso foto; se non ne ha (nata da Per sessione o da Trova simili) non mostra la riga delle foto nuove *(proposta dalla rilettura)*.
 
 ### 4.9 Analisi dell'archivio (D82, D92; nella v0.1)
-- Parte da sola dopo che l'archivio è scelto, su tutte le foto sviluppate e convertite (non RAW né scansioni negative, D63), e poi su ciò che vi entra da fuori.
+- Parte col pulsante «Analizza» di una schermata sua, aperta dall'Inizio (D164; il lavoro automatico di D154 viene dopo), su tutte le foto sviluppate e convertite (non RAW né scansioni negative, D63), e poi su ciò che vi entra da fuori.
 - Lavora in coda quando il Mac è alimentato, riprende da dove era, non tocca le foto; scrive solo i sidecar (D99).
 - La schermata dice quante foto sono analizzate e quante mancano, per pellicola, digitali e lavoro. All'Inizio una riga sola.
 - I blocchi vecchi prendono il nome dalla loro cartella, letta coi profili (D54), così Per sessione li trova.
@@ -123,7 +123,7 @@ Un blocco alla volta, «Rullino 2 di 3». Tutto facoltativo tranne quanto detto 
 - **Quando lavora** (D154): di notte, nelle ore scelte nelle Impostazioni (predefinito 1:00-7:00), mai a batteria; fino a 50 foto nuove entrano subito ogni ora. Con la finestra chiusa continua (D155).
 - La voce «**Senza parole (n)**» apre le foto a cui il riconoscimento non ha dato parole (D133).
 - **Scanner** (D137): marca e modello dello scanner nell'EXIF sono un indizio di pellicola per l'archivio vecchio; il profilo dell'utente vince.
-- **Resoconto prima della prima scrittura** (D152): quanti sidecar nuovi e quanti di altri programmi toccherà, con esempi; non chiede un via (D99).
+- **Resoconto prima della prima scrittura** (D152): quanti sidecar nuovi può creare, quante foto salta e perché; non chiede un via (D99). Si saltano le foto col sidecar di un altro programma o con dati propri dentro (D163); si trovano comunque in Cerca.
 - Il riconoscimento gira nel processo aiutante (D153, §8).
 
 ### 4.10 Schermate della v0.2
@@ -135,6 +135,8 @@ Generali: archivio, copia di sicurezza, disco portatile (v0.2), cartella Foto di
 - **Ripasso** (D148): una riga all'Inizio («Ancora calma?») propone di ripassare le foto col sì da più di un anno d'uso; la risposta nuova si aggiunge, la vecchia resta (D123, D124). È l'eccezione alla regola 6 (§2).
 - **Ricollegare l'archivio** (D156): se il disco cambia nome o percorso, l'app confronta col database, mostra quante foto corrispondono e aggiorna i percorsi solo dopo il sì; nessun file si sposta.
 - **Archivio staccato** (D157): Cerca, Risultati e Raccolte funzionano dal database e dalle miniature salvate; foto grande, zip e scritture aspettano il disco.
+
+**Informazioni** (D162), sezione dell'Inizio: versione in uso e «Cerca aggiornamenti». L'app cerca da sola una volta a ogni apertura, e senza rete non dice niente. Se c'è una versione nuova la sezione si apre e il pulsante diventa «Aggiorna e riavvia»: scarica, controlla la firma, sostituisce l'app e la riapre. Con un'importazione o una copia in corso non parte. Per ora solo sul Mac, l'unico sistema con le Release.
 
 ### 4.12 Parole mie e passata (D112-D114, D123-D128; nella v0.1)
 Il riconoscimento dice che cosa c'è in una foto; le **parole mie** dicono che cosa ne pensa l'utente («calma», «mio stile», «da stampare»). Non le indovina nessun modello: l'app le impara dagli esempi che l'utente segna. Mockup: `docs/mockup/passata.html`.
@@ -167,7 +169,7 @@ Il riconoscimento dice che cosa c'è in una foto; le **parole mie** dicono che c
 - **Licenze dei modelli** (D58, D111; l'app è GPL 3.0): l'app non contiene modelli, li scarica al primo avvio mostrando nome e licenza di ognuno. Ammessi Apache 2.0, MIT, BSD e anche AGPL o GPL, compatibili con un'app GPL 3.0 aperta (per esempio YOLOv8s Open Images V7); un modello con licenza non commerciale si può scaricare con l'avviso «solo per ricerca». La licenza si verifica sulla pagina del modello prima di sceglierlo; di D-FINE si usano i pesi crowd, non quelli addestrati su Objects365, che il suo autore non dà per liberi.
 - **Correzioni** (D83): «Non è questo» registra la combinazione di parole della ricerca; la × nella foto grande toglie una parola e la segna come rifiutata. Nel sidecar le parole rifiutate stanno in un campo di Archivista (spazio dei nomi XMP proprio, `archivista:rifiutate`), così il riconoscimento non le rimette; valgono anche dopo uno spostamento della foto (identità per impronta) *(campo: proposta dalla rilettura)*. Accanto, `archivista:trovate` e `archivista:messe` dicono quali parole il riconoscimento ha trovato e quali ha aggiunto lui: solo le seconde si possono togliere da sole, e una trovata che poi manca è rifiutata. Si aggiunge una parola dai Risultati (D147). Una voce del dizionario tolta in un altro programma si segna in `archivista:rifiutate` come con la ×: l'app rilegge i sidecar cambiati fuori (data di modifica) (D151); le parole mie tolte altrove: Aperta 16.
 - **Dove si scrivono** riconoscimento e correzioni (D99, l'autore 8/12): da soli nel sidecar `.xmp` accanto alla foto, per tutti, senza impostazione e senza via; la foto non si tocca mai. Ogni parola, anche le parole mie, si scrive sia in `dc:subject` sia in `lr:hierarchicalSubject` (con la famiglia, §6 bis), perché darktable legge solo la gerarchia quando ci sono tutti e due (D121). Il database dell'app ne tiene una copia per cercare in fretta. Scrivere dentro JPG, TIFF e HEIC resta un comando esplicito (D4, «Scrivi nei file»).
-- **Nome del sidecar** *(proposta)*: per i RAW `DSC_0412.xmp` come oggi (D18); per JPG, TIFF e HEIC `DSC_0412.jpg.xmp`, perché in una cartella con `DSC_0412.NEF` e `DSC_0412.jpg` lo stesso nome servirebbe a due foto. Un sidecar che esiste già (Lightroom, darktable, Capture One) si aggiorna toccando solo i campi di Archivista, come oggi (§6 della SPEC di FotoTag).
+- **Nome del sidecar** *(proposta)*: per i RAW `DSC_0412.xmp` come oggi (D18); per JPG, TIFF e HEIC `DSC_0412.jpg.xmp`, perché in una cartella con `DSC_0412.NEF` e `DSC_0412.jpg` lo stesso nome servirebbe a due foto. Un sidecar che esiste già (Lightroom, darktable, Capture One) per ora non si tocca: la foto si salta (D163).
 - **Dati del rullino** (D145): pellicola, ISO, sviluppo e diluizione si scrivono nel sidecar `.xmp` creato all'importazione accanto alla scansione, e in quelli delle conversioni arrivate dopo: come rami in `lr:hierarchicalSubject` (`Pellicola|HP5`, `ISO|1600`, `Sviluppo|Rodinal 1+50`, nomi tradotti D96) e come parole semplici in `dc:subject`. Anno vero e luogo (D143) e la nota (D146) vanno nel sidecar anche loro.
 
 ## 6 bis. Dizionario (D101)

@@ -2,6 +2,7 @@
 //! sidecar stesso (`archivista:trovate`, `archivista:messe`), non nel database: così vale anche se la foto si sposta,
 //! si copia, si riesporta, o se il database si perde. Nel dubbio una parola è di chi usa il file, e resta.
 use crate::dizionario::Dizionario;
+use crate::sidecar::{motivo_per_saltare, Scrittura};
 use crate::xmp::{aggiorna_con, leggi_lista, nfc, Aggiornamento, Campo, Valore, NS_ARCHIVISTA, NS_DC, NS_LR};
 use std::path::Path;
 
@@ -92,10 +93,18 @@ fn campi(xmp: &str, trovate: &[(String, String)]) -> Result<Vec<Campo<'static>>,
     ])
 }
 
-/// Scrive nel sidecar della foto le parole trovate. La foto non si tocca; un sidecar illeggibile è un errore e resta com'è.
-pub fn scrivi(d: &Dizionario, foto: &Path, ids: &[String]) -> std::io::Result<Aggiornamento> {
+/// Scrive nel sidecar della foto le parole trovate, con le stesse regole di `sidecar::scrivi`: un sidecar di un altro
+/// programma, o una foto con dati propri dentro, si salta. La foto non si tocca; un sidecar illeggibile è un errore e resta com'è.
+pub fn scrivi(d: &Dizionario, foto: &Path, ids: &[String]) -> std::io::Result<Scrittura> {
+    if let Some(motivo) = motivo_per_saltare(foto)? {
+        return Ok(Scrittura::Saltato(motivo));
+    }
     let trovate = nomi(d, ids);
-    aggiorna_con(foto, |xmp| campi(xmp, &trovate))
+    Ok(match aggiorna_con(foto, |xmp| campi(xmp, &trovate))? {
+        Aggiornamento::Creato => Scrittura::Creato,
+        Aggiornamento::Aggiornato => Scrittura::Aggiornato,
+        Aggiornamento::Invariato => Scrittura::Invariato,
+    })
 }
 
 #[cfg(test)]
@@ -296,17 +305,18 @@ mod test {
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).unwrap();
         let (foto, sc) = (dir.join("1.jpg"), dir.join("1.jpg.xmp"));
-        std::fs::write(&foto, "foto").unwrap();
+        let pixel = b"\xff\xd8\xff\xda\0\x02pixel";
+        std::fs::write(&foto, pixel).unwrap();
         let ids = ["tree".to_string(), "church".to_string()];
-        assert_eq!(scrivi(&d, &foto, &[]).unwrap(), Aggiornamento::Invariato);
+        assert_eq!(scrivi(&d, &foto, &[]).unwrap(), Scrittura::Invariato);
         assert!(!sc.exists(), "senza parole non nasce un sidecar vuoto");
-        assert_eq!(scrivi(&d, &foto, &ids).unwrap(), Aggiornamento::Creato);
+        assert_eq!(scrivi(&d, &foto, &ids).unwrap(), Scrittura::Creato);
         assert_eq!(c(&std::fs::read_to_string(&sc).unwrap())[0], ["albero", "chiesa"]);
-        assert_eq!(scrivi(&d, &foto, &ids).unwrap(), Aggiornamento::Invariato);
+        assert_eq!(scrivi(&d, &foto, &ids).unwrap(), Scrittura::Invariato);
         // «Scrivi» delle parole mie lascia le nostre, e viceversa
         crate::sidecar::scrivi(&foto, &["calma"], &["Mie|calma"]).unwrap();
         assert_eq!(c(&std::fs::read_to_string(&sc).unwrap())[0], ["albero", "chiesa", "calma"]);
-        assert_eq!(scrivi(&d, &foto, &ids[..1]).unwrap(), Aggiornamento::Aggiornato);
+        assert_eq!(scrivi(&d, &foto, &ids[..1]).unwrap(), Scrittura::Aggiornato);
         assert_eq!(c(&std::fs::read_to_string(&sc).unwrap())[0], ["albero", "calma"]);
         crate::sidecar::scrivi(&foto, &[], &[]).unwrap();
         assert_eq!(c(&std::fs::read_to_string(&sc).unwrap())[0], ["albero"]);
@@ -330,7 +340,16 @@ mod test {
         std::fs::write(&sc, "<x:xmpmeta x:xmptk=\"Archivista\"><rotto").unwrap();
         assert!(scrivi(&d, &foto, &ids).is_err());
         assert_eq!(std::fs::read_to_string(&sc).unwrap(), "<x:xmpmeta x:xmptk=\"Archivista\"><rotto");
-        assert_eq!((std::fs::read_to_string(&foto).unwrap().as_str(), std::fs::read_dir(&dir).unwrap().count()), ("foto", 2));
+        // il sidecar di un altro programma resta com'è, e accanto a una foto con le stelle dentro non ne nasce uno
+        let altrui = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="XMP Core 4.4.0-Exiv2"/>"#;
+        std::fs::write(&sc, altrui).unwrap();
+        assert!(matches!(scrivi(&d, &foto, &ids).unwrap(), Scrittura::Saltato(_)));
+        assert_eq!(std::fs::read_to_string(&sc).unwrap(), altrui);
+        assert_eq!((std::fs::read(&foto).unwrap().as_slice(), std::fs::read_dir(&dir).unwrap().count()), (&pixel[..], 2));
+        std::fs::remove_file(&sc).unwrap();
+        std::fs::write(&foto, b"\xff\xd8\xff\xe1\0\x22Exif\0\0II*\0\x08\0\0\0\x01\0\x46\x47\x03\0\x01\0\0\0\x04\0\0\0\0\0\0\0\xff\xda\0\x02").unwrap();
+        assert_eq!(scrivi(&d, &foto, &ids).unwrap(), Scrittura::Saltato(crate::incorporati::DATI));
+        assert!(!sc.exists());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -2,6 +2,7 @@
 pub mod miniature;
 pub mod siglip;
 pub mod exif_data;
+mod incorporati;
 pub mod sidecar;
 pub mod xmp;
 pub mod impronta;

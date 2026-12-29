@@ -93,6 +93,10 @@ Le decisioni D1-D96, dell'epoca FotoTag, sono in `docs/archivio/decisioni-fotota
 | 159 | 2026-12-21 | Funzioni pesanti | Le funzioni pesanti valutate il 21/12 restano tutte dopo la v0.1. | Scelta dell'autore 21/12, giro 11 delle funzioni da importare; SPEC §9 |
 | 160 | 2026-12-21 | Tavola della raccolta | La Raccolta ha due viste, Griglia e Tavola. Sulla tavola le foto si spostano, si ingrandiscono, si mettono sopra o sotto, si bloccano; F inquadra tutto. La posizione di ogni foto si scrive nel suo sidecar, in un campo `archivista:`, come `Serie\|nome` (D103); niente testi liberi sulla tavola. Dopo la v0.1. | Scelta dell'autore 21/12, giro 11 delle funzioni da importare; dopo due mockup; idea da un'altra app (Calaix de Sastre), nessun codice preso |
 | 161 | 2026-12-25 | Aspetto | L'interfaccia usa PindotUI, la libreria di componenti dell'autore, copiata nell'app e non modificata (`docs/DESIGN.md`): fondo chiaro, comandi in una barra che galleggia, un solo comando giallo per schermata. Testi in tono neutro, mai colloquiali. | L'autore 25/12 («adeguare l'interfaccia con pindot»); regola sui testi del 24/12 |
+| 162 | 2026-12-27 | Aggiornamenti | L'app cerca le versioni nuove fra le Release di GitHub e le installa da sé, dalla sezione «Informazioni» dell'Inizio. La ricerca parte da sola all'apertura; l'installazione parte con un clic, perché riavvia l'app. Gli aggiornamenti sono firmati con una chiave dell'autore (diversa dalla firma Apple, che resta aperta). | L'autore 27/12. Supera «aggiornamenti automatici» fuori perimetro fino alla v0.2; precisa D2 (la rete) e D122; `docs/SPEC.md` §4.11 |
+| 163 | 2026-12-29 | Sidecar: solo nuovi | Nella prima versione il riconoscimento, come «Scrivi», crea solo sidecar nuovi e aggiorna i propri: salta le foto che ne hanno già uno di un altro programma o che hanno dati propri dentro (parole, titolo, autore, stelle…), dice quante e perché, e le fa trovare lo stesso in Cerca. | L'autore 29/12, piano della taggazione. Precisa D99 e D152, che restano: l'app scrive da sola, dopo un resoconto. Prove con darktable 5.6.2: un sidecar nuovo nasconde i dati dentro la foto |
+| 164 | 2026-12-29 | Analisi: pulsante | L'Analisi parte da un pulsante «Analizza», in una schermata sua aperta dall'Inizio; il lavoro automatico di notte (D154) resta deciso e arriva dopo. | L'autore 29/12, piano della taggazione. Supera D102 per «Analizza» fuori dall'interfaccia; rimanda D154 |
+| 165 | 2026-12-29 | Modelli: che cosa si scarica | Circa mezzo gigabyte: le frasi del dizionario si danno già tradotte in numeri, così il modello di testo di SigLIP (1,1 GB) non si scarica. I file che non esistono già pronti in rete li pubblica l'autore su GitHub. | L'autore 29/12, piano della taggazione. Precisa D111 |
 
 ## Alternative scartate
 
@@ -149,7 +153,7 @@ Proposte fatte al posto dell'autore, da confermare o da decidere.
 - Cloud per l'analisi: le foto non escono dal computer (D2).
 - Mac App Store.
 - Telefoni (D106).
-- Fino alla v0.2 compresa: Sfoglia, firma e notarizzazione, aggiornamenti automatici (le versioni di prova escono già su GitHub, D122).
+- Fino alla v0.2 compresa: Sfoglia, firma e notarizzazione (le versioni di prova escono già su GitHub, D122).
 - Spostare o rinominare file nel Finder dopo l'importazione (D45), compreso riorganizzare l'archivio esistente di un utente.
 - Il riordino in ogni forma, anche come modalità dell'app (D55).
 - Instagram e Cloudflare: il caricamento è uno script nel repo del sito (D74).

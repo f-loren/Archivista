@@ -4,8 +4,8 @@
 //! Scrive in `risultati.tsv` una riga per foto: percorso, secondi, parole. Rilanciato con lo stesso file riprende da dove era;
 //! le foto non lette stanno solo su stderr e al giro dopo si ritentano.
 use nucleo::analisi::{foto_da_analizzare, Riconoscitore};
-use nucleo::sidecar::{self, Aggiornamento, Proprietario};
-use std::collections::HashSet;
+use nucleo::sidecar::{self, Scrittura};
+use std::collections::{BTreeMap, HashSet};
 use std::io::Write;
 use std::path::Path;
 use std::time::Instant;
@@ -67,21 +67,20 @@ fn prova() -> Result<(), String> {
 
     if scrivi {
         // resoconto prima della prima scrittura (D152)
-        let (mut assenti, mut altri) = (0, vec![]);
+        let (mut nuovi, mut saltate) = (0, BTreeMap::<_, usize>::new());
         for f in &da_fare {
-            let sc = sidecar::percorso(f);
-            match sidecar::proprietario(&sc) {
-                Proprietario::Assente => assenti += 1,
-                Proprietario::DiAltri => altri.push(sc),
-                Proprietario::Nostro => {}
+            match sidecar::motivo_per_saltare(f) {
+                Ok(Some(motivo)) => *saltate.entry(motivo).or_default() += 1,
+                Ok(None) => nuovi += !sidecar::percorso(f).exists() as usize,
+                Err(e) => eprintln!("{}: {e}", f.display()),
             }
         }
-        eprintln!("scriverò fino a {assenti} sidecar nuovi; di altri programmi ne toccherò fino a {}, solo nei campi delle parole", altri.len());
-        altri.iter().take(5).for_each(|p| eprintln!("  per esempio {}", p.display()));
+        eprintln!("scriverò fino a {nuovi} sidecar nuovi");
+        saltate.iter().for_each(|(motivo, n)| eprintln!("  salto {n} foto che {motivo}"));
     }
 
     let (mut fatte, mut senza_parole, mut errori) = (0, 0, 0);
-    let (mut creati, mut aggiornati) = (0, 0);
+    let (mut creati, mut aggiornati, mut saltati) = (0, 0, 0);
     let t = Instant::now();
     for (i, f) in da_fare.iter().enumerate() {
         if i % 100 == 0 && i > 0 {
@@ -95,9 +94,10 @@ fn prova() -> Result<(), String> {
             Ok(ids) => {
                 if scrivi {
                     match nucleo::scrittura::scrivi(&r.dizionario, f, &ids) {
-                        Ok(Aggiornamento::Creato) => creati += 1,
-                        Ok(Aggiornamento::Aggiornato) => aggiornati += 1,
-                        Ok(Aggiornamento::Invariato) => {}
+                        Ok(Scrittura::Creato) => creati += 1,
+                        Ok(Scrittura::Aggiornato) => aggiornati += 1,
+                        Ok(Scrittura::Invariato) => {}
+                        Ok(Scrittura::Saltato(_)) => saltati += 1,
                         Err(e) => {
                             errori += 1;
                             eprintln!("{e}");
@@ -123,7 +123,7 @@ fn prova() -> Result<(), String> {
         cartelle_non_lette.len()
     );
     if scrivi {
-        eprintln!("sidecar creati {creati} · aggiornati {aggiornati}");
+        eprintln!("sidecar creati {creati} · aggiornati {aggiornati} · foto saltate {saltati}");
     }
     Ok(())
 }

@@ -2,6 +2,7 @@
 // fatte in Rust e permette di segnare le foto parola per parola; da 3 sì propone le foto simili.
 // Uso per le misure: archivista-tappa0 --cartella <dir> --misura  (apre, scorre, stampa i numeri ed esce)
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod aggiorna;
 mod cerca;
 mod importa;
 use nucleo::db::{chiave, Db};
@@ -24,6 +25,7 @@ struct Stato {
     siglip: Mutex<Option<nucleo::siglip::Siglip>>,
     impronte: Mutex<HashMap<String, Vec<f32>>>,
     db: Mutex<Option<Db>>, // si apre al primo uso
+    scrittura: Mutex<()>, // preso mentre si scrivono i sidecar: l'aggiornamento non riavvia a metà
 }
 
 #[derive(serde::Serialize)]
@@ -152,11 +154,13 @@ fn chiudi_parola(app: tauri::AppHandle, passata: Passata) -> Result<(), String> 
 struct EsitoScrittura {
     creati: usize,
     aggiornati: usize,
-    saltati: Vec<String>,
+    /// Motivo → foto.
+    saltati: std::collections::BTreeMap<&'static str, Vec<String>>,
     errori: Vec<String>,
 }
 
-/// Scrive nei sidecar le parole mie col sì di ogni foto (`dc:subject` e `Mie|parola`). Un sidecar di un altro programma non si tocca.
+/// Scrive nei sidecar le parole mie col sì di ogni foto (`dc:subject` e `Mie|parola`). Un sidecar di un altro programma non si tocca,
+/// e una foto con dati propri dentro si salta (`nucleo::sidecar::scrivi`).
 #[tauri::command]
 async fn scrivi_sidecar(app: tauri::AppHandle) -> Result<EsitoScrittura, String> {
     // fuori dal thread della finestra: migliaia di file non la bloccano
@@ -164,6 +168,8 @@ async fn scrivi_sidecar(app: tauri::AppHandle) -> Result<EsitoScrittura, String>
 }
 
 fn scrivi_tutti(app: &tauri::AppHandle) -> Result<EsitoScrittura, String> {
+    let stato = app.state::<Stato>();
+    let _una = stato.scrittura.lock().map_err(|e| e.to_string())?;
     let da = con_db(app, |db| db.da_scrivere())?;
     let mut esito = EsitoScrittura::default();
     esito.errori = da.errori;
@@ -176,8 +182,8 @@ fn scrivi_tutti(app: &tauri::AppHandle) -> Result<EsitoScrittura, String> {
         let (p1, g1): (Vec<&str>, Vec<&str>) = (parole.iter().map(String::as_str).collect(), gerarchia.iter().map(String::as_str).collect());
         match nucleo::sidecar::scrivi(foto, &p1, &g1) {
             Ok(nucleo::sidecar::Scrittura::Creato) => esito.creati += 1,
-            Ok(nucleo::sidecar::Scrittura::Aggiornato) => esito.aggiornati += 1,
-            Ok(nucleo::sidecar::Scrittura::Saltato) => esito.saltati.push(foto.display().to_string()),
+            Ok(nucleo::sidecar::Scrittura::Aggiornato | nucleo::sidecar::Scrittura::Invariato) => esito.aggiornati += 1,
+            Ok(nucleo::sidecar::Scrittura::Saltato(motivo)) => esito.saltati.entry(motivo).or_default().push(foto.display().to_string()),
             Err(e) => esito.errori.push(format!("{}: {e}", foto.display())),
         }
     }
@@ -207,6 +213,7 @@ fn main() {
     };
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(avvio_args)
         .manage(Stato::default())
         .manage(importa::StatoImporta::default())
@@ -223,7 +230,8 @@ fn main() {
             importa::inizio, importa::leggi_impostazioni, importa::scegli_cartella, importa::salva_impostazioni, importa::apri_scheda, importa::prepara, importa::copia,
             importa::chiudi_senza_riprendere, importa::completa, importa::mostra,
             cerca::cerca, cerca::sessioni, cerca::foto_blocco, cerca::raccolte, cerca::aggiungi_a_raccolta, cerca::raccolta,
-            cerca::ordina_raccolta, cerca::togli_da_raccolta, cerca::rinomina_raccolta, cerca::elimina_raccolta])
+            cerca::ordina_raccolta, cerca::togli_da_raccolta, cerca::rinomina_raccolta, cerca::elimina_raccolta,
+            aggiorna::cerca_aggiornamento, aggiorna::installa_aggiornamento])
         .run(tauri::generate_context!())
         .expect("avvio di Tauri");
 }

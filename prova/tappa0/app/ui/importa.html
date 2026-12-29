@@ -52,6 +52,14 @@
       <div class="fila"><button type="button" class="btn" id="salvaImp">Salva</button><span id="esitoImp" aria-live="polite"></span></div>
     </div>
   </details>
+  <details id="informazioni" class="sezione">
+    <summary>Informazioni <svg class="ic ic-media chev" aria-hidden="true"><use href="pindot/icone.svg#chevron-down"/></svg></summary>
+    <div class="sezione-c pila">
+      <p class="nota">Archivista <span id="versione"></span> · All'apertura l'app cerca le versioni nuove su GitHub</p>
+      <div class="fila"><button type="button" class="btn" id="cercaAgg">Cerca aggiornamenti</button><span id="esitoAgg" class="nota" aria-live="polite"></span></div>
+      <progress id="avAgg" aria-label="Scaricamento dell'aggiornamento" hidden></progress>
+    </div>
+  </details>
 </section>
 
 <!-- 4.2 Scheda inserita -->
@@ -244,11 +252,46 @@ $('cerca').onclick = () => { location.href = 'cerca.html'; };
 let schermataImporta = 'sScheda';
 function vaiA(id) { ({ sScheda: schermataScheda, sDividi: dividi, sDettagli: mostraDettagli, sCopia: () => mostraSchermata('sCopia', 'Copia') })[id](); }
 
+// ---------- 4.11 Informazioni e aggiornamenti ----------
+let versioneNuova = '', leggeScheda = false;
+window.__TAURI__.app.getVersion().then((v) => { $('versione').textContent = v; });
+async function cercaAggiornamento(daSola) {
+  $('cercaAgg').disabled = true;
+  if (!daSola) $('esitoAgg').textContent = 'Ricerca…';
+  try {
+    versioneNuova = await invoke('cerca_aggiornamento') || '';
+    $('esitoAgg').textContent = versioneNuova ? `Versione ${versioneNuova} disponibile` : 'Nessun aggiornamento disponibile';
+    if (versioneNuova) { $('cercaAgg').textContent = 'Aggiorna e riavvia'; $('informazioni').open = true; }
+  } catch (e) { if (!daSola) $('esitoAgg').textContent = String(e); } // senza rete la ricerca da sola tace
+  $('cercaAgg').disabled = false;
+}
+$('cercaAgg').onclick = async () => {
+  if (!versioneNuova) return cercaAggiornamento(false);
+  // il riavvio perderebbe tagli e dettagli non ancora copiati
+  if (scheda || leggeScheda || inCopia) { $('esitoAgg').textContent = 'Importazione in corso: aggiornamento possibile al termine'; return; }
+  $('cercaAgg').disabled = $('importa').disabled = $('cerca').disabled = true; // niente lavoro nuovo prima del riavvio
+  $('esitoAgg').textContent = 'Scaricamento…';
+  $('avAgg').removeAttribute('value'); $('avAgg').hidden = false;
+  try { await invoke('installa_aggiornamento'); }
+  catch (e) { $('esitoAgg').textContent = String(e); }
+  $('avAgg').hidden = true;
+  $('cercaAgg').disabled = $('importa').disabled = $('cerca').disabled = false;
+};
+listen('aggiorna', (ev) => {
+  const [n, t] = ev.payload;
+  if (t) { $('avAgg').max = t; $('avAgg').value = n; }
+  if (n === t) $('esitoAgg').textContent = 'Installazione…';
+});
+// una volta per apertura dell'app, non a ogni ritorno all'Inizio da Cerca o dalla passata
+if (!sessionStorage.cercato) { sessionStorage.cercato = 1; cercaAggiornamento(true); }
+
 // ---------- 4.2 Scheda inserita ----------
 async function apriScheda(percorso) {
   $('stato').textContent = 'Lettura della scheda…';
+  leggeScheda = true;
   try { scheda = await invoke('apri_scheda', { percorso }); }
   catch (e) { $('stato').textContent = String(e); return; }
+  finally { leggeScheda = false; }
   $('stato').textContent = '';
   tipo = null; tagli = new Set(); sel = new Set(); dettagli = []; bloccoOra = 0;
   esclusi = new Set(scheda.foto.filter((f) => f.stato === 'esclusa').map((f) => f.chiave));

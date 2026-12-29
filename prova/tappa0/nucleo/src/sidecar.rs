@@ -62,7 +62,8 @@ fn controlla_parole(parole: &[&str], gerarchia: &[&str]) -> std::io::Result<()> 
 }
 
 /// Crea il sidecar; se ne esiste già uno (di darktable, Lightroom…) si ferma con un errore e non lo tocca.
-pub fn crea(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Result<PathBuf> {
+/// Non guarda che cosa c'è dentro la foto: da fuori si passa da `scrivi`.
+fn crea(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Result<PathBuf> {
     use std::io::{Error, ErrorKind};
     if !foto.is_file() {
         return Err(Error::new(ErrorKind::NotFound, format!("{}: la foto non c'è", foto.display())));
@@ -92,52 +93,100 @@ pub fn crea(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Result
 }
 
 #[derive(Debug, PartialEq)]
-pub enum Scrittura { Creato, Aggiornato, Saltato }
+pub enum Scrittura {
+    Creato,
+    Aggiornato,
+    /// Il sidecar dice già le stesse cose, o non c'è niente da scrivere.
+    Invariato,
+    /// Nessun file toccato; il motivo si legge dopo «le foto…».
+    Saltato(&'static str),
+}
 
 /// Un sidecar è nostro se l'ha scritto Archivista (`x:xmptk="Archivista"`): solo quello si può riscrivere per intero.
 pub fn nostro(p: &Path) -> bool {
     std::fs::read_to_string(p).is_ok_and(|t| t.contains("x:xmptk=\"Archivista\""))
 }
 
-/// Crea il sidecar se manca, aggiorna le sole parole se è nostro, lo salta se è di un altro programma (darktable, Lightroom…).
-/// Un sidecar nostro passa da `aggiorna`: gli altri campi (rifiutate, nota, tavola…) restano, e valgono permessi,
-/// sola lettura e controllo «è cambiato nel frattempo» di quella strada.
+/// Le due liste di parole hanno la sola forma che si sa riscrivere senza perdere niente: un testo, o un Bag di voci semplici.
+fn liste_semplici(doc: &roxmltree::Document) -> bool {
+    let nudo = |n: &roxmltree::Node| n.attributes().len() == 0;
+    let bianco = |n: &roxmltree::Node| n.is_text() && n.text().is_some_and(|t| t.trim().is_empty());
+    let solo_testo = |n: &roxmltree::Node| nudo(n) && n.children().all(|c| c.is_text());
+    let bag = |b: &roxmltree::Node| {
+        b.tag_name().name() == "Bag" && nudo(b) && b.children().all(|v| bianco(&v) || v.tag_name().name() == "li" && solo_testo(&v))
+    };
+    doc.descendants().filter(|n| n.has_tag_name((NS_DC, "subject")) || n.has_tag_name((NS_LR, "hierarchicalSubject"))).all(|l| {
+        solo_testo(&l) || nudo(&l) && l.children().filter(|c| c.is_element()).count() == 1 && l.children().all(|c| bianco(&c) || bag(&c))
+    })
+}
+
+/// Perché accanto a questa foto non si scrive, se c'è un motivo: vale per le parole mie e per quelle dell'Analisi.
+pub fn motivo_per_saltare(foto: &Path) -> std::io::Result<Option<&'static str>> {
+    if proprietario(&percorso(foto)) == Proprietario::DiAltri {
+        return Ok(Some("hanno già un sidecar di un altro programma"));
+    }
+    crate::incorporati::motivo_per_saltare(foto)
+}
+
+/// Scrive le parole mie (`Mie|parola`) accanto alla foto: crea il sidecar se manca, aggiorna il nostro, salta quello di un
+/// altro programma. In un sidecar nostro si toccano solo i rami `Mie|` e le loro parole; il resto rimane com'è.
+/// Si salta, dicendo il motivo, ogni volta che scrivendo qualcosa andrebbe perso o nascosto, anche dentro la foto.
 pub fn scrivi(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Result<Scrittura> {
     let p = percorso(foto);
+    if let Some(motivo) = motivo_per_saltare(foto)? {
+        return Ok(Scrittura::Saltato(motivo));
+    }
     if !p.exists() {
         return crea(foto, parole, gerarchia).map(|_| Scrittura::Creato);
     }
-    if !nostro(&p) {
-        return Ok(Scrittura::Saltato);
-    }
     let (attuale, visto) = crate::xmp::leggi_sidecar(&p)?;
-    if roxmltree::Document::parse(&attuale).is_err() {
-        // nostro ma troncato (la strada senza collegamenti fisici non è atomica: disco pieno, scheda estratta): non c'è
-        // niente da conservare e `aggiorna` lo rifiuterebbe a ogni giro, quindi si riscrive per intero, con gli stessi controlli
+    let Ok(doc) = roxmltree::Document::parse(&attuale) else {
+        // nostro ma troncato (la strada senza collegamenti fisici non è atomica: disco pieno, scheda estratta): si finisce di
+        // scrivere solo se ciò che c'è è l'inizio di ciò che scriveremmo adesso, se no potrebbe contenere altro
+        let intero = testo(parole, gerarchia);
+        if !intero.starts_with(&attuale) {
+            return Ok(Scrittura::Saltato("hanno un sidecar rovinato, che non so riparare senza perdere qualcosa"));
+        }
         controlla_parole(parole, gerarchia)?;
-        crate::xmp::sostituisci(&p, &testo(parole, gerarchia), &visto)?;
+        crate::xmp::sostituisci(&p, &intero, &visto)?;
         return Ok(Scrittura::Aggiornato);
+    };
+    let errore = |m| std::io::Error::new(std::io::ErrorKind::InvalidData, format!("{}: {m}", p.display()));
+    const DI_ALTRI: Scrittura = Scrittura::Saltato("hanno un sidecar con parole di altri che non so conservare");
+    if !liste_semplici(&doc) {
+        return Ok(DI_ALTRI);
     }
+    let (sogg, fam) = (leggi_lista(&attuale, NS_DC, "subject").map_err(errore)?, leggi_lista(&attuale, NS_LR, "hierarchicalSubject").map_err(errore)?);
+    // darktable, se c'è la gerarchia, ignora `dc:subject`: creandola, le parole che stanno solo lì gli sparirebbero
+    if fam.is_empty() && !sogg.is_empty() && !gerarchia.is_empty() {
+        return Ok(DI_ALTRI);
+    }
+    let (mie, altre): (Vec<String>, Vec<String>) = fam.iter().cloned().partition(|r| r.starts_with("Mie|"));
+    let foglia = |r: &String| r.rsplit('|').next().unwrap_or(r).to_string();
+    // le parole di un ramo altrui servono tutte, anche quelle a metà («Luoghi|Italia|Firenze»); fra gli altri rami ci sono
+    // quelli dell'Analisi, che conta «Caffè» e «caffè» come la stessa parola
+    let uguale = |s: &str| crate::xmp::nfc(s).to_lowercase();
+    let altre: Vec<String> = altre.iter().flat_map(|r| r.split('|')).map(uguale).collect();
+    // shortcut: una parola solo in `dc:subject` e uguale a una mia non si distingue da quella mia; va via con lei
+    let mie_p: Vec<String> = mie.iter().map(foglia).filter(|x| !altre.contains(&uguale(x))).collect();
     let nuove = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-    use crate::{scrittura::foglia, xmp::nfc};
-    crate::xmp::aggiorna_con(foto, |t| {
-        let (sogg, fam) = (leggi_lista(t, NS_DC, "subject")?, leggi_lista(t, NS_LR, "hierarchicalSubject")?);
-        // di questa strada sono solo i rami «Mie|…» e le loro parole: quelle dell'Analisi restano, e le altre anche
-        // shortcut: una parola mia che l'Analisi ha trovato anche una sola volta resta come parola sua; e togliendo una parola mia va via anche la stessa parola messa a mano prima; da segnare come in `scrittura.rs` se capita
-        let dell_analisi: Vec<String> = leggi_lista(t, NS_ARCHIVISTA, "trovate")?.iter().map(|r| nfc(foglia(r)).to_lowercase()).collect();
-        let mie: Vec<String> = fam.iter().filter(|f| f.starts_with("Mie|")).cloned().collect();
-        let mie_p: Vec<String> = mie.iter().map(|f| foglia(f).to_string()).filter(|p| !dell_analisi.contains(&nfc(p).to_lowercase())).collect();
-        Ok(vec![
-            Campo { ns: NS_DC, prefisso: "dc", nome: "subject", valore: Some(Valore::Bag(unisci(&sogg, &mie_p, &nuove(parole)))) },
-            Campo { ns: NS_LR, prefisso: "lr", nome: "hierarchicalSubject", valore: Some(Valore::Bag(unisci(&fam, &mie, &nuove(gerarchia)))) },
-        ])
-    })
-    .map(|_| Scrittura::Aggiornato)
+    let nuovo = modifica(&attuale, &[
+        Campo { ns: NS_DC, prefisso: "dc", nome: "subject", valore: Some(Valore::Bag(unisci(&sogg, &mie_p, &nuove(parole)))) },
+        Campo { ns: NS_LR, prefisso: "lr", nome: "hierarchicalSubject", valore: Some(Valore::Bag(unisci(&fam, &mie, &nuove(gerarchia)))) },
+    ])
+    .map_err(errore)?;
+    if nuovo != attuale {
+        crate::xmp::sostituisci(&p, &nuovo, &visto)?;
+    }
+    Ok(Scrittura::Aggiornato)
 }
 
 #[cfg(test)]
 mod test {
     use super::*;
+
+    /// La foto più piccola in cui si vede che non ci sono metadati.
+    const FOTO: &[u8] = b"\xff\xd8\xff\xda\0\x02";
 
     #[test]
     fn nome_del_sidecar_raw_e_non_raw() {
@@ -152,7 +201,7 @@ mod test {
         let dir = std::env::temp_dir().join(format!("archivista-sidecar-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let foto = dir.join("a.jpg");
-        std::fs::write(&foto, b"x").unwrap();
+        std::fs::write(&foto, FOTO).unwrap();
         let p = crea(&foto, &["albero", "R&D <1>"], &["Serie|prova"]).unwrap();
         assert_eq!(p, dir.join("a.jpg.xmp"));
         let t = std::fs::read_to_string(&p).unwrap();
@@ -171,13 +220,13 @@ mod test {
         let dir = std::env::temp_dir().join(format!("archivista-scrivi-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let (a, b) = (dir.join("a.jpg"), dir.join("b.jpg"));
-        std::fs::write(&a, b"x").unwrap();
-        std::fs::write(&b, b"x").unwrap();
+        std::fs::write(&a, FOTO).unwrap();
+        std::fs::write(&b, FOTO).unwrap();
         assert_eq!(scrivi(&a, &["calma"], &["Mie|calma"]).unwrap(), Scrittura::Creato);
         assert_eq!(scrivi(&a, &["calma", "equilibrio"], &["Mie|calma", "Mie|equilibrio"]).unwrap(), Scrittura::Aggiornato);
         assert!(std::fs::read_to_string(percorso(&a)).unwrap().contains("Mie|equilibrio"));
         std::fs::write(percorso(&b), "<x:xmpmeta x:xmptk=\"XMP Core 4.4.0-Exiv2\"/>").unwrap();
-        assert_eq!(scrivi(&b, &["calma"], &["Mie|calma"]).unwrap(), Scrittura::Saltato);
+        assert!(matches!(scrivi(&b, &["calma"], &["Mie|calma"]).unwrap(), Scrittura::Saltato(_)));
         assert!(!std::fs::read_to_string(percorso(&b)).unwrap().contains("calma"));
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 4, "niente temporanei rimasti");
         std::fs::remove_dir_all(&dir).unwrap();
@@ -197,7 +246,7 @@ mod test {
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).unwrap();
         let a = dir.join("a.jpg");
-        std::fs::write(&a, b"x").unwrap();
+        std::fs::write(&a, FOTO).unwrap();
         // il sidecar nasce da `aggiorna` (porta lo stesso x:xmptk) e ha campi che `scrivi` non conosce
         assert_eq!(aggiorna(&a, &rifiutate_nota_voto()).unwrap(), crate::xmp::Aggiornamento::Creato);
         assert!(nostro(&percorso(&a)));
@@ -223,7 +272,7 @@ mod test {
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).unwrap();
         let a = dir.join("a.jpg");
-        std::fs::write(&a, b"x").unwrap();
+        std::fs::write(&a, FOTO).unwrap();
         scrivi(&a, &["calma"], &[]).unwrap();
         let p = percorso(&a);
         let modo = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
@@ -246,7 +295,7 @@ mod test {
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).unwrap();
         let a = dir.join("a.jpg");
-        std::fs::write(&a, b"x").unwrap();
+        std::fs::write(&a, FOTO).unwrap();
         let intero = testo(&["uno"], &[]);
         // interrotto a metà (scheda estratta, disco pieno) dalla strada senza collegamenti fisici
         let mozzo = &intero[..intero.find("x:xmptk=\"Archivista\"").unwrap() + 21 + 40];
@@ -259,7 +308,7 @@ mod test {
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "niente temporanei rimasti");
         // un sidecar nostro ma che non è XMP per un altro motivo (non UTF-8) non si tocca
         std::fs::write(percorso(&a), b"x:xmptk=\"Archivista\" \xff").unwrap();
-        assert_eq!(scrivi(&a, &["uno"], &[]).unwrap(), Scrittura::Saltato);
+        assert!(matches!(scrivi(&a, &["uno"], &[]).unwrap(), Scrittura::Saltato(_)));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -277,7 +326,7 @@ mod test {
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).unwrap();
         let a = dir.join("a.jpg");
-        std::fs::write(&a, b"x").unwrap();
+        std::fs::write(&a, FOTO).unwrap();
         scrivi(&a, &["uno"], &[]).unwrap();
         let p = percorso(&a);
         assert!(Command::new("chflags").arg("uchg").arg(&p).status().unwrap().success());
@@ -297,12 +346,12 @@ mod test {
         std::fs::create_dir_all(&dir).unwrap();
         // sidecar di 254 byte: legale (limite 255), il temporaneo non deve allungare il nome
         let a = dir.join(format!("{}.jpg", "a".repeat(246)));
-        std::fs::write(&a, b"x").unwrap();
+        std::fs::write(&a, FOTO).unwrap();
         crea(&a, &["uno"], &[]).unwrap();
         assert_eq!(scrivi(&a, &["uno", "due"], &[]).unwrap(), Scrittura::Aggiornato);
         // un a capo dentro una parola fa il giro del file
         let b = dir.join("b.jpg");
-        std::fs::write(&b, b"x").unwrap();
+        std::fs::write(&b, FOTO).unwrap();
         crea(&b, &["riga1\rriga2"], &[]).unwrap();
         let t = std::fs::read_to_string(percorso(&b)).unwrap();
         assert_eq!(leggi_lista(&t, NS_DC, "subject").unwrap(), ["riga1\rriga2"]);
