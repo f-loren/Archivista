@@ -1,6 +1,13 @@
+## Consegna 2026-12-29 (thread «Provare vetro, luce e colore su Archivista»)
+- Stato: ramo `claude/vetro`, da `main` 2f2535d. PindotUI 2026.12.15 e aspetto «Vetro» in Cerca, Raccolta e Passata; i gesti non cambiano. Regole in docs/DESIGN.md
+- Checklist:
+  - [x] Prova in Chromium e WebKitGTK con risposte finte, da 60 a 2000 foto; gesti confrontati con quelli di prima
+  - [ ] Prova nell'app vera sul Mac mini: vetro, fluidità con centinaia di foto, trascinamento nella raccolta
+- Prossimo passo: unire la PR se l'autore approva
+
 ## Consegna 2026-12-29 (thread «Aggiungere Analizza ad Archivista»)
-- Stato: PR 17, ramo `claude/analizza` su `main`, versione 0.0.4: schermata «Analizza». Provata su Linux e sul Mac mini, su copie. Dettagli nella voce «Tappa 4» qui sotto
-- Prossimo passo: unirla se l'autore approva; poi il tag `v0.0.4` dall'Air e la prima cartella vera, scelta da lui. Sul Toshiba nessun .xmp senza un suo sì a parte
+- Stato: PR 17 unita il 29/12, ramo `claude/analizza`, versione 0.0.4: schermata «Analizza». Provata su Linux e sul Mac mini, su copie. Dettagli nella voce «Tappa 4» qui sotto
+- Prossimo passo: il tag `v0.0.4` dall'Air e la prima cartella vera, scelta da lui. Sul Toshiba nessun .xmp senza un suo sì a parte
 
 ## Consegna 2026-12-29 (thread «Adeguare l'interfaccia a PindotUI»)
 - Stato: ramo `claude/pindot-2026-12-14`, PR 14 unita il 29/12. Libreria alla 2026.12.14 (richiesta dell'autore del 29/12 per tutti i suoi progetti)
@@ -42,7 +49,7 @@
 - Quando torna il disco esterno: allineare la copia del Mac mini a `main` prima di lavorarci; togliere `Archivista-notte-2026-12-14` quando l'autore lo dice
 
 ## Difetti e limiti noti
-- L'errore del riordino per trascinamento resta in cima alla raccolta e a pagina scorsa non si vede
+- Miniature in cache da 256 px: nel muro di foto (140 e 168 px) non arrivano al doppio, quindi sugli schermi fitti non sono al massimo della nitidezza
 - Togliere un giudizio nella passata non scala i conti delle proposte (criterio 23)
 - In Chromium (Windows), con 2000 foto in Dividi, ogni clic costa circa 0,2 s
 - Aprire un blocco da Per sessione calcola la prima volta l'impronta di ogni foto e tiene occupato il database

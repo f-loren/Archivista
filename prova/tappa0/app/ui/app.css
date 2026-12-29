@@ -17,7 +17,16 @@ main > section.stretta { max-width: var(--larghezza-modulo); margin: 0 auto; }
 
 /* ---------- miniature: il pezzo è di PindotUI, qui il lato e la disposizione dell'app ---------- */
 .miniature { --mini-lato: 140px; }
-/* risultati: una griglia sola, così la scelta vale per tutti i gruppi; il nome di ogni gruppo prende la riga */
-.card .miniature > .scheda-t { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; }
-.card .miniature > .scheda-t:not(:first-child) { margin-top: var(--spazio-4); }
+/* muro di foto: la griglia prende tutta la finestra, il resto sta nella larghezza della barra */
+main.muro { max-width: none; }
+.muro .card, .muro .campi { width: 100%; max-width: var(--larghezza-pagina); margin-inline: auto; }
+/* il titolo di un gruppo sta fuori dalle schede: fondo pieno, se no il grigio cade sui puntini */
+.gruppo-t { justify-self: start; max-width: 100%; margin: 0; padding: var(--spazio-1) var(--spazio-4); border-radius: var(--scheda-angolo); background: var(--superficie); box-shadow: var(--ombra-bassa); overflow-wrap: anywhere; }
+/* risultati: una griglia sola, così la scelta vale per tutti i gruppi. Ogni gruppo ha le sue righe, alte almeno il lato
+   (la pagina non salta mentre arrivano le foto) senza che lo sia anche quella del titolo */
+.miniature > :is(.gruppo-t, .libere) { grid-column: 1 / -1; }
+.miniature > .gruppo-t:not(:first-child) { margin-top: var(--spazio-4); }
+.miniature > .libere { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--mini-lato), 1fr)); grid-auto-rows: minmax(var(--mini-lato), auto); align-items: center; gap: inherit; }
+/* un filo al posto dell'ombra sfumata: con 2000 foto WebKitGTK ci metteva mezzo secondo a fotogramma */
+.libere .miniatura > img { box-shadow: 0 0 0 1px var(--linea); }
 .miniatura.sopra { box-shadow: -4px 0 0 var(--inchiostro); } /* dove cade la foto trascinata */

@@ -1,4 +1,17 @@
-2026.12.14
+2026.12.15
+
+2026.12.15
+Nomi nuovi, da cercare nel foglio dell'app prima di aggiornare: vetro, galleggia, a-sinistra, libere, miniatura-c, miniatura-az, a-filo. Variabili nuove: --vetro-*, --ombra-vetro, --barra-sfocatura, --barra-ombra, --piede. Attributo riservato: data-scorre, lo scrive pindot.js sopra il titolo di una finestra.
+- Aggiunto: vetro, facoltativo, su bar, pannello e card riepilogo, per le schermate con foto che passano sotto. Chi non lo scrive resta com'è. Togli i valori di vetro dell'app.
+- Aggiunto: pannello galleggia, fermo sopra il contenuto a destra (a-sinistra dall'altra parte), in basso al telefono. Togli il pannello fisso dell'app.
+- Aggiunto: miniature libere, foto senza riquadro nelle loro proporzioni. Servi miniature grandi almeno quanto il lato.
+- Aggiunto: miniatura-c con miniatura-az, un secondo comando sopra la foto e una didascalia fuori dal pulsante. Togli la cella dell'app.
+- Aggiunto: miniatura su un div, uno span o una figure, solo da guardare. Togli il pulsante che non fa niente.
+- Aggiunto: btn nudo a-filo, allineato al bordo di ciò che ha sopra e sotto. Togli i margini negativi dell'app.
+- Aggiunto: icona upload, per esportare.
+- Corretto: ⇧clic nelle miniature, quando non è più scelto niente, sceglie solo quella foto. Prima partiva dall'ultima toccata.
+- Corretto: la maniglia della finestra sta in cima anche se sopra il titolo c'è altro, e si trascina anche da lì. Togli position:static dal titolo.
+- Cambiato: il segno del passaggio del mouse sulle miniature si vince con una classe dell'app (.miniatura.mia>img).
 
 2026.12.14
 - Aggiunto: comandi in riga, div.comandi di btn nudo in un pannello o in una card pieno. Togli le liste di comandi dell'app; in ogni pannello resta un solo pulsante pieno.

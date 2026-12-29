@@ -51,6 +51,8 @@
   --velo-foto:var(--derivato-velo-foto);
   --velo-foglio:var(--derivato-velo-foglio);
   --velo-sopra:var(--derivato-velo-sopra);
+  --barra-sfocatura:blur(var(--spazio-5));
+  --barra-ombra:var(--ombra-alta);
   --su-scuro-tenue:color-mix(in srgb,var(--colore-superficie) 78%,transparent);
 
   --font:var(--carattere-famiglia);
@@ -251,6 +253,16 @@ strong,b{font-weight:var(--peso-risalto)}
    La pressione sta prima del passaggio del mouse, che così vince */
 .btn:where(.nudo){background:transparent}
 .btn:where(.nudo:not(:disabled,[aria-disabled="true"],[aria-busy="true"])):active{background:var(--tasto)}
+/* a-filo: la parola (o l'icona) sul filo di ciò che ha sopra e sotto, e il fondo sporge; max-width conta lo sporto, se no in un modulo
+   largo quanto il contenuto la parola va a capo */
+.btn.nudo.a-filo{--sporge:var(--fianco);margin-inline:calc(var(--sporge) * -1);max-width:calc(100% + var(--sporge) * 2);text-align:left}
+.btn.nudo.a-filo:not(.ib){justify-content:flex-start} /* su più righe resta sul filo */
+.btn.nudo.a-filo:where(:has(>.ic)){gap:var(--spazio-2)}
+.btn.nudo.a-filo>.ic,.btn.nudo.a-filo::before{margin-inline:0}
+.btn.nudo.ib.a-filo{--sporge:calc((var(--alto) - var(--icona-media)) / 2)}
+.btn.nudo.ib.a-filo:has(>.ic-piccola){--sporge:calc((var(--alto) - var(--icona-piccola)) / 2)}
+.btn.nudo.ib.a-filo:has(>.ic-grande){--sporge:calc((var(--alto) - var(--icona-grande)) / 2)}
+.btn.nudo.ib.a-filo:has(>.ic-ampia){--sporge:calc((var(--alto) - var(--icona-ampia)) / 2)}
 /* con la parola, l'icona sta --accanto più vicina al bordo dalla sua parte, prima o dopo (:first-child non conta il testo):
    margini pari ai due lati, e il gap li rende verso la parola. L'anello d'attesa, che ne prende il posto, ha gli stessi.
    min-width: con la sola icona, anche senza ib, non è mai più stretto che alto. :where: una regola dell'app vince come prima */
@@ -355,7 +367,7 @@ html:has(.bar .inp:focus){scroll-padding-top:0}
 .bar::before{content:"";position:absolute;z-index:calc(var(--livello-fisso) * -1);inset:calc(var(--spazio-3) * -1 - env(safe-area-inset-top)) 0 calc(var(--spazio-3) * -1);pointer-events:auto;
   border-image:linear-gradient(var(--tela) calc(100% - var(--spazio-3)),transparent) fill 0/0/0 100vw}
 .bar-nav{display:flex;align-items:center;gap:var(--spazio-2);min-width:0;max-width:100%}
-.bar-l,.bar-home,.acts,.bar-stato{background:var(--velo-barra);-webkit-backdrop-filter:blur(var(--spazio-5));backdrop-filter:blur(var(--spazio-5));box-shadow:var(--ombra-alta)}
+.bar-l,.bar-home,.acts,.bar-stato{background:var(--velo-barra);-webkit-backdrop-filter:var(--barra-sfocatura);backdrop-filter:var(--barra-sfocatura);box-shadow:var(--barra-ombra)}
 .bar-l{display:inline-flex;align-items:center;gap:var(--spazio-1);min-width:0;max-width:100%;height:var(--campo-altezza);padding:0 var(--spazio-4);border-radius:var(--pillola-angolo)}
 .bar-back{padding-left:var(--spazio-3)}
 .bar-title{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--corpo-titolo-3);line-height:var(--interlinea-titolo-3);font-weight:var(--peso-titolo-3)}
@@ -817,8 +829,12 @@ html:has(.foglio:modal){overflow:hidden} /* la pagina sotto non scorre, nemmeno 
   .sh-t{padding:var(--spazio-5) var(--spazio-5) var(--spazio-3)}
   /* si chiude trascinandola in giù dal titolo, e la maniglia lo dice, dentro il margine che il titolo ha già.
      Solo con data-tira, che scrive pindot.js: senza script il gesto non c'è */
-  .foglio[data-tira]>.sh-t,.foglio[data-tira]>form>.sh-t{position:relative;touch-action:pinch-zoom;-webkit-user-select:none;user-select:none}
-  .foglio[data-tira]>.sh-t::before,.foglio[data-tira]>form>.sh-t::before{content:"";position:absolute;inset:var(--spazio-2) 0 auto;margin:0 auto;width:var(--spazio-8);height:var(--spazio-1);border-radius:var(--pillola-angolo);background:var(--bordo-controllo)}
+  .foglio[data-tira]>.sh-t,.foglio[data-tira]>form>.sh-t{touch-action:pinch-zoom;-webkit-user-select:none;user-select:none}
+  /* ciò che sta sopra il titolo fa da maniglia anche lui; di lato scorre ancora, e nei campi si seleziona.
+     Non chi scorre in giù (data-scorre, lo scrive pindot.js) */
+  .foglio[data-tira]>:has(~.sh-t,~form>.sh-t):where(:not(dialog,[popover],.toast,[data-scorre])),.foglio[data-tira]>form>:has(~.sh-t):where(:not(dialog,[popover],.toast,[data-scorre])){touch-action:pan-x pinch-zoom;-webkit-user-select:none;user-select:none}
+  .foglio[data-tira] :is(input,textarea){-webkit-user-select:text;user-select:text}
+  .foglio[data-tira]::before{content:"";position:absolute;inset:var(--spazio-2) 0 auto;margin:0 auto;width:var(--spazio-8);height:var(--spazio-1);border-radius:var(--pillola-angolo);background:var(--bordo-controllo);pointer-events:none}
   .sh-body{padding:var(--spazio-1) var(--spazio-5) var(--spazio-4)}
   .sh-foot{padding:var(--spazio-3) var(--spazio-5) calc(var(--spazio-5) + env(safe-area-inset-bottom))} /* sotto la barra dei gesti */
   .sh-foot .btn{flex:1 1 auto}
@@ -838,7 +854,7 @@ html:has(.foglio:modal){overflow:hidden} /* la pagina sotto non scorre, nemmeno 
 }
 @media (forced-colors:active){
   .foglio{border:1px solid CanvasText}
-  .foglio[data-tira]>.sh-t::before,.foglio[data-tira]>form>.sh-t::before{background:CanvasText}
+  .foglio[data-tira]::before{background:CanvasText}
 }
 
 /* ========== menu ========== */
@@ -1366,7 +1382,7 @@ html:has(.menu[data-modo="foglio"][open]){overflow:hidden} /* il dito sul velo n
 .pannello{--sopra:calc(var(--barra-alta) + var(--spazio-6));position:sticky;align-self:start;top:calc(var(--sopra) + env(safe-area-inset-top));
   --massimo:calc(100dvh - var(--sopra) - var(--spazio-3) - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:var(--massimo);
   overflow:auto;overscroll-behavior:contain;scroll-padding-block:var(--spazio-2);display:flex;flex-direction:column;gap:var(--spazio-3);min-width:0;padding:var(--spazio-4);border-radius:var(--pannello-angolo);
-  background:var(--velo-barra);-webkit-backdrop-filter:blur(var(--spazio-5));backdrop-filter:blur(var(--spazio-5));box-shadow:var(--ombra-alta)}
+  background:var(--velo-barra);-webkit-backdrop-filter:var(--barra-sfocatura);backdrop-filter:var(--barra-sfocatura);box-shadow:var(--barra-ombra)}
 html:not(:has(.bar)) .pannello{--sopra:var(--spazio-3)} /* senza barra sta in cima */
 .pannello>*,.pannello>form>*{flex:none} /* se no in una colonna alta le schede si schiacciano invece di far scorrere */
 .pannello>form{display:contents}
@@ -1384,6 +1400,7 @@ html:not(:has(.bar)) .pannello{--sopra:var(--spazio-3)} /* senza barra sta in ci
 /* :where perché ciò che l'app scrive sulla griglia vinca sempre */
 :where(.miniature){--mini-lato:min(var(--miniatura-larghezza),50% - var(--spazio-2));--mini-forma:1}
 :where(.miniature.in-fila){--mini-lato:min(var(--miniatura-larghezza),50cqi - var(--spazio-6))}
+:where(.miniature.libere){--mini-lato:min(var(--miniatura-larghezza),34vw)} /* non una percentuale: in max-height non varrebbe */
 .miniature{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--mini-lato)),1fr));align-items:start;gap:var(--spazio-4);
   margin:0;padding:0;list-style:none;isolation:isolate} /* isolation: i segni sopra le foto non passano sopra ciò che sta fermo */
 .miniature form{display:contents}
@@ -1396,7 +1413,7 @@ html:not(:has(.bar)) .pannello{--sopra:var(--spazio-3)} /* senza barra sta in ci
 .miniature.piena .miniatura>img{object-fit:cover}
 .miniatura>.miniatura-vuota{display:grid;place-content:center;padding:var(--spazio-2);overflow:hidden;color:var(--grigio);font-size:var(--corpo-didascalia);line-height:var(--interlinea-didascalia);text-align:center;overflow-wrap:anywhere}
 .miniatura>.miniatura-vuota:has(~.pill){padding-bottom:var(--spazio-8)}
-.miniatura>.miniatura-t{grid-area:2/1/3/2;min-width:0;padding-top:var(--spazio-2);color:var(--grigio);font-size:var(--corpo-didascalia);line-height:var(--interlinea-didascalia);font-weight:var(--peso-didascalia);overflow-wrap:anywhere}
+:is(.miniatura,.miniatura-c)>.miniatura-t{grid-area:2/1/3/2;min-width:0;padding-top:var(--spazio-2);color:var(--grigio);font-size:var(--corpo-didascalia);line-height:var(--interlinea-didascalia);font-weight:var(--peso-didascalia);overflow-wrap:anywhere}
 /* scelta: anello staccato dalla foto e spunta in un tondo. La spunta è un disegno intero (tondo, filo bianco): si vede su ogni foto e nei colori forzati */
 .miniatura:is([aria-pressed="true"],[aria-current]:not([aria-current="false"]),:has(>input:checked))>:is(img,.miniatura-vuota){outline:2px solid var(--inchiostro);outline-offset:2px}
 .miniatura:is([aria-pressed="true"],[aria-current]:not([aria-current="false"]),:has(>input:checked))::after{content:"";position:absolute;grid-area:1/1/2/2;z-index:var(--livello-fisso);top:var(--spazio-1);left:var(--spazio-1);width:var(--casella-altezza);height:var(--casella-altezza);pointer-events:none;
@@ -1405,6 +1422,7 @@ html:not(:has(.bar)) .pannello{--sopra:var(--spazio-3)} /* senza barra sta in ci
 .miniatura:focus-visible{outline-offset:calc(var(--spazio-1) + 2px)}
 .miniatura:has(>input:focus-visible){outline:3px solid var(--focus);outline-offset:calc(var(--spazio-1) + 2px)}
 .miniatura:is(:disabled,[aria-disabled="true"],:has(>input:disabled)){opacity:var(--spento);cursor:default}
+.miniatura:where(div,span,figure){cursor:default} /* non si apre e non si sceglie */
 /* sopra la foto: .pill in basso a sinistra su fondo pieno, .miniatura-n il conto in alto a destra; la spunta ha l'angolo in alto a sinistra */
 .miniatura>.pill{position:absolute;grid-area:1/1/2/2;z-index:var(--livello-fisso);left:var(--spazio-1);bottom:var(--spazio-1);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
   max-width:calc(100% - var(--spazio-2));min-height:0;padding:0 var(--spazio-2);border:0;border-radius:min(var(--pillola-angolo),var(--interlinea-didascalia) / 2);background:var(--superficie);
@@ -1420,9 +1438,10 @@ html:not(:has(.bar)) .pannello{--sopra:var(--spazio-3)} /* senza barra sta in ci
 .miniatura.esclusa::before{background:linear-gradient(to top right,transparent calc(50% - 2px),var(--superficie) 0 calc(50% - 1px),var(--errore) 0 calc(50% + 1px),var(--superficie) 0 calc(50% + 2px),transparent 0),
   color-mix(in srgb,var(--superficie) calc((1 - var(--spento)) * 100%),transparent)}
 @media (hover:hover) and (pointer:fine){
-  .miniatura:where(:not([aria-pressed="true"],[aria-current]:not([aria-current="false"]),:has(>input:checked),:disabled,[aria-disabled="true"],:has(>input:disabled))):hover>:is(img,.miniatura-vuota){outline:2px solid var(--linea);outline-offset:2px}
+  /* pesa come due classi: una classe dell'app basta a vincerlo */
+  .miniatura:where(:not([aria-pressed="true"],[aria-current]:not([aria-current="false"]),:has(>input:checked),:disabled,[aria-disabled="true"],:has(>input:disabled),div,span,figure)):hover>:where(img,.miniatura-vuota){outline:2px solid var(--linea);outline-offset:2px}
 }
-.miniatura:where(:not(:disabled,[aria-disabled="true"],:has(>input:disabled))):active>:is(img,.miniatura-vuota){transform:scale(.97)}
+.miniatura:where(:not(:disabled,[aria-disabled="true"],:has(>input:disabled),div,span,figure)):active>:is(img,.miniatura-vuota){transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){
   .miniatura>:is(img,.miniatura-vuota){transition:none}
   .miniatura:active>:is(img,.miniatura-vuota){transform:none !important} /* ui-ok: blocca la scala alla pressione */
@@ -1433,6 +1452,26 @@ html:not(:has(.bar)) .pannello{--sopra:var(--spazio-3)} /* senza barra sta in ci
   .miniatura>:is(.pill,.miniatura-n){border:1px solid CanvasText}
   .miniatura:is(.usata,.esclusa)::before{forced-color-adjust:none}
 }
+
+/* libere: foto senza riquadro. La miniatura si stringe sulla foto, così i segni ci stanno sopra; la riga è alta almeno il lato, anche a foto
+   non ancora arrivate. Il minimo per lato tiene separati spunta, conto ed etichetta, e taglia solo le forme molto allungate */
+.miniature.libere{grid-auto-rows:minmax(var(--mini-lato),auto);align-items:center}
+.libere .miniatura{width:fit-content;max-width:min(100%,var(--mini-lato));justify-self:center}
+.libere .miniatura>img{width:auto;height:auto;min-width:calc(var(--casella-altezza) + var(--spazio-12)); /* accanto alla spunta ci sta il conto */
+  min-height:calc(var(--casella-altezza) + var(--interlinea-didascalia) + var(--spazio-3));max-width:100%;max-height:var(--mini-lato);aspect-ratio:auto;object-fit:cover;background:none;box-shadow:var(--ombra-bassa)}
+.libere .miniatura>.miniatura-vuota{width:var(--mini-lato);max-width:100%}
+.libere .miniatura>.miniatura-t{width:0;min-width:100%} /* la didascalia non allarga la foto */
+
+/* miniatura-c: la cella di una miniatura con un secondo comando sopra la foto e, sotto, una didascalia fuori dal pulsante */
+.miniatura-c{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-width:0}
+.miniatura-c>.miniatura,.miniatura-c>.miniatura-az{grid-area:1/1/2/2}
+.miniatura-c>.miniatura-az{justify-self:end;align-self:start;z-index:var(--livello-fisso);margin:var(--spazio-1);box-shadow:var(--ombra-bassa)}
+:where(.miniatura-c)>.miniatura-az{background:var(--superficie)} /* peso di .btn: sopra e premuto restano i suoi */
+.libere .miniatura-c{grid-template-columns:minmax(0,1fr) fit-content(var(--mini-lato)) minmax(0,1fr)} /* la colonna di mezzo è larga quanto la foto */
+.libere .miniatura-c>.miniatura,.libere .miniatura-c>.miniatura-az{grid-area:1/2/2/3}
+.libere .miniatura-c>.miniatura-t{grid-area:2/1/3/4;justify-self:center;text-align:center}
+.libere .miniatura-c>.miniatura>img{min-width:calc(var(--casella-altezza) + var(--pulsante-piccolo-altezza) + var(--spazio-1) * 3);
+  min-height:calc(var(--pulsante-piccolo-altezza) + var(--interlinea-didascalia) + var(--spazio-1) * 3)}
 
 /* ========== taglio ========== */
 /* .miniature.in-fila: foto di larghezza fissa che vanno a capo. .taglio, dopo una foto, sta nello spazio alla sua destra e non ne occupa:
@@ -1629,6 +1668,77 @@ html:not(:has(.bar)){--riepilogo-sopra:var(--spazio-3)}
   .slider::-moz-range-track{forced-color-adjust:none;border:1px solid CanvasText;background:Canvas}
   .slider::-moz-range-progress{forced-color-adjust:none;background:CanvasText}
   .slider::-moz-range-thumb{background:CanvasText}
+}
+
+/* ========== vetro ========== */
+/* .bar, .pannello o .card.riepilogo con «vetro», per dove sotto passano foto. Cambia i valori: ripieghi, barra fissa,
+   colori forzati restano quelli dei pezzi. Contorni e corsie scuri quanto serve con una foto nera dietro */
+:is(.bar,.pannello,.riepilogo).vetro{
+  --velo-barra:var(--vetro-fondo);--velo-barra-tel:var(--vetro-fondo);
+  --barra-sfocatura:blur(var(--vetro-sfocatura)) saturate(var(--vetro-saturazione));
+  --barra-ombra:inset 0 0 0 1px var(--vetro-orlo),var(--ombra-vetro);
+  --tasto:var(--vetro-tasto);--velo:var(--vetro-velo);--linea:var(--vetro-linea);
+  --tasto-sopra:color-mix(in srgb,var(--vetro-tasto),var(--vetro-linea));
+  --indietro-sopra:var(--vetro-tasto);--riga-sopra:var(--velo);--riga-menu-sopra:var(--velo);
+  --opt-fondo:var(--velo);--opt-sopra:var(--tasto);
+  --bordo-controllo:color-mix(in srgb,var(--colore-inchiostro) 58%,transparent);--sw-off:var(--bordo-controllo);
+}
+:root.compatta:not(.grande) :is(.bar,.pannello,.riepilogo).vetro{--opt-fondo:transparent;--opt-sopra:var(--velo);--riga-menu-fondo:var(--tasto);--riga-menu-sopra:var(--tasto-sopra)}
+:is(.bar,.pannello,.riepilogo).vetro [class*="tinta-"]{--tinta-vetro:var(--tinta-pastello)} /* una tinta trasparente sul vetro non si legge */
+/* errore e pericolo sul vetro non arrivano a 4,5:1: l'errore ha il suo fondo pieno, la scritta del pericolo si scurisce.
+   Non in ciò che dentro ha già il suo fondo pieno: schede, finestre, riquadri */
+:is(.bar,.pannello,.riepilogo).vetro .err:where(:not(.vetro :is(.card,dialog,[popover]) *)){background:var(--superficie);border-radius:var(--campo-angolo)}
+:is(.bar,.pannello,.riepilogo).vetro .err:where(:not(.vetro :is(.card,dialog,[popover]) *)):not(.blocco){width:fit-content;max-width:100%;padding:var(--spazio-1) var(--spazio-2)}
+:is(.bar,.pannello,.riepilogo).vetro .btn.pericolo:where(:not(.conferma,:active,.vetro :is(.card,dialog,[popover]) *)){color:color-mix(in srgb,var(--errore) 60%,var(--inchiostro))}
+/* la barra: niente veli, le foto passano dietro e si toccano */
+.bar.vetro::before,.bar.vetro:has(>.acts .btn)::after{content:none}
+@media (hover:hover) and (pointer:fine){ /* Indietro e Home: il passaggio si stende sul vetro, da solo lascerebbe la foto */
+  .bar.vetro .bar-back:hover,.bar.vetro .bar-home:hover{background:linear-gradient(var(--tasto),var(--tasto)) var(--velo-barra)}
+}
+@media (min-width:760px){ /* fissa: è di vetro la barra intera, dentro niente secondo vetro */
+  .bar.fissa.vetro{background:var(--velo-barra);-webkit-backdrop-filter:var(--barra-sfocatura);backdrop-filter:var(--barra-sfocatura)}
+  @media (hover:hover) and (pointer:fine){.bar.fissa.vetro .bar-back:hover,.bar.fissa.vetro .bar-home:hover{background:var(--indietro-sopra)}}
+}
+/* il riepilogo è di vetro solo dove resta fermo: in stampa e su uno schermo bassissimo è una scheda come le altre */
+@media screen and (min-height:420.02px){
+  .card.riepilogo.vetro{background:var(--velo-barra);-webkit-backdrop-filter:var(--barra-sfocatura);backdrop-filter:var(--barra-sfocatura);box-shadow:var(--barra-ombra)}
+}
+.riepilogo.vetro>:is(.fld,.cerca,.slider-riga){flex:1 1 calc(var(--spazio-12) * 4);min-width:0;margin:0}
+.riepilogo.vetro>.err{flex-basis:100%;margin:0}
+@media (prefers-reduced-transparency:reduce){ /* unset: tornano i valori di fuori */
+  :is(.bar,.pannello,.riepilogo).vetro{--velo-barra:var(--superficie);--velo-barra-tel:var(--superficie);--barra-sfocatura:none;--barra-ombra:unset;
+    --tasto:unset;--velo:unset;--linea:unset;--tasto-sopra:unset;--indietro-sopra:unset;--riga-sopra:unset;--bordo-controllo:unset;--sw-off:unset}
+  :is(.bar,.pannello,.riepilogo).vetro .btn.pericolo:where(:not(.conferma,:active)){color:var(--errore)}
+}
+
+/* ========== pannello che galleggia ========== */
+/* .pannello.galleggia: fermo sopra il contenuto, a destra (a-sinistra: dall'altra parte), sotto la barra e il riepilogo;
+   sotto i 760 sta in basso, sopra la pillola dei comandi. In stampa è un blocco. --piede è ciò che gli sta sotto */
+:root{--piede:calc(var(--spazio-3) + env(safe-area-inset-bottom))}
+@media screen{
+  .pannello.galleggia{position:fixed;z-index:var(--livello-fisso);--cima:var(--riepilogo-sotto,calc(var(--sopra) + env(safe-area-inset-top)));
+    --massimo:calc(100dvh - var(--cima) - var(--spazio-3) - env(safe-area-inset-bottom));top:var(--cima)}
+}
+@media screen and (min-width:760px){
+  .pannello.galleggia{right:calc(var(--spazio-4) + env(safe-area-inset-right));width:var(--larghezza-pannello);max-width:calc(100% - var(--spazio-8))}
+  .pannello.galleggia.a-sinistra{right:auto;left:calc(var(--spazio-4) + env(safe-area-inset-left))}
+}
+/* schermo basso e largo (telefono coricato): lì il riepilogo scorre con la pagina e il pannello gli starebbe sopra */
+@media screen and (min-width:760px) and (max-height:420px){
+  html:has(.pannello.galleggia:not(.a-sinistra,[hidden],[hidden] *)) .card.riepilogo{margin-right:calc(var(--larghezza-pannello) + var(--spazio-4) + var(--spazio-3) + env(safe-area-inset-right))}
+  html:has(.pannello.galleggia.a-sinistra:not([hidden],[hidden] *)) .card.riepilogo{margin-left:calc(var(--larghezza-pannello) + var(--spazio-4) + var(--spazio-3) + env(safe-area-inset-left))}
+}
+@media screen and (max-width:759.98px){
+  .pannello.galleggia{position:fixed;inset:auto calc(var(--spazio-4) + env(safe-area-inset-right)) var(--piede) calc(var(--spazio-4) + env(safe-area-inset-left));max-height:40dvh;overflow:auto}
+  html:has(.bar>.acts .btn:not([hidden],[hidden] *)){--piede:calc(var(--comandi-alti) + var(--spazio-4) + var(--spazio-3) + env(safe-area-inset-bottom))}
+  /* l'ultima riga si raggiunge e il fuoco non resta coperto. Il secondo :has pesa: deve vincere sullo spazio della sola pillola
+     shortcut: il posto è quello del pannello più alto, sotto uno basso resta del vuoto; se dà fastidio, pindot.js ne misura l'altezza */
+  html:has(.pannello.galleggia:not([hidden],[hidden] *)):has(.pannello){scroll-padding-bottom:calc(var(--piede) + 40dvh + var(--spazio-3))}
+  body:has(.pannello.galleggia:not([hidden],[hidden] *)):has(.pannello){padding-bottom:calc(var(--piede) + 40dvh + var(--spazio-3))}
+  /* con barra, riepilogo e pannello fermi non resterebbe schermo: il riepilogo scorre con la pagina */
+  html:has(.pannello.galleggia:not([hidden],[hidden] *)):has(.riepilogo){--riepilogo-sotto:calc(var(--riepilogo-sopra) + env(safe-area-inset-top))}
+  html:has(.pannello.galleggia:not([hidden],[hidden] *)) .card.riepilogo{position:static;max-height:none;overflow:visible}
+  html:has(.pannello.galleggia:not([hidden],[hidden] *)) .card.riepilogo :is(a,button,input,select,summary,[tabindex]){scroll-margin-top:0}
 }
 
 /* ========== riduzioni di fine foglio ========== */

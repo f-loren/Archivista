@@ -935,14 +935,15 @@
 })();
 
 // ========== foglio dal basso: si chiude trascinandolo in giù ==========
-// La finestra dal titolo, il menu da tutta la sua superficie, dove c'è data-tira: lo mette e lo toglie solo tirabile(). Vale come Esc.
+// La finestra dal titolo e da ciò che gli sta sopra, il menu da tutta la sua superficie, dove c'è data-tira: lo mette e lo toglie
+// solo tirabile(). Vale come Esc.
 // Sta prima del menu: il suo ascoltatore del clic deve arrivare prima.
 (function () {
   "use strict";
   // PARTE: quanto scende il dito prima che sia un trascinamento; STRAPPO in px/ms, contato sugli ultimi ULTIMI_MS
   var PARTE = 10, STRAPPO = .5, ULTIMI_MS = 100, QUOTA = 1 / 3, CLIC_MS = 450;
   var telefono = matchMedia("(max-width:519.98px)"), grosso = matchMedia("(pointer:coarse)"), ridotto = matchMedia("(prefers-reduced-motion:reduce)");
-  var tiro = null, uscita = null, trascinato = false;
+  var tiro = null, uscita = null, trascinato = false, fermo = null; // fermo: un dito su un comando sopra il titolo, che non trascina
 
   function pulisci(d) {
     if (!d.pindotMosso) return;
@@ -950,26 +951,64 @@
     d.style.transform = d.style.transition = "";
   }
 
+  // sopra il titolo un comando o un campo non trascina; dentro il titolo sì, come il testo
+  function comando(t, titolo) {
+    var c = !titolo.contains(t) && t.closest("a[href],button,input,select,textarea,label,summary,[role=button],[contenteditable],[tabindex]");
+    var d = titolo.closest("dialog"); // conta solo ciò che sta dentro: non un contenitore della pagina col tabindex
+    return !!c && c !== d && d.contains(c);
+  }
+
+  function puoScorrere(x) { return /auto|scroll/.test(getComputedStyle(x).overflowY); }
+  // fra il punto toccato e la finestra c'è qualcosa che scorre in giù
+  function scorre(x, d) {
+    for (; x !== d; x = x.parentElement) if (x.scrollHeight > x.clientHeight && puoScorrere(x)) return true;
+    return false;
+  }
+
+  // il dito è in un riquadro o un avviso scritto dentro la finestra, anche in un pezzo sopra il titolo
+  function aParte(x, d) { var s = x.closest(".toast,[popover]"); return !!s && s !== d && d.contains(s); }
+
   // preventDefault sul movimento di un dito solo: senza, dopo uno strappo Chromium si mangia il tocco successivo.
   // Con due dita no: ingrandiscono. E il testo lungo di un avviso dentro il menu continua a scorrere
   // Entro PARTE nemmeno: in Safari un movimento annullato toglie il clic al dito che trema
   function tieni(e) {
-    var t = e.touches[0];
-    if (!e.cancelable || e.touches.length !== 1 || e.target.closest(".toast") || e.target.closest("dialog") !== e.currentTarget.closest("dialog")) return;
-    if (!tiro || Math.hypot(t.clientX - tiro.x, t.clientY - tiro.y) > PARTE) e.preventDefault();
+    var t = e.touches[0], su = e.currentTarget, d = su.closest("dialog");
+    if (!d) return; // portato dall'app fuori dalla finestra
+    var titolo = d.matches(".foglio") && titoloDi(d);
+    // sulla finestra e sul modulo contano solo i tocchi nei loro margini: il contenuto scorre come sempre
+    if (titolo && titolo !== su && (su === d || su === titolo.parentElement) && e.target !== su) return;
+    if (!e.cancelable || e.touches.length !== 1 || aParte(e.target, d) || e.target.closest("dialog") !== d) return;
+    if (fermo && fermo.scorre) return;
+    var p = tiro || fermo;
+    // partiti da sopra il titolo, di lato e prima del gesto non si annulla: uno slider, una riga che scorre
+    if (p && p.lato && (!tiro || tiro.base === null) && Math.abs(t.clientX - p.x) >= Math.abs(t.clientY - p.y)) return;
+    if (!p || Math.hypot(t.clientX - p.x, t.clientY - p.y) > PARTE) e.preventDefault();
+  }
+
+  function titoloDi(d) { return d.querySelector(":scope>.sh-t,:scope>form>.sh-t"); }
+  // la zona che fa da maniglia: il titolo e ciò che gli sta sopra. Non le superfici a parte (menu, riquadro, avviso)
+  function zona(d, titolo) {
+    var z = [titolo];
+    for (var e = titolo; e !== d; e = e.parentElement)
+      for (var x = e.previousElementSibling; x; x = x.previousElementSibling) if (!x.matches("dialog,[popover],.toast")) z.push(x);
+    return z;
   }
 
   // una superficie che scorre resta al dito che la scorre, e a pagina ingrandita il dito la sposta
   function tirabile(d) {
     if ((!tiro || tiro.d !== d) && (!uscita || uscita.d !== d)) pulisci(d); // riaperta dopo un «movimento ridotto»: niente resti
-    var titolo = d.matches(".foglio") && d.querySelector(":scope>.sh-t,:scope>form>.sh-t"), menu = d.matches(".menu");
+    var titolo = d.matches(".foglio") && titoloDi(d), menu = d.matches(".menu");
     var vv = window.visualViewport, intera = !(vv && vv.scale > 1.01);
     d.toggleAttribute("data-tira", intera && (menu ? d.matches("[data-modo=foglio][open]")
       : !!titolo && d.matches(":modal") && d.getAttribute("role") !== "alertdialog" && telefono.matches && grosso.matches));
     // si misura con la maniglia addosso: è anche lei a poter far scorrere il menu. La finestra intera scorre sugli schermi bassi
     if (d.scrollHeight > d.clientHeight || titolo && titolo.scrollHeight > titolo.clientHeight) d.removeAttribute("data-tira");
-    var superficie = menu ? d : titolo;
-    if (superficie) superficie[d.hasAttribute("data-tira") ? "addEventListener" : "removeEventListener"]("touchmove", tieni, { passive: false });
+    var z = !d.hasAttribute("data-tira") ? [] : menu ? [d] : zona(d, titolo);
+    // chi può scorrere in giù, anche se ora è vuoto, non prende il touch-action di pindot.css: per lui decide lo script
+    z.slice(1).forEach(function (x) { if (!menu) x.toggleAttribute("data-scorre", puoScorrere(x)); });
+    if (titolo && z.length > 1) z.push(d, titolo.parentElement); // i margini fra i pezzi: di loro contano solo i tocchi sul contenitore
+    (d.pindotZona || []).forEach(function (x) { x.removeEventListener("touchmove", tieni, { passive: false }); });
+    (d.pindotZona = z).forEach(function (x) { x.addEventListener("touchmove", tieni, { passive: false }); });
   }
   window.pindot.tirabile = tirabile; // per la finestra, il menu e l'avviso
 
@@ -993,15 +1032,27 @@
     // un secondo dito ingrandisce la pagina, anche senza pointercancel: il foglio torna su.
     // Uno primo nuovo: il gesto di prima è rimasto senza fine
     molla();
+    fermo = null;
     if (!e.isPrimary || !e.target.closest) return;
     trascinato = false;
     var d = e.target.closest("dialog");
     if (!d || !d.matches(".foglio,.menu") || uscita && uscita.d === d) return;
     tirabile(d); // il contenuto può essere cambiato a dialog aperto
-    if (e.pointerType === "mouse" || !d.hasAttribute("data-tira") || e.target.closest(".toast") || d.matches(".foglio") && !e.target.closest(".sh-t")) return;
+    if (e.pointerType === "mouse" || !d.hasAttribute("data-tira") || aParte(e.target, d)) return;
+    var lato = false; // comincia da un pezzo sopra il titolo: lì di lato può esserci qualcosa da scorrere
+    if (d.matches(".foglio")) {
+      // da tutto ciò che sta fra la cima e il titolo compreso
+      var t = titoloDi(d), su = zona(d, t).some(function (x) { return x.contains(e.target); })
+        || (e.target === d || e.target === t.parentElement) && e.clientY <= t.getBoundingClientRect().bottom;
+      if (!su) return;
+      if (scorre(e.target, d)) return void (fermo = { scorre: true }); // resta al dito che lo scorre
+      // in giù va fermato lo stesso, se no Chromium si mangia il tocco dopo
+      lato = !t.contains(e.target) && e.target !== d && e.target !== t.parentElement;
+      if (comando(e.target, t)) return void (fermo = { x: e.clientX, y: e.clientY, lato: lato });
+    }
     var r = d.getBoundingClientRect(); // anche il velo ha per bersaglio il dialog
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
-    tiro = { d: d, id: e.pointerId, x: e.clientX, y: e.clientY, base: null, ora: 0, passi: [{ t: e.timeStamp, y: e.clientY }] };
+    tiro = { d: d, lato: lato, id: e.pointerId, x: e.clientX, y: e.clientY, base: null, ora: 0, passi: [{ t: e.timeStamp, y: e.clientY }] };
   }, true);
 
   document.addEventListener("pointermove", function (e) {
@@ -1420,6 +1471,7 @@
   var ICONA = '<svg class="ic ic-media" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></svg>';
   var DAL_SERVER = ".toast[role=status]";
   var attuale = null, vita = null, sopra = false, prima = null, attese = [], aperte = [], giro = 0;
+  var stretto = matchMedia("(max-width:759.98px)");
 
   // le finestre modali in ordine di apertura: nella pagina possono stare in un ordine qualsiasi
   function segna(d) {
@@ -1477,6 +1529,16 @@
       }
       return;
     }
+    // sotto i 760 il pannello che galleggia sta in basso: l'avviso gli va sopra, se lo coprirebbe e sopra ci sta
+    if (!f && stretto.matches) {
+      var stacco = parseFloat(getComputedStyle(t).getPropertyValue("--spazio-2"));
+      document.querySelectorAll(".pannello.galleggia").forEach(function (p) {
+        if (!p.pindotSeguito) { p.pindotSeguito = true; altezze.observe(p); } // una sezione che si apre, un campo che cresce
+        var r = p.getBoundingClientRect(), fondo = innerHeight - parseFloat(getComputedStyle(t).bottom);
+        if (r.height && fondo > r.top && fondo - t.offsetHeight < r.bottom && r.top >= t.offsetHeight + stacco) t.style.setProperty("--sotto", Math.max(sotto, innerHeight - r.top) + "px");
+      });
+      return;
+    }
     if (!piede || !piede.offsetHeight) return;
     // misure di impaginazione: valgono anche mentre la finestra sta ancora entrando
     var su = f.offsetTop + f.clientTop - f.scrollTop;
@@ -1484,6 +1546,7 @@
     var fondo = innerHeight - parseFloat(getComputedStyle(t).bottom);
     if (fondo > su && fondo - t.offsetHeight < su + piede.offsetHeight && su >= t.offsetHeight) t.style.setProperty("--sotto", Math.max(sotto, innerHeight - su) + "px");
   }
+  var altezze = new ResizeObserver(poi);
   function poi() { if (!giro) giro = requestAnimationFrame(colloca); }
 
   // un orologio solo (un'animazione da script: resta anche se l'avviso si sposta o la finestra sparisce), fermo col mouse sopra,
@@ -1588,7 +1651,7 @@
   }
 
   var occhio = new MutationObserver(guarda);
-  occhio.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open", "class"] });
+  occhio.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open", "class", "hidden"] });
   document.querySelectorAll("dialog:modal").forEach(segna);
   document.querySelectorAll(DAL_SERVER).forEach(adotta);
   window.avviso = avviso;
@@ -1998,7 +2061,8 @@
     var g = m.closest(".miniature"), mouse = e.detail && tipo === "mouse"; // detail 0: tastiera, lettore di schermo, script
     if (mouse && e.shiftKey) {
       var lista = libere(g), primo = lista.indexOf(da.get(g)), qui = lista.indexOf(m);
-      if (primo >= 0) return applica(g, lista.slice(Math.min(primo, qui), Math.max(primo, qui) + 1), function () { return true; });
+      // dopo Esc o un reset non è più scelto niente, e ⇧ non riprende la vecchia partenza
+      if (primo >= 0 && lista.some(scelta)) return applica(g, lista.slice(Math.min(primo, qui), Math.max(primo, qui) + 1), function () { return true; });
     }
     da.set(g, m);
     if (mouse && !e.ctrlKey && !e.metaKey) applica(g, tutte(g).filter(function (x) { return adatta(x) && !spenta(x); }), function (x) { return x === m; });
@@ -2041,16 +2105,21 @@
     }
     var passo = { ArrowLeft: -1, ArrowRight: 1 }[e.key], verso = { ArrowUp: -1, ArrowDown: 1 }[e.key];
     if (!passo && !verso) return;
-    var lista = tutte(g).filter(function (x) { return x.getClientRects().length && !(casella(x) || x).matches(":disabled"); });
-    var meta = lista[lista.indexOf(m) + (passo || 0)];
+    // le frecce passano solo da ciò che prende il fuoco
+    var lista = tutte(g).filter(function (x) { return x.getClientRects().length && (casella(x) || x).matches("button,a[href],input,[tabindex]") && !(casella(x) || x).matches(":disabled"); });
+    var qui = lista.indexOf(m), meta = lista[qui + (passo || 0)];
+    if (qui < 0) return;
     if (verso) {
-      // la riga più vicina da quella parte, com'è disposta davvero; lì la foto più vicina di lato
-      var r = m.getBoundingClientRect(), meglio = null;
-      lista.forEach(function (x) {
-        var q = x.getBoundingClientRect(), giu = (q.top - r.top) * verso, lato = Math.abs(q.left - r.left);
-        if (giu > 2 && (!meglio || giu < meglio.giu - 2 || giu < meglio.giu + 2 && lato < meglio.lato)) meglio = { x: x, giu: giu, lato: lato };
-      });
-      meta = meglio && meglio.x;
+      // si guardano le celle: nelle libere le cime di una riga non coincidono. La riga è quella della cella più vicina da quella parte;
+      // lì la foto più vicina di lato
+      var cella = function (x) { return (x.closest(".miniatura-c") || x).getBoundingClientRect(); };
+      var r = cella(m), oltre = lista.map(function (x) { return { x: x, q: cella(x) }; })
+        .filter(function (v) { return verso > 0 ? v.q.top >= r.bottom - 1 : v.q.bottom <= r.top + 1; })
+        .sort(function (u, v) { return verso > 0 ? u.q.top - v.q.top : v.q.bottom - u.q.bottom; });
+      var lato = function (v) { return Math.abs(v.q.left + v.q.width / 2 - r.left - r.width / 2); };
+      var riga = oltre.filter(function (v) { return v.q.top < oltre[0].q.bottom && v.q.bottom > oltre[0].q.top; })
+        .sort(function (u, v) { return lato(u) - lato(v); });
+      meta = riga.length ? riga[0].x : null;
     }
     if (!meta) return;
     e.preventDefault();

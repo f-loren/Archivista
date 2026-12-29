@@ -97,6 +97,7 @@ Le decisioni D1-D96, dell'epoca FotoTag, sono in `docs/archivio/decisioni-fotota
 | 163 | 2026-12-29 | Sidecar: solo nuovi | Nella prima versione il riconoscimento, come «Scrivi», crea solo sidecar nuovi e aggiorna i propri: salta le foto che ne hanno già uno di un altro programma o che hanno dati propri dentro (parole, titolo, autore, stelle…), dice quante e perché, e le fa trovare lo stesso in Cerca. | L'autore 29/12, piano della taggazione. Precisa D99 e D152, che restano: l'app scrive da sola, dopo un resoconto. Prove con darktable 5.6.2: un sidecar nuovo nasconde i dati dentro la foto |
 | 164 | 2026-12-29 | Analisi: pulsante | L'Analisi parte da un pulsante «Analizza», in una schermata sua aperta dall'Inizio; il lavoro automatico di notte (D154) resta deciso e arriva dopo. | L'autore 29/12, piano della taggazione. Supera D102 per «Analizza» fuori dall'interfaccia; rimanda D154 |
 | 165 | 2026-12-29 | Modelli: che cosa si scarica | Circa mezzo gigabyte: le frasi del dizionario si danno già tradotte in numeri, così il modello di testo di SigLIP (1,1 GB) non si scarica. I file che non esistono già pronti in rete li pubblica l'autore su GitHub. | L'autore 29/12, piano della taggazione. Precisa D111 |
+| 166 | 2026-12-29 | Aspetto: vetro | Dove ci sono molte foto (Cerca, Raccolta, Passata) le foto stanno senza riquadro a tutta finestra e passano sotto la barra e la testata, che sono di vetro. Cambia l'aspetto, non i gesti (`docs/DESIGN.md`). | L'autore 29/12, scelto fra tre mockup (vetro, luce, colore). Precisa D161 |
 
 ## Alternative scartate
 
