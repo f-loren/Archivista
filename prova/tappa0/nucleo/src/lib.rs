@@ -12,6 +12,7 @@ pub mod interprete;
 pub mod specialisti;
 pub mod importa;
 pub mod cerca;
+pub mod zip_raccolta;
 
 use std::path::{Path, PathBuf};
 

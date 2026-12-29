@@ -24,6 +24,7 @@
   <div class="acts">
     <button type="button" class="btn" id="indietro" hidden><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#chevron-left"/></svg>Sessioni</button>
     <button type="button" class="btn pri" id="aggiungi" title="⌘L" disabled hidden><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#plus"/></svg>Aggiungi alla raccolta…</button>
+    <button type="button" class="btn pri" id="zip" hidden><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#archive"/></svg>Crea zip…</button>
     <button type="button" class="btn pericolo" id="togli" disabled hidden><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#x"/></svg>Togli dalla raccolta</button>
     <button type="button" class="btn pericolo" id="elimina" hidden><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#trash"/></svg>Elimina raccolta…</button>
   </div>
@@ -132,6 +133,7 @@ let ordine = [];             // le foto mostrate, nell'ordine a schermo: { impro
 let sel = new Set();         // le foto scelte (indici in `ordine`)
 let blocco = null;           // il blocco aperto da Per sessione
 let aperta = null;           // la raccolta aperta: { raccolta, foto }
+let zipInCorso = false;
 let giro = 0;                // scarta le risposte arrivate dopo una ricerca più nuova
 
 function mostraSchermata(id) {
@@ -147,7 +149,7 @@ function comandi() {
   $('aggiungi').hidden = !risultati;
   $('aggiungi').classList.toggle('pri', $('barraAgg').hidden); // un solo comando giallo: con la scheda aperta è «Aggiungi»
   $('indietro').hidden = !risultati || !blocco;
-  $('togli').hidden = $('elimina').hidden = schermata !== 'sRaccolta';
+  $('zip').hidden = $('togli').hidden = $('elimina').hidden = schermata !== 'sRaccolta';
 }
 function errore(e) { $('stato').textContent = String(e); }
 const modo = () => document.querySelector('[name=modo]:checked').value;
@@ -333,6 +335,7 @@ function disegnaRaccolta() {
   const r = aperta.raccolta;
   $('nomeRaccolta').value = r.nome;
   $('contaRaccolta').textContent = plurale(aperta.foto.length, 'foto', 'foto');
+  $('zip').disabled = zipInCorso || !aperta.foto.length;
   ordine = aperta.foto;
   // i pulsanti si riusano: pindot.js ricorda lì da dove parte il ⇧clic
   const prima = new Map([...$('filaRaccolta').children].map((b) => [b.foto, b]));
@@ -390,6 +393,22 @@ $('togli').onclick = async () => {
     disegnaRaccolta();
     $('stato').textContent = `${plurale(via.length, 'foto tolta', 'foto tolte')} dalla raccolta: i file restano dove sono`;
   } catch (e) { errore($('erroreRaccolta').textContent = String(e)); } // anche in barra: il comando si preme a pagina scorsa
+};
+function fermaZip(si) { zipInCorso = si; $('zip').disabled = si || !aperta?.foto.length; }
+// l'esito arriva da un evento: c'è anche se intanto la pagina è stata lasciata e riaperta
+window.__TAURI__.event.listen('zip', (e) => { fermaZip(true); $('stato').textContent = `Creazione dello zip: ${e.payload[0] + 1} di ${e.payload[1]}…`; });
+window.__TAURI__.event.listen('zip-finito', (e) => {
+  const { nome, file, errore: no } = e.payload;
+  fermaZip(false);
+  $('stato').textContent = no || ''; // in barra: si legge anche a pagina scorsa o da un'altra schermata
+  if (file) avviso(`Zip di «${nome}» creato: ${file.split(/[\\/]/).pop()}`,
+    () => invoke('mostra', { percorso: file.replace(/[^\\/]+$/, '') }).catch(errore), 'Mostra');
+});
+$('zip').onclick = async () => {
+  fermaZip(true);
+  $('erroreRaccolta').textContent = $('stato').textContent = '';
+  try { await invoke('crea_zip', { id: aperta.raccolta.id }); } catch (e) { errore(e); }
+  fermaZip(false);
 };
 $('elimina').onclick = () => {
   $('testoElimina').textContent = `Eliminare la raccolta «${aperta.raccolta.nome}»?`;

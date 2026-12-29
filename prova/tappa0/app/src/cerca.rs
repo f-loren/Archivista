@@ -4,6 +4,8 @@ use nucleo::cerca::{blocco_di, foto_del_blocco, Raccolta, Trovata};
 use nucleo::dizionario::Dizionario;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+use tauri::{Emitter, Manager};
+use tauri_plugin_dialog::DialogExt;
 
 fn dizionario() -> Result<&'static Dizionario, String> {
     static D: OnceLock<Result<Dizionario, String>> = OnceLock::new();
@@ -176,4 +178,43 @@ pub fn rinomina_raccolta(app: tauri::AppHandle, id: i64, nome: String) -> Result
 #[tauri::command]
 pub fn elimina_raccolta(app: tauri::AppHandle, id: i64) -> Result<(), String> {
     crate::con_db(&app, |db| db.elimina_raccolta(id))
+}
+
+/// Com'è finito uno zip: `file` oppure `errore`.
+#[derive(serde::Serialize, Clone)]
+struct ZipFinito {
+    nome: String,
+    file: Option<String>,
+    errore: Option<String>,
+}
+
+/// «Crea zip» (SPEC §4.8, D144): chiede la cartella (parte da Download) e ci mette lo zip della raccolta. Avvisa la finestra
+/// a ogni foto con l'evento «zip» (fatte, totale) e alla fine con «zip-finito»: un evento e non il valore restituito,
+/// perché la pagina che l'ha chiesto può essere stata lasciata e riaperta.
+// shortcut: se alla fine è aperta un'altra pagina (Importa, passata) l'esito non si vede; quando ci sarà una barra comune, lì.
+#[tauri::command]
+pub async fn crea_zip(app: tauri::AppHandle, finestra: tauri::Window, id: i64) -> Result<(), String> {
+    // prima del pannello: se una foto non si raggiunge si sa subito
+    let (raccolta, foto) = crate::con_db(&app, |db| Ok((db.raccolta(id)?, db.file_raccolta(id)?)))?;
+    let mut pannello = finestra.dialog().file().set_parent(&finestra).set_title("Cartella dove creare lo zip");
+    if let Ok(d) = app.path().download_dir() {
+        pannello = pannello.set_directory(d);
+    }
+    let Some(cartella) = pannello.blocking_pick_folder() else { return Ok(()) };
+    let cartella = cartella.into_path().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let stato = app.state::<crate::Stato>();
+        let _uno = stato.zip.try_lock().map_err(|_| "Creazione di uno zip già in corso")?;
+        let r = nucleo::zip_raccolta::crea(&raccolta.nome, &foto, &cartella, |n, t| {
+            app.emit("zip", (n, t)).ok();
+        });
+        let (file, errore) = match r {
+            Ok(p) => (Some(p.display().to_string()), None),
+            Err(e) => (None, Some(e)),
+        };
+        app.emit("zip-finito", ZipFinito { nome: raccolta.nome, file, errore }).ok();
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }

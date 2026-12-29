@@ -26,6 +26,7 @@ struct Stato {
     impronte: Mutex<HashMap<String, Vec<f32>>>,
     db: Mutex<Option<Db>>, // si apre al primo uso
     scrittura: Mutex<()>, // preso mentre si scrivono i sidecar: l'aggiornamento non riavvia a metà
+    zip: Mutex<()>, // preso mentre si crea uno zip: uno alla volta, e l'aggiornamento non riavvia a metà
 }
 
 #[derive(serde::Serialize)]
@@ -228,7 +229,7 @@ fn main() {
             importa::inizio, importa::leggi_impostazioni, importa::scegli_cartella, importa::salva_impostazioni, importa::apri_scheda, importa::prepara, importa::copia,
             importa::chiudi_senza_riprendere, importa::completa, importa::mostra,
             cerca::cerca, cerca::sessioni, cerca::foto_blocco, cerca::raccolte, cerca::aggiungi_a_raccolta, cerca::raccolta,
-            cerca::ordina_raccolta, cerca::togli_da_raccolta, cerca::rinomina_raccolta, cerca::elimina_raccolta,
+            cerca::ordina_raccolta, cerca::togli_da_raccolta, cerca::rinomina_raccolta, cerca::elimina_raccolta, cerca::crea_zip,
             aggiorna::cerca_aggiornamento, aggiorna::installa_aggiornamento])
         .run(tauri::generate_context!())
         .expect("avvio di Tauri");

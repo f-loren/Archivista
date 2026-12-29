@@ -2390,6 +2390,7 @@ dependencies = [
  "sha2 0.10.9",
  "tokenizers",
  "ureq 2.12.1",
+ "zip",
 ]
 
 [[package]]
