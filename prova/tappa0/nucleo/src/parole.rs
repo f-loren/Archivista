@@ -55,34 +55,46 @@ pub fn componi(mut scelte: Vec<(String, f32)>, accese: &[String], prob: &HashMap
     scelte
 }
 
-/// Le frasi `siglip` del dizionario si codificano una volta; il risultato resta su disco con versione e impronta delle frasi nel nome.
-// shortcut: la cache non sa se cambia il modello (revisione fissa nel codice); se cambia, cambiare il nome qui.
-pub fn codifica_frasi(s: &mut crate::siglip::Siglip, d: &Dizionario, modelli: &std::path::Path) -> Result<Vec<(String, Vec<f32>)>, String> {
+/// I vettori delle frasi, calcolati una volta con `cargo run --release -p nucleo --bin frasi`: così il modello di testo (1,1 GB) non serve
+/// a chi usa l'app (D165). Prima l'impronta sha256 delle frasi, poi i vettori nell'ordine di `frasi`, f32 little-endian.
+static FRASI: &[u8] = include_bytes!("../../../../Risorse/frasi.bin");
+const DIM: usize = 768;
+
+fn firma(d: &Dizionario) -> Vec<u8> {
     use sha2::Digest;
-    const DIM: usize = 768;
+    sha2::Sha256::digest(frasi(d).iter().flat_map(|(id, f)| [*id, "\t", *f, "\n"]).collect::<String>()).to_vec()
+}
+
+/// Il contenuto di `Risorse/frasi.bin` per questo dizionario; `s` è caricato col modello di testo.
+pub fn codifica_frasi(s: &mut crate::siglip::Siglip, d: &Dizionario) -> Result<Vec<u8>, String> {
+    let mut b = firma(d);
+    for (_, f) in frasi(d) {
+        b.extend(s.testo(f)?.iter().flat_map(|x| x.to_le_bytes()));
+    }
+    Ok(b)
+}
+
+/// (id della voce, vettore) per ogni frase `siglip` del dizionario.
+pub fn frasi_codificate(d: &Dizionario) -> Result<Vec<(String, Vec<f32>)>, String> {
     let elenco = frasi(d);
-    // l'impronta delle frasi nel nome: una frase cambiata senza cambiare la versione del dizionario rifà la cache
-    let firma = sha2::Sha256::digest(elenco.iter().flat_map(|(id, f)| [*id, "\t", *f, "\n"]).collect::<String>());
-    let cache = modelli.join(format!("frasi-{}-{}-{:x}.bin", d.versione, elenco.len(), firma).replace(|c: char| c == '/', "_"));
-    if let Ok(b) = std::fs::read(&cache) {
-        if b.len() == elenco.len() * DIM * 4 {
-            let f = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect::<Vec<_>>();
-            return Ok(elenco.iter().zip(f.chunks_exact(DIM)).map(|((id, _), v)| (id.to_string(), v.to_vec())).collect());
-        }
-    }
-    let r = elenco.iter().map(|(id, fr)| Ok((id.to_string(), s.testo(fr)?))).collect::<Result<Vec<_>, String>>()?;
-    let tmp = cache.with_extension("part");
-    let dati: Vec<u8> = r.iter().flat_map(|(_, v)| v.iter().flat_map(|x| x.to_le_bytes())).collect();
-    // la cache è un'ottimizzazione: se non si scrive, si va avanti
-    if let Err(e) = std::fs::write(&tmp, dati).and_then(|_| std::fs::rename(&tmp, &cache)) {
-        eprintln!("cache delle frasi non scritta: {e}");
-    }
-    Ok(r)
+    let vettori = FRASI.strip_prefix(firma(d).as_slice()).filter(|v| v.len() == elenco.len() * DIM * 4);
+    let vettori = vettori.ok_or("Risorse/frasi.bin non è di questo dizionario: va rifatto con il binario «frasi»")?;
+    let numeri = |v: &[u8]| v.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+    Ok(elenco.iter().zip(vettori.chunks_exact(DIM * 4)).map(|((id, _), v)| (id.to_string(), numeri(v))).collect())
 }
 
 #[cfg(test)]
 mod test {
     use super::*;
+
+    /// Fallisce quando il dizionario cambia e `Risorse/frasi.bin` no.
+    #[test]
+    fn le_frasi_codificate_sono_quelle_del_dizionario() {
+        let d = Dizionario::leggi(include_str!("../../../../Risorse/dizionario.json")).unwrap();
+        let f = frasi_codificate(&d).unwrap();
+        assert_eq!(f.len(), frasi(&d).len());
+        assert!(f.iter().all(|(_, v)| (crate::siglip::coseno(v, v) - 1.0).abs() < 1e-4));
+    }
 
     #[test]
     fn probabilita_e_coseno_sono_inversi() {

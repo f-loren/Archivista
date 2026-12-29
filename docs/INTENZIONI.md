@@ -116,7 +116,7 @@ Proposte fatte al posto dell'autore, da confermare o da decidere.
 2. Chiusa da D43 per la beta. Dopo la beta resta da decidere, perché tira contro la regola 38.
 3. Chiusa da D54.
 4. Chiusa da D63 e D66. Era: RAW senza JPG.
-5. **Primo avvio.** Archivista scarica i modelli al primo avvio (D111): va provato su un computer pulito per ognuno dei tre sistemi, anche senza rete o con il download interrotto. Da FotoTag: una vecchia versione «non scaricava il modello», causa mai accertata.
+5. **Primo avvio.** Archivista scarica i modelli dall'Inizio (D111, D165): va provato su un computer pulito per ognuno dei tre sistemi, anche senza rete o con il download interrotto. Da FotoTag: una vecchia versione «non scaricava il modello», causa mai accertata.
 6. Chiusa da D65. Era: Ricerca senza il modello grande.
 7. Chiusa da D58 (GPL 3.0).
 8. **Foto su un disco in cloud** (iCloud, OneDrive e simili, scaricate a richiesta). Per riconoscerle vanno lette, quindi scaricate; il sidecar si scrive accanto senza toccare la foto (D99). Resta da scegliere se e quando liberare lo spazio delle foto scaricate per l'analisi, e cosa fare con una foto che arriva dopo il tempo d'attesa. Per FotoTag, la scrittura dentro i file è chiusa da D62.

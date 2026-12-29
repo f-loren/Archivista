@@ -10,6 +10,7 @@ pub mod db;
 pub mod gusto;
 pub mod dizionario;
 pub mod interprete;
+pub mod modelli;
 pub mod specialisti;
 pub mod importa;
 pub mod cerca;

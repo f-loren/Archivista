@@ -5,20 +5,13 @@
 mod aggiorna;
 mod cerca;
 mod importa;
+mod modelli;
 use nucleo::db::{chiave, Db};
 use nucleo::gusto::{Passata, Registro, Risposta};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::{Emitter, Manager};
-
-/// Dove stanno i modelli: ARCHIVISTA_MODELLI, altrimenti la cartella dei modelli della tappa 0 accanto a `_build`.
-// shortcut: percorso fisso della prova; nell'app vera i modelli si scaricano al primo avvio (D111).
-fn modelli() -> PathBuf {
-    std::env::var_os("ARCHIVISTA_MODELLI").map(PathBuf::from).unwrap_or_else(|| {
-        PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../_build/archivista-modelli/siglip2-384"))
-    })
-}
 
 #[derive(Default)]
 struct Stato {
@@ -93,7 +86,11 @@ async fn impronte(app: tauri::AppHandle, foto: Vec<String>) -> Result<Vec<String
         let stato = app.state::<Stato>();
         let mut s = stato.siglip.lock().map_err(|e| e.to_string())?;
         if s.is_none() {
-            *s = Some(nucleo::siglip::Siglip::solo_vista(&modelli()).map_err(|e| format!("modello SigLIP in {}: {e}", modelli().display()))?);
+            let c = modelli::cartella(&app)?;
+            if !nucleo::modelli::presente(&nucleo::modelli::VISTA, &c) {
+                return Err("modello non presente, si scarica dall'Inizio, in «Modelli di riconoscimento»".into());
+            }
+            *s = Some(nucleo::siglip::Siglip::solo_vista(&c)?);
         }
         let s = s.as_mut().unwrap();
         let mut errori = vec![];
@@ -217,6 +214,7 @@ fn main() {
         .manage(avvio_args)
         .manage(Stato::default())
         .manage(importa::StatoImporta::default())
+        .manage(modelli::Scaricamento::default())
         .register_uri_scheme_protocol("mini", |ctx, req| {
             // solo i nomi che fa nome_cache (esadecimale + .jpg): niente «..», sottocartelle o altri file
             let nome = req.uri().path().trim_start_matches('/').to_string();
@@ -231,6 +229,7 @@ fn main() {
             importa::chiudi_senza_riprendere, importa::completa, importa::mostra,
             cerca::cerca, cerca::sessioni, cerca::foto_blocco, cerca::raccolte, cerca::aggiungi_a_raccolta, cerca::raccolta,
             cerca::ordina_raccolta, cerca::togli_da_raccolta, cerca::rinomina_raccolta, cerca::elimina_raccolta,
+            modelli::stato_modelli, modelli::scarica_modelli,
             aggiorna::cerca_aggiornamento, aggiorna::installa_aggiornamento])
         .run(tauri::generate_context!())
         .expect("avvio di Tauri");

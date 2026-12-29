@@ -35,10 +35,11 @@ pub async fn installa_aggiornamento(app: AppHandle) -> Result<(), String> {
         )
         .await
         .map_err(|e| format!("Scaricamento non riuscito: {e}"))?;
-    // i due blocchi restano presi fino al riavvio: nessuna copia né scrittura a metà, nessuna nuova
-    let (importa, stato) = (app.state::<StatoImporta>(), app.state::<crate::Stato>());
+    // i tre blocchi restano presi fino al riavvio: nessuna copia, scrittura o scaricamento a metà, nessuno nuovo
+    let (importa, stato, modelli) = (app.state::<StatoImporta>(), app.state::<crate::Stato>(), app.state::<crate::modelli::Scaricamento>());
     let _uno = importa.registro.try_lock().map_err(|_| "Copia in corso: aggiornamento possibile al termine")?;
     let _una = stato.scrittura.try_lock().map_err(|_| "Scrittura dei sidecar in corso: aggiornamento possibile al termine")?;
+    let _modelli = modelli.in_corso.try_lock().map_err(|_| "Scaricamento dei modelli in corso: aggiornamento possibile al termine")?;
     nuova.install(byte).map_err(|e| format!("Installazione non riuscita: {e}"))?;
     app.restart()
 }
