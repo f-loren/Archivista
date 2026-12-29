@@ -174,6 +174,8 @@ pub fn scrivi(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Resu
     let (mie, altre): (Vec<String>, Vec<String>) = fam.iter().cloned().partition(|r| r.starts_with("Mie|"));
     // le parole di un ramo altrui servono tutte, anche quelle a metà («Luoghi|Italia|Firenze»); di un ramo messo
     // dall'Analisi serve solo l'ultima, l'unica che ha scritto in `dc:subject`
+    // shortcut: se la parola mia c'era prima dell'Analisi il suo ramo non è in `messe`, e un pezzo a metà («natura») può restare
+    // in `dc:subject` dopo il no; da rivedere se qualcuno legge quel campo. `trovate` non va bene: comprende rami messi a mano
     let messe = leggi_lista(&attuale, NS_ARCHIVISTA, "messe").map_err(errore)?;
     let pezzi: Vec<&str> = altre.iter().flat_map(|r| if messe.contains(r) { vec![foglia(r)] } else { r.split('|').collect() }).collect();
     // shortcut: una parola solo in `dc:subject` e uguale a una mia non si distingue da quella mia; va via con lei
