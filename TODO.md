@@ -1,3 +1,7 @@
+## Consegna 2026-12-29 (thread «Disegnare l'icona di Archivista»)
+- Stato: ramo `claude/icona-a` su `main`, solo l'icona nuova (D173), nessun codice toccato
+- Prossimo passo: unirla se l'autore approva, poi guardarla nel Dock del Mac con la prima versione che la contiene
+
 ## Consegna 2026-12-29 (thread «Aggiungere Analizza ad Archivista»)
 - Stato: PR 17, ramo `claude/analizza` su `main`, versione 0.0.4: schermata «Analizza». Provata su Linux e sul Mac mini, su copie. Dettagli nella voce «Tappa 4» qui sotto
 - Prossimo passo: unirla se l'autore approva; poi il tag `v0.0.4` dall'Air e la prima cartella vera, scelta da lui. Sul Toshiba nessun .xmp senza un suo sì a parte
