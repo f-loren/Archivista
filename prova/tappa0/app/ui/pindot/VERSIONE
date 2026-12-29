@@ -1,4 +1,31 @@
-2026.12.10
+2026.12.14
+
+2026.12.14
+- Aggiunto: comandi in riga, div.comandi di btn nudo in un pannello o in una card pieno. Togli le liste di comandi dell'app; in ogni pannello resta un solo pulsante pieno.
+- Aggiunto: segmenti con legenda, barre e valori (dl.valori con variazione e nota), senza script. Togli i grafici a barre e i riquadri dei totali dell'app.
+- Aggiunto: slider e slider-riga col campo; pindot.js li tiene uguali. Meno e più facoltativi (data-passo sui pulsanti della riga). Togli lo slider dell'app e lo script che lo legava al campo; ascolta input e change sulla riga o sul modulo.
+- Aggiunto: srighe stati, lo stato accanto all'importo: l'etichetta per le eccezioni, hint per ciò che è a posto. Togli la regola dell'app che la spostava.
+- Aggiunto: sezione piana, per le sezioni dentro un pannello. Togli la regola dell'app che toglieva fondo e ombra.
+- Cambiato: la sezione che si apre cresce e si richiude anche in altezza. Togli il movimento dell'app; chi apre da script e subito scorre mette d.style.interpolateSize="numeric-only"; d.open=true; d.offsetHeight; d.style.interpolateSize="".
+- Cambiato: le tinte di stato hanno lo stesso significato in ogni app (verde fatto, arancio attenzione, rosa mancante); quelle di categoria (azzurro, viola, acqua, giallo) lo prendono dall'app. Controlla le tinte dell'app.
+
+2026.12.13
+- Aggiunto: sul telefono finestre e menu a foglio si chiudono trascinandoli in giù col dito (la finestra dal titolo), con una maniglia in cima; vale come Esc. Togli il gesto e la maniglia dell'app.
+- Aggiunto: dialog[data-tira] dice dove il gesto c'è, lo scrive pindot.js (window.pindot.tirabile). Non usare quel nome per altro.
+
+2026.12.12
+- Corretto: dopo un conflitto di salvataggio si può salvare. Nella risposta 409 il server scrive i valori salvati ora e la versione nuova con data-rimetti="no", solo nel modulo a cui risponde, e la pagina porta data-non-inviato. Un rimedio dell'app con data-cambia sulla versione può restare; passando a "no" si cambiano insieme versione e valori.
+- Corretto: un campo scartato con un reset, o un datetime-local coi secondi non toccato, non passa più per scritto.
+
+2026.12.11
+- Corretto: in una card un btn, un riga-menu o un elemento con un angolo suo lo tiene anche da primo o ultimo figlio. Togli la regola dell'app che gli ridava la forma.
+- Corretto: senza pindot.js nella ricerca resta la ✕ del browser. Togli la ✕ aggiunta dall'app per quel caso.
+- Corretto: le linguette dentro una zona aria-live dell'app, anche ridisegnate, mostrano un pannello solo. Togli il richiamo dell'app che le rimetteva a posto.
+- Corretto: data-foglio verso una finestra dentro un pannello di linguette chiuso apre prima il pannello; con la linguetta spenta o in una sezione chiusa si richiude, e la pagina non resta bloccata. Togli il codice dell'app che lo apriva.
+- Corretto: con la barra nascosta (hidden) --barra-alta torna a 0px. Togli l'azzeramento dell'app.
+- Corretto: disarmata una conferma nella barra, il nome lungo si rimisura. Togli il ritocco dell'app.
+- Aggiunto: in PEZZI.md, --finestra-sopra e --finestra-alta si impostano dall'app per tenere le finestre sotto una testata del sistema. Togli le regole dell'app che spostavano il dialog a mano.
+- Aggiunto: icone square, list-filter, unplug. Togli i simboli aggiunti dall'app.
 
 2026.12.10
 - Corretto: il doppio tocco sul pulsante Chiudi di un riquadro non attiva più ciò che sta sotto.

@@ -14,6 +14,7 @@ L'aspetto è quello di PindotUI (la «Tela»): https://github.com/f-loren/Pindot
 - Barra: nome della schermata, casa per «Inizio» (⌘0), comandi della schermata. Un solo comando giallo alla volta.
 - Testi grigi e piccoli sempre in una scheda, mai sui puntini; anche le miniature stanno in una scheda.
 - Miniature: lato minimo 140 px in Importa, Cerca e Raccolta, 168 nella passata (`--mini-lato`). Lo stato si scrive sopra la foto (mai il solo colore).
+- Tinte: quelle di stato hanno il significato di PindotUI (verde fatto, arancio attenzione, rosa mancante). Nella passata «sì» è verde, «dubbio» arancio, «no» senza tinta con la foto attenuata. Le tinte di categoria (azzurro, viola, acqua, giallo) oggi non si usano.
 - Testi: termine standard e tono neutro, mai colloquiali, niente punto in fondo alle scritte brevi.
 
 ## Parole
