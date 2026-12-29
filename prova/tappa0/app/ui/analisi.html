@@ -92,8 +92,8 @@ const xmp = (motivo) => motivo.replaceAll('sidecar', 'file .xmp');
 const maiuscola = (t) => t[0].toUpperCase() + t.slice(1);
 const MOSTRATE = 200; // miniature o righe di un elenco: oltre, la pagina rallenta
 
-// misurato sul Mac mini, dalla lettura alla scrittura; in corso il tempo si ricalcola sulle foto già fatte
-const SECONDI_A_FOTO = 1;
+// misurato sul Mac mini (29/12, 95 foto vere), dalla lettura alla scrittura; in corso il tempo si ricalcola sulle foto già fatte
+const SECONDI_A_FOTO = 1.5;
 function durata(s) {
   const m = Math.max(1, Math.round(s / 60));
   if (m < 60) return `Circa ${conta(m, 'minuto', 'minuti')}`;
@@ -111,7 +111,7 @@ function mostra(id) {
 }
 
 // ---------- pronta: il resoconto prima di partire (D152) ----------
-let giro = 0;
+let giro = 0, daLeggere = false;
 async function pronta() {
   mostra('sPronta');
   if (!$('cartella').value) $('cartella').value = localStorage.getItem('analisi.cartella') || ''; // la prima volta la sceglie l'utente: lì accanto si scrive
@@ -119,6 +119,7 @@ async function pronta() {
 }
 async function leggi() {
   const mio = ++giro, cartella = $('cartella').value.trim();
+  daLeggere = false;
   $('analizza').disabled = true;
   if (!cartella) { $('resoconto').replaceChildren(el('p', { className: 'nota', textContent: 'Nessuna cartella scelta' })); return; }
   $('resoconto').replaceChildren(el('p', { className: 'nota', textContent: 'Lettura della cartella…' }));
@@ -143,7 +144,8 @@ async function leggi() {
   $('analizza').disabled = !r.foto;
 }
 $('cartella').onchange = leggi;
-$('cartella').oninput = () => { giro++; $('analizza').disabled = true; }; // il resoconto non è più di questa cartella
+$('cartella').onblur = () => daLeggere && leggi(); // riscritta uguale a prima, «change» non arriva
+$('cartella').oninput = () => { giro++; daLeggere = true; $('analizza').disabled = true; }; // il resoconto non è più di questa cartella
 $('scegli').onclick = async () => {
   const p = await invoke('scegli_cartella', { titolo: 'Cartella da analizzare' });
   if (p) { $('cartella').value = p; leggi(); }

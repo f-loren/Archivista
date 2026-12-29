@@ -97,6 +97,9 @@ pub fn dirigi(mut comando: impl FnMut() -> Command, foto: Vec<String>, attesa: D
         while esito.is_none() {
             if ferma.load(Ordering::Relaxed) {
                 ingresso = None;
+                if carica {
+                    break; // preparare i modelli può durare minuti e non si interrompe da dentro; non c'è niente a metà
+                }
             }
             match rx.recv_timeout(PASSO) {
                 Ok(m) => {
@@ -133,6 +136,9 @@ pub fn dirigi(mut comando: impl FnMut() -> Command, foto: Vec<String>, attesa: D
         figlio.wait().ok();
         if let Some(e) = esito {
             return e;
+        }
+        if carica && ferma.load(Ordering::Relaxed) {
+            return Ok(());
         }
         if in_mano {
             if let Some(foto) = da_fare.pop_front() {
@@ -197,6 +203,14 @@ mod test {
         assert!(r.is_err() && v.is_empty(), "senza una foto in mano nessuna ha la colpa");
         let (r, _) = prova(r#"echo '{"Errore":"manca un modello"}'"#, &["1"], &AtomicBool::new(false), |_| ());
         assert_eq!(r, Err("manca un modello".into()));
+    }
+
+    #[test]
+    fn la_fermata_non_aspetta_la_preparazione_dei_modelli() {
+        let (ferma, t) = (AtomicBool::new(false), std::time::Instant::now());
+        let (r, v) = prova(r#"echo '"Caricamento"'; exec sleep 60"#, &["1"], &ferma, |_| ferma.store(true, Ordering::Relaxed));
+        assert_eq!((r, v), (Ok(()), vec![]), "nessuna foto ha la colpa");
+        assert!(t.elapsed() < Duration::from_secs(2));
     }
 
     #[test]
