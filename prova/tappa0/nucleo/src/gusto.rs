@@ -60,18 +60,42 @@ pub struct Passata {
 #[serde(rename_all = "lowercase")]
 pub enum Risposta { Si, No, Dubbio }
 
-/// Lo stato di oggi, come lo legge la schermata: per parola, percorso della foto → risposta.
-#[derive(Serialize, Default, Debug)]
-pub struct Registro {
-    pub esempi: BTreeMap<String, BTreeMap<String, Risposta>>,
-    pub passate: Vec<Passata>,
+impl Risposta {
+    /// Come sta nel database; una risposta tolta (`None`) è «tolto».
+    fn scritta(r: Option<Risposta>) -> &'static str {
+        match r {
+            Some(Risposta::Si) => "si",
+            Some(Risposta::No) => "no",
+            Some(Risposta::Dubbio) => "dubbio",
+            None => "tolto",
+        }
+    }
+
+    fn letta(s: &str) -> Option<Risposta> {
+        [Risposta::Si, Risposta::No, Risposta::Dubbio].into_iter().find(|r| Risposta::scritta(Some(*r)) == s)
+    }
 }
 
-/// Cosa scrivere nei sidecar: le foto giudicate che ci sono, con le loro parole col sì (vuote = nessuna più),
+/// I gruppi delle parole mie (D125, D168). Finché l'utente non sceglie, la parola è `DA_ASSEGNARE`.
+pub const GRUPPI: [&str; 7] = ["Composizione", "Luce", "Colore", "Resa tecnica", "Contenuto", "Atmosfera", "Uso"];
+pub const DA_ASSEGNARE: &str = "Da assegnare";
+
+/// Una parola mia: il suo gruppo e quante foto hanno oggi ogni risposta.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct ParolaMia {
+    pub parola: String,
+    pub gruppo: String,
+    pub si: usize,
+    pub dubbi: usize,
+    pub no: usize,
+}
+
+/// Cosa scrivere nei sidecar: le foto giudicate che ci sono, con le loro parole col sì (nessuna = tolte tutte),
 /// e gli errori (foto col sì che non si trovano, file che non si leggono).
 #[derive(Debug, Default, PartialEq)]
 pub struct DaScrivere {
-    pub foto: BTreeMap<PathBuf, Vec<String>>,
+    /// Per ogni foto le coppie (gruppo, parola).
+    pub foto: BTreeMap<PathBuf, Vec<(String, String)>>,
     pub errori: Vec<String>,
 }
 
@@ -79,20 +103,75 @@ pub struct DaScrivere {
 const ULTIME: &str = "SELECT impronta, parola, risposta FROM risposte WHERE id IN (SELECT MAX(id) FROM risposte GROUP BY impronta, parola)";
 
 impl Db {
-    /// Un giudizio sulla foto per la parola: sì, no, dubbio, o None per toglierlo. Si aggiunge un evento datato (D123).
-    pub fn giudica(&mut self, parola: &str, foto: &Path, valore: Option<Risposta>) -> Result<(), String> {
-        let impronta = self.registra(foto)?;
-        let risposta = match valore {
-            Some(Risposta::Si) => "si",
-            Some(Risposta::No) => "no",
-            Some(Risposta::Dubbio) => "dubbio",
-            None => "tolto",
-        };
+    /// Le risposte a una parola, una per foto (impronta): sì, no, dubbio, o None per toglierla. Tutte o nessuna, così
+    /// un'azione su più foto si annulla in una volta. Ognuna è un evento datato che si aggiunge (D123).
+    pub fn rispondi(&mut self, parola: &str, risposte: &[(String, Option<Risposta>)]) -> Result<(), String> {
         let ora = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+        let tx = self.conn.transaction().map_err(sql)?;
+        for (impronta, r) in risposte {
+            tx.execute("INSERT INTO risposte (impronta, parola, risposta, quando) VALUES (?1, ?2, ?3, ?4)", (impronta, parola, Risposta::scritta(*r), ora))
+                .map_err(sql)?;
+        }
+        tx.commit().map_err(sql)
+    }
+
+    /// Le risposte di oggi a una parola: impronta → risposta.
+    pub fn risposte_di(&self, parola: &str) -> Result<BTreeMap<String, Risposta>, String> {
+        let mut st = self.conn.prepare(&format!("SELECT impronta, risposta FROM ({ULTIME}) WHERE parola = ?1")).map_err(sql)?;
+        let v = st.query_map([parola], |r| Ok((r.get(0)?, r.get::<_, String>(1)?))).map_err(sql)?.collect::<Result<Vec<_>, _>>().map_err(sql)?;
+        Ok(v.into_iter().filter_map(|(i, r)| Some((i, Risposta::letta(&r)?))).collect())
+    }
+
+    /// Le parole mie con una risposta su questa foto, in ordine.
+    pub fn risposte_della_foto(&self, impronta: &str) -> Result<Vec<(String, Risposta)>, String> {
+        let mut st = self
+            .conn
+            .prepare("SELECT parola, risposta FROM risposte WHERE id IN (SELECT MAX(id) FROM risposte WHERE impronta = ?1 GROUP BY parola) ORDER BY parola")
+            .map_err(sql)?;
+        let v = st.query_map([impronta], |r| Ok((r.get(0)?, r.get::<_, String>(1)?))).map_err(sql)?.collect::<Result<Vec<_>, _>>().map_err(sql)?;
+        Ok(v.into_iter().filter_map(|(p, r)| Some((p, Risposta::letta(&r)?))).collect())
+    }
+
+    fn gruppi(&self) -> Result<BTreeMap<String, String>, String> {
+        let mut st = self.conn.prepare("SELECT parola, gruppo FROM parole_mie").map_err(sql)?;
+        let v = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).map_err(sql)?.collect::<Result<_, _>>().map_err(sql)?;
+        Ok(v)
+    }
+
+    /// Tutte le parole mie: anche quelle a cui è rimasto solo il gruppo o una risposta tolta.
+    pub fn parole_mie(&self) -> Result<Vec<ParolaMia>, String> {
+        let gruppi = self.gruppi()?;
+        let mut conti: BTreeMap<String, [usize; 3]> = gruppi.keys().map(|p| (p.clone(), [0; 3])).collect();
+        let mut st = self.conn.prepare(&format!("SELECT parola, risposta, COUNT(*) FROM ({ULTIME}) GROUP BY parola, risposta")).map_err(sql)?;
+        for riga in st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?))).map_err(sql)? {
+            let (parola, risposta, n) = riga.map_err(sql)?;
+            let c = conti.entry(parola).or_default();
+            if let Some(i) = ["si", "dubbio", "no"].iter().position(|r| *r == risposta) {
+                c[i] = n as usize;
+            }
+        }
+        Ok(conti
+            .into_iter()
+            .map(|(parola, [si, dubbi, no])| ParolaMia { gruppo: gruppi.get(&parola).cloned().unwrap_or(DA_ASSEGNARE.into()), parola, si, dubbi, no })
+            .collect())
+    }
+
+    /// Mette la parola in un gruppo di `GRUPPI`, o di nuovo in `DA_ASSEGNARE`.
+    pub fn assegna_gruppo(&mut self, parola: &str, gruppo: &str) -> Result<(), String> {
+        if gruppo != DA_ASSEGNARE && !GRUPPI.contains(&gruppo) {
+            return Err(format!("gruppo sconosciuto: «{gruppo}»"));
+        }
         self.conn
-            .execute("INSERT INTO risposte (impronta, parola, risposta, quando) VALUES (?1, ?2, ?3, ?4)", (impronta, parola, risposta, ora))
+            .execute("INSERT INTO parole_mie (parola, gruppo) VALUES (?1, ?2) ON CONFLICT(parola) DO UPDATE SET gruppo = excluded.gruppo", (parola, gruppo))
             .map_err(sql)?;
         Ok(())
+    }
+
+    /// Ogni percorso noto con la sua impronta: da qui vengono le candidate di «Forse».
+    pub fn foto_note(&self) -> Result<Vec<(String, PathBuf)>, String> {
+        let mut st = self.conn.prepare("SELECT impronta, percorso FROM foto ORDER BY percorso").map_err(sql)?;
+        let v = st.query_map([], |r| Ok((r.get(0)?, PathBuf::from(r.get::<_, String>(1)?)))).map_err(sql)?.collect::<Result<_, _>>().map_err(sql)?;
+        Ok(v)
     }
 
     pub fn chiudi_passata(&mut self, p: &Passata) -> Result<(), String> {
@@ -115,31 +194,22 @@ impl Db {
         Ok(v)
     }
 
-    pub fn gusto(&self) -> Result<Registro, String> {
-        let mut r = Registro::default();
-        for (_, parola, risposta, percorso) in self.stato()? {
-            let es = r.esempi.entry(parola).or_default(); // la parola resta nell'elenco anche senza foto giudicate
-            let valore = match risposta.as_str() {
-                "si" => Risposta::Si,
-                "no" => Risposta::No,
-                "dubbio" => Risposta::Dubbio,
-                _ => continue, // «tolto»
-            };
-            if let Some(p) = percorso {
-                es.insert(p, valore);
-            }
-        }
-        let mut st = self.conn.prepare("SELECT cartella, parola, data, viste, si, no, proposte_giudicate, proposte_si, interrotta FROM passate ORDER BY id").map_err(sql)?;
+    /// Le passate fatte su queste foto (una cartella, una raccolta, una ricerca), dalla prima.
+    pub fn passate(&self, luogo: &str) -> Result<Vec<Passata>, String> {
+        let mut st = self
+            .conn
+            .prepare("SELECT cartella, parola, data, viste, si, no, proposte_giudicate, proposte_si, interrotta FROM passate WHERE cartella = ?1 ORDER BY id")
+            .map_err(sql)?;
         let n = |x: i64| x as usize;
-        r.passate = st
-            .query_map([], |x| {
+        let v = st
+            .query_map([luogo], |x| {
                 Ok(Passata { cartella: x.get(0)?, parola: x.get(1)?, data: x.get(2)?, viste: n(x.get(3)?), si: n(x.get(4)?), no: n(x.get(5)?),
                     proposte_giudicate: n(x.get(6)?), proposte_si: n(x.get(7)?), interrotta: x.get(8)? })
             })
             .map_err(sql)?
             .collect::<Result<_, _>>()
             .map_err(sql)?;
-        Ok(r)
+        Ok(v)
     }
 
     pub fn da_scrivere(&mut self) -> Result<DaScrivere, String> {
@@ -155,6 +225,7 @@ impl Db {
                 }
             }
         }
+        let gruppi = self.gruppi()?;
         let mut perse: BTreeMap<String, String> = BTreeMap::new(); // impronta col sì → un suo vecchio percorso
         let mut trovate = BTreeSet::new();
         for (impronta, parola, risposta, percorso) in self.stato()? {
@@ -163,13 +234,13 @@ impl Db {
                 trovate.insert(impronta);
                 let v = esito.foto.entry(PathBuf::from(chiave(Path::new(&p))?)).or_default();
                 if risposta == "si" {
-                    v.push(parola);
+                    v.push((gruppi.get(&parola).cloned().unwrap_or(DA_ASSEGNARE.into()), parola));
                 }
             } else if risposta == "si" {
                 perse.insert(impronta, p);
             }
         }
-        esito.foto.values_mut().for_each(|v| v.sort());
+        esito.foto.values_mut().for_each(|v| v.sort_by(|a, b| a.1.cmp(&b.1)));
         esito.errori.extend(perse.into_iter().filter(|(i, _)| !trovate.contains(i)).map(|(_, p)| format!("{p}: la foto non c'è")));
         Ok(esito)
     }
@@ -194,6 +265,19 @@ mod test {
         assert_eq!(r.iter().map(|x| x.0).collect::<Vec<_>>(), vec![1, 0]);
     }
 
+    impl Db {
+        /// Registra la foto e risponde, come fa l'app in due momenti.
+        fn giudica(&mut self, parola: &str, foto: &Path, valore: Option<Risposta>) -> Result<(), String> {
+            let impronta = self.registra(foto)?;
+            self.rispondi(parola, &[(impronta, valore)])
+        }
+    }
+
+    /// Le parole come le restituisce `da_scrivere`, quando nessuna ha un gruppo.
+    fn senza_gruppo(parole: &[&str]) -> Vec<(String, String)> {
+        parole.iter().map(|p| (DA_ASSEGNARE.to_string(), p.to_string())).collect()
+    }
+
     /// Cartella temporanea con foto finte diverse fra loro; il database sta accanto.
     fn prova(nome: &str) -> (PathBuf, Db) {
         let d = std::env::temp_dir().join(format!("archivista-gusto-{nome}-{}", std::process::id()));
@@ -207,7 +291,8 @@ mod test {
     }
 
     fn si_di(db: &Db, parola: &str) -> Vec<(String, Risposta)> {
-        db.gusto().unwrap().esempi[parola].iter().map(|(p, v)| (p.clone(), *v)).collect()
+        let r = db.risposte_di(parola).unwrap();
+        db.foto_note().unwrap().into_iter().filter_map(|(i, p)| Some((t(&p), *r.get(&i)?))).collect()
     }
 
     fn eventi(db: &Db) -> i64 {
@@ -229,7 +314,8 @@ mod test {
         db.registra(&b).unwrap(); // lo fa l'apertura della cartella nuova
         assert!(si_di(&db, "calma").contains(&(t(&b), Risposta::Si)));
         db.giudica("calma", &b, None).unwrap();
-        assert!(si_di(&db, "calma").is_empty(), "tolto; la parola resta nell'elenco");
+        assert!(si_di(&db, "calma").is_empty(), "tolto");
+        assert_eq!(db.parole_mie().unwrap(), [ParolaMia { parola: "calma".into(), gruppo: DA_ASSEGNARE.into(), si: 0, dubbi: 0, no: 0 }], "la parola resta nell'elenco");
         assert_eq!(eventi(&db), 3);
         std::fs::remove_dir_all(&d).ok();
     }
@@ -285,7 +371,7 @@ mod test {
         db.registra(&a2).unwrap();
         std::fs::remove_file(&b).unwrap();
         let s = db.da_scrivere().unwrap();
-        assert_eq!(s.foto, BTreeMap::from([(a2, vec!["calma".to_string(), "mare".to_string()]), (c, vec![])]));
+        assert_eq!(s.foto, BTreeMap::from([(a2, senza_gruppo(&["calma", "mare"])), (c, vec![])]));
         assert_eq!(s.errori, [format!("{}: la foto non c'è", t(&b))]);
         std::fs::remove_dir_all(&d).ok();
     }
@@ -331,7 +417,7 @@ mod test {
         db.giudica("calma", &b, Some(Risposta::Si)).unwrap();
         scrivi(&b, "");
         let s = db.da_scrivere().unwrap();
-        assert_eq!(s.foto, BTreeMap::from([(a, vec!["calma".to_string()])]));
+        assert_eq!(s.foto, BTreeMap::from([(a, senza_gruppo(&["calma"]))]));
         assert!(s.errori.len() == 1 && s.errori[0].contains("file vuoto"), "{:?}", s.errori);
         std::fs::remove_dir_all(&d).ok();
     }
@@ -351,7 +437,7 @@ mod test {
     #[test]
     fn database_delle_fondamenta_si_aggiorna_e_le_passate_restano() {
         let (d, db) = prova("passate");
-        db.conn.execute_batch("DROP TABLE raccolta_foto; DROP TABLE raccolte; DROP TABLE impronte; DROP TABLE risposte; DROP TABLE passate; DROP TABLE analizzate; DROP TABLE riconosciute; PRAGMA user_version = 1;").unwrap(); // com'era alla versione 1
+        db.conn.execute_batch("DROP TABLE raccolta_foto; DROP TABLE raccolte; DROP TABLE impronte; DROP TABLE risposte; DROP TABLE passate; DROP TABLE analizzate; DROP TABLE riconosciute; DROP TABLE parole_mie; PRAGMA user_version = 1;").unwrap(); // com'era alla versione 1
         drop(db);
         let mut db = Db::apri(&d.join("dati/a.db")).unwrap();
         let p = Passata { cartella: "/x".into(), parola: "calma".into(), data: "2026-12-22".into(), viste: 9, si: 4, no: 2,
@@ -359,8 +445,43 @@ mod test {
         db.chiudi_passata(&p).unwrap();
         drop(db);
         let db = Db::apri(&d.join("dati/a.db")).unwrap();
-        assert_eq!(db.gusto().unwrap().passate, [p]);
+        assert_eq!(db.passate("/x").unwrap(), [p]);
         drop(db);
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn una_risposta_su_piu_foto_e_il_suo_annulla() {
+        let mut db = Db::in_memoria().unwrap();
+        let su = |r: [Option<Risposta>; 3]| ["i1", "i2", "i3"].iter().zip(r).map(|(i, r)| (i.to_string(), r)).collect::<Vec<_>>();
+        db.rispondi("calma", &su([Some(Risposta::No), None, Some(Risposta::Dubbio)])[..1]).unwrap();
+        db.rispondi("calma", &su([Some(Risposta::Si); 3])).unwrap();
+        assert_eq!(db.parole_mie().unwrap()[0].si, 3);
+        assert_eq!(eventi(&db), 4, "tre sì in più nel registro (criterio 26)");
+        // annullare rimette ciò che c'era prima, foto per foto, e resta scritto
+        db.rispondi("calma", &su([Some(Risposta::No), None, None])).unwrap();
+        assert_eq!(db.risposte_di("calma").unwrap(), BTreeMap::from([("i1".to_string(), Risposta::No)]));
+        assert_eq!(eventi(&db), 7);
+        db.rispondi("luce", &su([Some(Risposta::Dubbio); 3])[..1]).unwrap();
+        assert_eq!(db.risposte_della_foto("i1").unwrap(), [("calma".to_string(), Risposta::No), ("luce".to_string(), Risposta::Dubbio)]);
+        assert_eq!(db.risposte_della_foto("i2").unwrap(), [], "una risposta tolta non si mostra");
+    }
+
+    #[test]
+    fn ogni_parola_ha_un_gruppo_e_si_scrive_con_quello() {
+        let (d, mut db) = prova("gruppi");
+        let a = d.join("a.jpg");
+        scrivi(&a, "una foto");
+        db.giudica("da stampare", &a, Some(Risposta::Si)).unwrap();
+        db.giudica("calma", &a, Some(Risposta::Si)).unwrap();
+        assert!(db.assegna_gruppo("calma", "Altro").is_err());
+        db.assegna_gruppo("calma", "Luce").unwrap();
+        db.assegna_gruppo("calma", "Atmosfera").unwrap();
+        db.assegna_gruppo("da stampare", "Uso").unwrap();
+        let coppia = |g: &str, p: &str| (g.to_string(), p.to_string());
+        assert_eq!(db.da_scrivere().unwrap().foto, BTreeMap::from([(a, vec![coppia("Atmosfera", "calma"), coppia("Uso", "da stampare")])]));
+        db.assegna_gruppo("calma", DA_ASSEGNARE).unwrap();
+        assert_eq!(db.parole_mie().unwrap()[0].gruppo, DA_ASSEGNARE);
         std::fs::remove_dir_all(&d).ok();
     }
 }

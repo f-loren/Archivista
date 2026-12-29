@@ -117,13 +117,22 @@ fn in_cache(foto: &Path, cache: &Path) -> R<std::path::PathBuf> {
     Ok(cache.join(crate::miniature::nome_cache(foto).map_err(e)?).with_extension("vec"))
 }
 
+/// L'impronta già calcolata, senza il modello; `None` se manca o se la foto non si raggiunge.
+pub fn dalla_cache(foto: &Path, cache: &Path) -> Option<Vec<f32>> {
+    let b = std::fs::read(in_cache(foto, cache).ok()?).ok()?;
+    (b.len() % 4 == 0 && !b.is_empty()).then(|| b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
+}
+
+/// `dalla_cache` per molte foto insieme, nello stesso ordine.
+pub fn tutte_dalla_cache(foto: &[std::path::PathBuf], cache: &Path) -> Vec<Option<Vec<f32>>> {
+    use rayon::prelude::*;
+    foto.par_iter().map(|f| dalla_cache(f, cache)).collect()
+}
+
 /// Impronta di una foto, tenuta in cache accanto alle miniature (stesso nome, `.vec`): la seconda volta non si ricalcola.
 pub fn impronta(s: &mut Siglip, foto: &Path, cache: &Path) -> R<Vec<f32>> {
-    let dest = in_cache(foto, cache)?;
-    if let Ok(b) = std::fs::read(&dest) {
-        if b.len() % 4 == 0 && !b.is_empty() {
-            return Ok(b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect());
-        }
+    if let Some(v) = dalla_cache(foto, cache) {
+        return Ok(v);
     }
     let img = crate::apri(foto).map_err(|x| format!("{}: {x}", foto.display()))?;
     let v = s.immagine(&img)?;

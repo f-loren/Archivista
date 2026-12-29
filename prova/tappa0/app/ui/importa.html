@@ -529,7 +529,7 @@ document.addEventListener('keydown', (e) => {
 
 (async () => {
   const a = await invoke('avvio');
-  if (a.cartella || a.misura) { location.href = 'index.html'; return; } // le misure della tappa 0 partono dalla passata
+  if (a.cartella || a.misura) { location.href = 'cerca.html'; return; } // le misure della tappa 0 partono da Cerca
   inizio();
 })();
 </script>

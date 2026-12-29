@@ -140,6 +140,11 @@ impl Dizionario {
         std::iter::successors(self.voce(id), |v| v.padre.as_deref().and_then(|p| self.voce(p)))
     }
 
+    /// La voce `id` sta sotto `capo`, a qualsiasi profondità (o è lei).
+    pub fn sotto(&self, id: &str, capo: &str) -> bool {
+        self.su(id).any(|v| v.id == capo)
+    }
+
     /// La famiglia per `lr:hierarchicalSubject` («natura|pianta|albero»). `lingua` è "it" o "en".
     pub fn famiglia(&self, id: &str, lingua: &str) -> Option<String> {
         if !self.voce(id)?.scrivi {

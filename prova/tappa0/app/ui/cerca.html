@@ -15,7 +15,59 @@
   .riepilogo > .riepilogo-t { flex-basis: 100%; }
   .campi { align-items: start; }
   /* vuoto ma presente per i lettori di schermo: non occupa una riga */
-  .errore:empty { position: absolute; }
+  .errore:empty, .avanzamento:has(#preparazione:empty) { position: absolute; }
+
+  /* ---------- risposte alle parole mie: tre pulsanti, uguali sulla foto, nel pannello e in Una alla volta ---------- */
+  .tre { display: flex; gap: var(--spazio-1); }
+  .tre button { flex: 1 1 0; min-width: 0; min-height: var(--pulsante-piccolo-altezza); padding: 0 var(--spazio-2); border: 0; border-radius: var(--pillola-angolo); background: var(--superficie); color: var(--inchiostro); font: inherit; font-size: var(--corpo-secondario); white-space: nowrap; cursor: pointer; box-shadow: inset 0 0 0 1px var(--linea); }
+  .tre button:hover { background: var(--tela); }
+  .tre button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--inchiostro); }
+  .tre [data-r=si][aria-pressed=true] { background: var(--tinta-verde-pastello); }
+  .tre [data-r=dubbio][aria-pressed=true] { background: var(--tinta-arancio-pastello); }
+  .tre kbd { margin-left: var(--spazio-1); font: inherit; color: var(--grigio); }
+  /* sulla foto: larghi quanto la cella, non quanto la foto, se no su una verticale non ci stanno */
+  .libere .miniatura-c > .tre { grid-area: 1/1/2/4; align-self: end; justify-self: center; z-index: var(--livello-fisso); margin-bottom: var(--spazio-1); }
+  .miniatura-c > .tre button { flex: none; font-size: var(--corpo-didascalia); box-shadow: var(--ombra-bassa); }
+  .miniatura-c > .tre button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--inchiostro); }
+  .miniatura-c:has(> .tre) .pill { visibility: hidden; }
+  /* la risposta: parola sopra la foto (pill) e anello del suo colore; la proposta è tratteggiata, il «no» attenua la foto.
+     Con .miniature davanti, se no il passaggio del mouse di pindot.css li copre; una foto selezionata tiene l'anello della scelta */
+  .miniature .miniatura.si:not([aria-pressed=true]) > img { outline: 3px solid var(--tinta-verde-pieno); }
+  .miniature .miniatura.dubbio:not([aria-pressed=true]) > img { outline: 3px solid var(--tinta-arancio-pieno); }
+  .miniature .miniatura.pr:not([aria-pressed=true]) > img { outline: 2px dashed var(--inchiostro); outline-offset: 2px; }
+  div.gruppo-t { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-1) var(--spazio-3); }
+
+  /* ---------- pannello: con una parola aperta c'è sempre, e le foto gli lasciano il posto ---------- */
+  #pannello { display: grid; gap: var(--spazio-4); margin-top: var(--spazio-3); max-height: calc(var(--massimo) - var(--spazio-3)); overflow: auto; overflow-wrap: anywhere; }
+  #pannello[hidden] { display: none; }
+  .blocco { display: grid; gap: var(--spazio-2); }
+  .blocco h3 { font-size: var(--corpo-secondario); line-height: var(--interlinea-secondario); }
+  .capo { display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-2); }
+  .pillole { display: flex; flex-wrap: wrap; gap: var(--spazio-2); }
+  .pillole button.pill { font: inherit; font-size: var(--corpo-secondario); cursor: pointer; background: var(--superficie); }
+  .pillole button.pill:hover { background: var(--tela); }
+  .simili { display: flex; flex-wrap: wrap; gap: var(--spazio-2); align-items: center; }
+  .simili img { height: 56px; width: auto; border-radius: var(--miniatura-angolo); }
+  @media (min-width: 1000px) { .con-parola .miniature { padding-right: calc(var(--larghezza-pannello) + var(--spazio-4)); } }
+
+  /* ---------- Passata ---------- */
+  #sPassata .miniature { --mini-lato: 168px; }
+  #parola { overflow-wrap: anywhere; }
+  .serie { display: flex; flex-wrap: wrap; gap: 0 var(--spazio-3); }
+  .serie [aria-current] { font-weight: var(--peso-risalto); color: var(--inchiostro); }
+  #una { display: grid; justify-items: center; gap: var(--spazio-3); }
+  #una[hidden] { display: none; }
+  #una > .card { width: auto; margin: 0; }
+  #foto1 { height: clamp(200px, calc(100dvh - 520px), 900px); max-width: 100%; object-fit: contain; border-radius: var(--miniatura-angolo); }
+  #una .tre { width: min(420px, 100%); }
+  #una .tre button { min-height: var(--pulsante-altezza); font-size: var(--corpo-testo); }
+  #pellicola { display: flex; gap: var(--spazio-2); justify-content: safe center; position: relative; max-width: 100%; overflow: hidden; padding: var(--spazio-1); }
+  #pellicola button { position: relative; flex: none; padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--miniatura-angolo); }
+  #pellicola img { display: block; height: 56px; width: auto; border-radius: var(--miniatura-angolo); }
+  #pellicola [aria-current=true] { outline: 2px solid var(--inchiostro); outline-offset: 2px; }
+  #pellicola .no img { opacity: var(--spento); }
+  #pellicola :is(.si, .dubbio)::after { content: ""; position: absolute; right: 3px; bottom: 3px; width: 12px; height: 12px; border: 2px solid var(--superficie); border-radius: 50%; background: var(--tinta-verde-pieno); }
+  #pellicola .dubbio::after { background: var(--tinta-arancio-pieno); }
 </style>
 </head>
 <body>
@@ -26,10 +78,13 @@
     <a class="bar-home" id="aInizio" href="importa.html" aria-label="Inizio" title="Inizio (⌘0)"><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#home"/></svg></a>
   </div>
   <div class="acts">
-    <button type="button" class="btn" id="indietro" hidden><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#chevron-left"/></svg>Sessioni</button>
+    <button type="button" class="btn" id="indietro" hidden><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#chevron-left"/></svg><span id="indietroT"></span></button>
+    <button type="button" class="btn" id="passa" hidden>Passata…</button>
     <button type="button" class="btn pri" id="aggiungi" title="⌘L" disabled hidden><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#plus"/></svg>Aggiungi alla raccolta…</button>
     <button type="button" class="btn pericolo" id="togli" disabled hidden><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#x"/></svg>Togli dalla raccolta</button>
     <button type="button" class="btn pericolo" id="elimina" hidden><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#trash"/></svg>Elimina raccolta…</button>
+    <button type="button" class="btn" id="fine" hidden>Fine passata</button>
+    <button type="button" class="btn pri" id="dopo" title="Invio" hidden></button>
   </div>
   <div class="bar-stato"><span id="stato" role="status"></span></div>
 </header>
@@ -49,6 +104,7 @@
     </fieldset>
     <div class="riepilogo-t">
       <strong id="conta" class="num" aria-live="polite"></strong>
+      <button type="button" class="btn piccolo" id="aForse" hidden></button>
       <span id="avvisoLibere" class="hint"></span>
       <span id="aiuto" class="hint"></span>
     </div>
@@ -56,16 +112,26 @@
 
   <div id="vuoto" class="campi">
     <div class="pila">
+      <div class="pila" id="mieV">
+        <h2 class="scheda-t">Parole mie</h2>
+        <div class="card pieno pila">
+          <div class="pillole" id="mie"></div>
+          <div class="fila">
+            <button type="button" class="btn" id="passaCartella">Passata su una cartella…</button>
+            <button type="button" class="btn" id="scrivi" aria-describedby="avvisoScrivi">Scrivi nei file .xmp</button>
+          </div>
+          <span id="esito" aria-live="polite"></span>
+          <p class="nota" id="avvisoScrivi">Se le foto sono già nel catalogo di darktable senza un file .xmp accanto, non usare «Scrivi nei file .xmp»: leggendo il .xmp nuovo, darktable può perdere stelle, titolo, parole e sviluppo salvati solo nel catalogo.</p>
+        </div>
+      </div>
       <h2 class="scheda-t">Ultime raccolte</h2>
       <div id="ultimeRaccolte"></div>
-    </div>
-    <div class="pila">
       <h2 class="scheda-t">Importati di recente</h2>
       <div id="recenti"></div>
     </div>
-    <div class="pila">
-      <h2 class="scheda-t">Parole mie</h2>
-      <div class="card"><button type="button" class="trow" onclick="location.href='index.html'"><span class="trow-tx"><span class="trow-t">Passata su una cartella…</span></span></button></div>
+    <div class="pila" id="alberoV">
+      <h2 class="scheda-t">Trovate nelle foto</h2>
+      <div id="albero"></div>
     </div>
   </div>
 
@@ -102,7 +168,57 @@
   </div>
   <div id="filaRaccolta" class="miniature libere" data-scelta></div>
 </section>
+
+<!-- 4.12 Passata: una parola alla volta sulle foto che erano mostrate -->
+<section id="sPassata" hidden>
+  <div class="card riepilogo vetro">
+    <h2 class="scheda-t campo" id="parola"></h2>
+    <fieldset class="fld">
+      <legend class="sr">Vista</legend>
+      <div class="choice">
+        <label><input type="radio" name="vista" value="griglia" checked><span>Griglia</span></label>
+        <label><input type="radio" name="vista" value="una"><span>Una alla volta</span></label>
+      </div>
+    </fieldset>
+    <div class="riepilogo-t">
+      <strong id="conti" class="num" aria-live="polite"></strong>
+      <span id="serie" class="hint serie"></span>
+      <div class="avanzamento">
+        <div class="avanzamento-t"><label for="avPreparazione" id="preparazione"></label></div>
+        <progress id="avPreparazione" hidden></progress>
+      </div>
+    </div>
+  </div>
+  <div id="grigliaP" class="miniature" data-scelta></div>
+  <div id="una" hidden>
+    <img id="foto1" alt="">
+    <div class="tre" id="tre1" role="group"></div>
+    <div class="card pieno fila">
+      <button type="button" class="btn" id="annulla1"><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#undo-2"/></svg>Annulla</button>
+      <span id="dove1" class="num"></span>
+      <span id="simili1" class="simili"></span>
+    </div>
+    <div id="pellicola"></div>
+  </div>
+</section>
 </main>
+
+<aside class="pannello galleggia vetro" id="pannello" aria-label="Foto selezionate" hidden></aside>
+
+<dialog class="foglio" id="nuova" aria-labelledby="nuovaT">
+  <h2 class="sh-t" id="nuovaT">Passata</h2>
+  <div class="sh-body pila">
+    <p id="nuovaD"></p>
+    <div class="fld"><label class="fld-l" for="nuoveParole">Parole, al massimo 7</label><input class="inp" id="nuoveParole" data-parole autocomplete="off" placeholder="Parola e Invio"></div>
+    <div class="blocco" id="usate"><h3>Parole già usate</h3><div class="pillole" id="usateP"></div></div>
+    <div id="giaPassate"></div>
+    <p class="errore" id="erroreNuova" role="alert"></p>
+  </div>
+  <div class="sh-foot">
+    <button type="button" class="btn" id="noNuova">Annulla</button>
+    <button type="button" class="btn pri" id="siNuova">Avvia</button>
+  </div>
+</dialog>
 
 <dialog class="foglio" id="confermaElimina" role="alertdialog" aria-labelledby="testoElimina" aria-describedby="descElimina">
   <h2 class="sh-t" id="testoElimina"></h2>
@@ -115,7 +231,8 @@
 
 <script>
 // Cerca (SPEC §4.6), Risultati (§4.7) e Raccolta (§4.8). Il lavoro lo fa il nucleo (cerca.rs); qui solo la finestra.
-const { invoke } = window.__TAURI__.core;
+const { invoke, convertFileSrc } = window.__TAURI__.core;
+const urlMini = (nome) => convertFileSrc(nome, 'mini'); // su Windows l'indirizzo è un altro
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...figli) => { const e = Object.assign(document.createElement(tag), props); e.append(...figli); return e; };
 const plurale = (n, uno, tanti) => `${n} ${n === 1 ? uno : tanti}`;
@@ -136,7 +253,8 @@ let giro = 0;                // scarta le risposte arrivate dopo una ricerca pi�
 function mostraSchermata(id) {
   for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== id;
   schermata = id;
-  $('barCerca').hidden = id !== 'sCerca';
+  $('barCerca').hidden = id === 'sRaccolta';
+  $('titolo').textContent = id === 'sPassata' ? 'Passata' : 'Cerca';
   $('aCerca').hidden = id !== 'sRaccolta';
   comandi();
 }
@@ -146,29 +264,40 @@ function comandi() {
   $('aggiungi').hidden = !risultati;
   $('aggiungi').classList.toggle('pri', $('barraAgg').hidden); // un solo comando giallo: con la scheda aperta è «Aggiungi»
   $('indietro').hidden = !risultati || !blocco;
+  $('indietroT').textContent = blocco?.tipo ? 'Sessioni' : 'Cerca';
+  $('passa').hidden = !risultati && schermata !== 'sRaccolta';
+  $('passa').disabled = !ordine.some((f) => f.mini);
+  $('fine').hidden = $('dopo').hidden = schermata !== 'sPassata';
   $('togli').hidden = $('elimina').hidden = schermata !== 'sRaccolta';
 }
 function errore(e) { $('stato').textContent = String(e); }
 const modo = () => document.querySelector('[name=modo]:checked').value;
 // il campo di PindotUI (data-parole) tiene «a, b, c»: le parole confermate e quella che si sta scrivendo
-const testoIntero = () => $('testo').value.replace(/,\s*/g, ' ').trim();
+const testoIntero = () => $('testo').value.replace(/^[\s,]+|[\s,]+$/g, '');
 
 // ---------- miniature e scelta ----------
+// il titolo di un gruppo di foto, con il conto e ciò che gli sta accanto
+const conto = (n) => el('span', { className: 'nota num', textContent: `· ${n}` });
+const titoloGruppo = (testo, n, title = '') => el('h2', { className: 'scheda-t gruppo-t', title }, testo, ' ', conto(n));
+const libere = (celle) => el('div', { className: 'libere' }, ...celle);
 // la griglia si riempie staccata: attaccata, WebKit ricalcola gli stili a ogni miniatura (secondi, con 2000 foto)
 function riempiGriglia(g, figli) { const dopo = g.nextSibling, padre = g.parentNode; g.remove(); g.replaceChildren(...figli); padre.insertBefore(g, dopo); }
 function tessera(f, i) {
   const b = el('button', { type: 'button', className: 'miniatura', title: f.percorso || 'Foto non raggiungibile: il disco è staccato o il file è stato spostato' });
   const nome = f.percorso ? f.percorso.split(/[\\/]/).pop() : 'non raggiungibile';
-  if (f.mini) b.append(el('img', { loading: 'lazy', src: `mini://localhost/${f.mini}`, alt: nome }));
+  if (f.mini) b.append(el('img', { loading: 'lazy', src: urlMini(f.mini), alt: nome }));
   else b.append(el('span', { className: 'miniatura-vuota', textContent: nome }));
   b.dataset.i = i;
   b.setAttribute('aria-pressed', sel.has(i));
   return b;
 }
+// con una parola mia aperta la cella tiene anche la risposta e i pulsanti per darla (gusto.js)
+const cella = (f, i) => { const c = el('div', { className: 'miniatura-c' }, tessera(f, i)); segna(c.firstChild); return c; };
 function segnaScelte() {
   for (const b of document.querySelectorAll(`#${schermata} .miniatura`)) b.setAttribute('aria-pressed', sel.has(+b.dataset.i));
   $('aggiungi').disabled = !sel.size;
   $('togli').disabled = !sel.size;
+  disegnaPannello();
   if (!$('barraAgg').hidden) $('quante').textContent = `Aggiungi ${plurale(sel.size, 'foto', 'foto')}`;
 }
 // la scelta la fa pindot.js (data-scelta)
@@ -193,12 +322,17 @@ async function aggiorna() {
   const testo = tema ? testoIntero() : $('testoS').value.trim();
   azzeraScelte();
   blocco = null;
+  mia = null;
   try {
     if (!testo) return await mostraVuoto(mio);
     $('vuoto').hidden = true;
     if (tema) {
       const r = await invoke('cerca', { testo });
-      if (mio === giro) mostraRisultati(r);
+      const date = r.mia && new Map(Object.entries(await invoke('risposte', { parola: r.mia })));
+      if (mio !== giro) return;
+      if (r.mia) { mia = r.mia; risposte = date; }
+      mostraRisultati(r);
+      if (mia) await caricaForse(mio);
     } else {
       const s = await invoke('sessioni', { testo });
       if (mio === giro) mostraSessioni(s);
@@ -219,8 +353,11 @@ async function mostraVuoto(mio) {
   testata();
   $('risultati').hidden = $('sessioni').hidden = true;
   comandi();
-  const [raccolte, recenti] = await Promise.all([invoke('raccolte'), invoke('sessioni', { testo: '' }).catch((e) => String(e))]);
+  disegnaPannello();
+  $('mieV').hidden = $('alberoV').hidden = modo() !== 'tema';
+  const [raccolte, recenti] = await Promise.all([invoke('raccolte'), invoke('sessioni', { testo: '' }).catch((e) => String(e)), leggiMie()]);
   if (mio !== giro) return;
+  mostraMie();
   $('vuoto').hidden = false;
   $('ultimeRaccolte').replaceChildren(scheda(
     raccolte.slice(0, 8).map((r) => riga(r.nome, plurale(r.foto, 'foto', 'foto'), { onclick: () => apriRaccolta(r.id) })),
@@ -228,6 +365,7 @@ async function mostraVuoto(mio) {
   $('recenti').replaceChildren(typeof recenti === 'string' // impostazioni o registro di Importa illeggibili: si dice, non si finge vuoto
     ? el('div', { className: 'card pieno errore', textContent: recenti })
     : scheda(recenti.slice(0, 8).map(rigaSessione), 'Nessuna importazione'));
+  if (modo() === 'tema') mostraAlbero(mio); // legge le parole di tutte le foto: il resto non l'aspetta
 }
 
 function rigaSessione(s) {
@@ -238,6 +376,7 @@ function mostraSessioni(s) {
   testata();
   $('risultati').hidden = true;
   $('sessioni').hidden = false;
+  disegnaPannello();
   $('sessioni').replaceChildren(scheda(s.map(rigaSessione), 'Nessun risultato'));
   comandi();
 }
@@ -246,18 +385,22 @@ function mostraSessioni(s) {
 function mostraRisultati(r) {
   $('sessioni').hidden = true;
   $('risultati').hidden = false;
-  comandi();
   const nGruppi = r.gruppi.filter((g) => g.cartella).length; // le foto non raggiungibili non sono una sessione
   testata(
     r.totale ? `${plurale(r.totale, 'foto', 'foto')} in ${plurale(nGruppi, 'sessione', 'sessioni')}` : 'Nessuna foto',
     r.libere?.length ? `«${r.libere.join('», «')}» non è nel dizionario: ricerca solo fra le parole già scritte` : '',
     r.totale > 0);
   ordine = [];
+  const una = mia ? cella : tessera;
   riempiGriglia($('gruppi'), r.gruppi.flatMap((g) => [
-    el('h2', { className: 'scheda-t gruppo-t', title: g.cartella }, g.nome, ' ', el('span', { className: 'nota num', textContent: `· ${g.foto.length}` })),
-    el('div', { className: 'libere' }, ...g.foto.map((f) => { const b = tessera(f, ordine.length); ordine.push(f); return b; })),
+    titoloGruppo(g.nome, g.foto.length, g.cartella),
+    libere(g.foto.map((f) => { ordine.push(f); return una(f, ordine.length - 1); })),
   ]));
-  $('gruppi').hidden = !r.gruppi.length;
+  $('gruppi').hidden = !r.gruppi.length && !mia;
+  $('aForse').hidden = true;
+  if (mia) contaMie();
+  disegnaPannello();
+  comandi();
 }
 
 async function apriBlocco(s) {
@@ -270,6 +413,7 @@ async function apriBlocco(s) {
     $('vuoto').hidden = true;
     azzeraScelte();
     blocco = s;
+    mia = null;
     mostraRisultati({ gruppi: [g], totale: g.foto.length, libere: [] });
   } catch (e) { errore(e); }
 }
@@ -295,7 +439,7 @@ async function confermaAggiungi() {
   const id = $('scelta').value ? +$('scelta').value : null;
   const impronte = [...sel].sort((a, b) => a - b).map((i) => ordine[i].impronta);
   try {
-    const [rid, n] = await invoke('aggiungi_a_raccolta', { id, nome: id ? null : $('nuovoNome').value, impronte, ricerca: blocco ? null : testoIntero() });
+    const [rid, n] = await invoke('aggiungi_a_raccolta', { id, nome: id ? null : $('nuovoNome').value, impronte, ricerca: blocco ? null : testoIntero().replace(/,\s*/g, ' ') });
     chiudiAggiungi();
     const nome = id ? $('scelta').selectedOptions[0].textContent : $('nuovoNome').value.trim();
     $('stato').textContent = '';
@@ -330,6 +474,7 @@ async function apriRaccolta(id) {
     azzeraScelte();
     $('confermaElimina').close();
     $('erroreRaccolta').textContent = '';
+    ordine = aperta.foto;
     mostraSchermata('sRaccolta');
     disegnaRaccolta();
   } catch (e) { errore(e); }
@@ -394,6 +539,7 @@ $('togli').onclick = async () => {
     aperta.foto = aperta.foto.filter((f) => !via.includes(f));
     azzeraScelte();
     disegnaRaccolta();
+    comandi();
     $('stato').textContent = `${plurale(via.length, 'foto tolta', 'foto tolte')} dalla raccolta: i file restano dove sono`;
   } catch (e) { errore($('erroreRaccolta').textContent = String(e)); } // anche in barra: il comando si preme a pagina scorsa
 };
@@ -417,16 +563,15 @@ $('aCerca').onclick = (e) => { e.preventDefault(); tornaACerca(); };
 // ---------- tasti ----------
 document.addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey;
-  if (mod && e.key === '0') { e.preventDefault(); location.href = 'importa.html'; }
+  if (mod && e.key === '0') { e.preventDefault(); vaiInizio(); }
   if (mod && e.key === 'l') { e.preventDefault(); apriAggiungi(); }
   // dentro la griglia ⌘A ed Esc sono di pindot.js; con la finestra aperta Esc la chiude e la scelta resta
-  if ($('confermaElimina').open || e.target.closest('input, select, .miniature')) return;
+  if (document.querySelector('dialog[open]') || P?.vista === 'una' || e.target.closest('input, select, .miniature')) return;
   if (mod && e.key === 'a') { e.preventDefault(); sel = new Set(ordine.map((_, i) => i)); segnaScelte(); }
   if (e.key === 'Escape') azzeraScelte();
 });
-
-aggiorna();
-$('testo').focus();
 </script>
+<script src="gusto.js"></script>
+<script>avvia();</script>
 </body>
 </html>

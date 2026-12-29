@@ -5,6 +5,8 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 pub const LATO: u32 = 256;
+/// Il lato lungo della foto grande in «Una alla volta».
+const LATO_GRANDE: u32 = 1600;
 /// Si alza quando cambia il modo di fare le miniature: quelle già in cache si rifanno.
 const VERSIONE: u8 = 2; // 2: orientamento EXIF
 
@@ -22,13 +24,23 @@ pub fn nome_cache(foto: &Path) -> std::io::Result<String> {
 
 /// Crea (se manca) la miniatura di una foto e ne restituisce il percorso in cache.
 pub fn miniatura(foto: &Path, cache: &Path) -> Result<PathBuf, String> {
-    let dest = cache.join(nome_cache(foto).map_err(|e| e.to_string())?);
+    riduci(foto, LATO, cache.join(nome_cache(foto).map_err(|e| e.to_string())?))
+}
+
+/// Come `miniatura`, per la foto grande; in cache ha lo stesso nome col lato davanti.
+// shortcut: restano in cache, circa 0,3 MB l'una; se le passate «Una alla volta» diventano migliaia, togliere le più vecchie.
+pub fn grande(foto: &Path, cache: &Path) -> Result<PathBuf, String> {
+    riduci(foto, LATO_GRANDE, cache.join(format!("{LATO_GRANDE}{}", nome_cache(foto).map_err(|e| e.to_string())?)))
+}
+
+fn riduci(foto: &Path, lato: u32, dest: PathBuf) -> Result<PathBuf, String> {
     if dest.exists() {
         return Ok(dest);
     }
-    let img = if crate::importa::e_raw(foto) { apri_raw(foto) } else { crate::apri(foto).map_err(|e| e.to_string()) };
+    let img = if crate::importa::e_raw(foto) { apri_raw(foto, lato) } else { crate::apri(foto).map_err(|e| e.to_string()) };
     let img = img.map_err(|e| format!("{}: {e}", foto.display()))?;
-    let t = img.thumbnail(LATO, LATO).to_rgb8();
+    // una foto più piccola resta com'è: ingrandirla non aggiunge niente
+    let t = if lato > LATO && img.width().max(img.height()) <= lato { img } else { img.thumbnail(lato, lato) }.to_rgb8();
     // scrittura su file temporaneo e rinomina: una miniatura a metà non resta mai in cache
     let tmp = dest.with_extension("tmp");
     t.save_with_format(&tmp, image::ImageFormat::Jpeg).map_err(|e| e.to_string())?;
@@ -58,7 +70,7 @@ fn testata_jpeg(b: &[u8]) -> Option<(u32, usize)> {
 /// La più piccola che basta per la miniatura; se nessuna basta, la più grande. Ogni byte si scorre una volta sola:
 /// un file rovinato non deve bloccare la scheda.
 // shortcut: in un DNG compresso con perdita i riquadri dell'immagine sono JPEG normali e potrebbero passare per anteprima: da provare con un file vero.
-fn anteprima(b: &[u8]) -> Option<(u32, &[u8])> {
+fn anteprima(b: &[u8], lato_min: u32) -> Option<(u32, &[u8])> {
     let mut trovate = vec![];
     let (mut i, mut senza_fine_da) = (0, b.len()); // da `senza_fine_da` in poi non c'è la fine di nessun JPEG
     while i + 3 <= b.len() {
@@ -78,22 +90,22 @@ fn anteprima(b: &[u8]) -> Option<(u32, &[u8])> {
         trovate.push((lato, &b[i..fine]));
         i = fine;
     }
-    trovate.into_iter().min_by_key(|&(lato, _)| if lato >= LATO { lato } else { u32::MAX - lato })
+    trovate.into_iter().min_by_key(|&(lato, _)| if lato >= lato_min { lato } else { u32::MAX - lato })
 }
 
 /// Le anteprime stanno in testa al file: di solito basta leggere questo, senza tutto il RAW dalla scheda.
 const TESTA: u64 = 2 << 20;
 
 // shortcut: in RAF, RW2, ORF e CR3 vale l'orientamento scritto nell'anteprima; se manca (CR3) una foto verticale resta coricata.
-fn apri_raw(foto: &Path) -> Result<image::DynamicImage, String> {
+fn apri_raw(foto: &Path, lato_min: u32) -> Result<image::DynamicImage, String> {
     let e = |x: std::io::Error| x.to_string();
     let mut f = std::fs::File::open(foto).map_err(e)?;
     let mut b = vec![];
     (&mut f).take(TESTA).read_to_end(&mut b).map_err(e)?;
-    if !anteprima(&b).is_some_and(|(lato, _)| lato >= LATO) {
+    if !anteprima(&b, lato_min).is_some_and(|(lato, _)| lato >= lato_min) {
         f.read_to_end(&mut b).map_err(e)?;
     }
-    let (_, jpg) = anteprima(&b).ok_or("nessuna anteprima dentro il RAW")?;
+    let (_, jpg) = anteprima(&b, lato_min).ok_or("nessuna anteprima dentro il RAW")?;
     // l'anteprima di solito non dice come va girata: lo dice il RAW
     let exif = exif::Reader::new().continue_on_error(true).read_raw(b.clone()).or_else(|x| x.distill_partial_result(|_| {}));
     let giro = exif.ok().and_then(|x| x.get_field(exif::Tag::Orientation, exif::In::PRIMARY)?.value.get_uint(0));
@@ -162,9 +174,9 @@ pub(crate) mod test {
         let sof = senza_perdita.windows(2).position(|w| w == [0xff, 0xc0]).unwrap();
         senza_perdita[sof + 1] = 0xc3; // come i dati dei RAW in DNG e CR2
         let b = raw(1, &[&piccola, &senza_perdita, &piena, &giusta, tronco]);
-        assert_eq!(anteprima(&b).unwrap(), (400, &giusta[..]));
-        assert_eq!(anteprima(&raw(1, &[&piccola])).unwrap().0, 160, "se non c'è di meglio");
-        assert!(anteprima(&raw(1, &[&senza_perdita, tronco])).is_none());
+        assert_eq!(anteprima(&b, LATO).unwrap(), (400, &giusta[..]));
+        assert_eq!(anteprima(&raw(1, &[&piccola]), LATO).unwrap().0, 160, "se non c'è di meglio");
+        assert!(anteprima(&raw(1, &[&senza_perdita, tronco]), LATO).is_none());
 
         let dir = std::env::temp_dir().join(format!("archivista-raw-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -193,10 +205,10 @@ pub(crate) mod test {
         // ogni inizio ripercorrerebbe tutta la catena di segmenti, o cercherebbe la fine fino in fondo
         let catena = b"\xff\xd8\xff\xe0\x00\x04".repeat(1 << 18);
         let mut senza_fine = b"\xff\xd8\xff\xc0\x00\x0b\x08\x01\x90\x01\x90\x01\x01\x11\x00\xff\xda\x00\x02".repeat(1 << 16);
-        assert!(anteprima(&catena).is_none());
-        assert!(anteprima(&senza_fine).is_none());
+        assert!(anteprima(&catena, LATO).is_none());
+        assert!(anteprima(&senza_fine, LATO).is_none());
         senza_fine.extend_from_slice(&[0xff, 0xd9]);
-        assert_eq!(anteprima(&senza_fine).unwrap().0, 400);
+        assert_eq!(anteprima(&senza_fine, LATO).unwrap().0, 400);
         assert!(t.elapsed().as_secs() < 5, "{:?}", t.elapsed());
     }
 
@@ -210,5 +222,19 @@ pub(crate) mod test {
         let e = crate::apri(&foto).unwrap_err();
         assert!(matches!(e, image::ImageError::Limits(_)), "{e}");
         std::fs::remove_file(&foto).unwrap();
+    }
+
+    #[test]
+    fn la_foto_grande_sta_accanto_alla_miniatura_e_non_si_ingrandisce() {
+        let d = std::env::temp_dir().join(format!("archivista-grande-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let (a, b) = (d.join("a.png"), d.join("b.png"));
+        image::RgbImage::new(2400, 1200).save(&a).unwrap();
+        image::RgbImage::new(700, 500).save(&b).unwrap();
+        let lato = |p: PathBuf| image::image_dimensions(p).unwrap();
+        assert_eq!(lato(grande(&a, &d).unwrap()), (1600, 800));
+        assert_eq!(lato(grande(&b, &d).unwrap()), (700, 500));
+        assert_eq!(lato(miniatura(&a, &d).unwrap()), (256, 128), "non prende il posto della miniatura");
+        std::fs::remove_dir_all(&d).ok();
     }
 }
