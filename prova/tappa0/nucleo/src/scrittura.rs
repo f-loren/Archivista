@@ -2,7 +2,7 @@
 //! sidecar stesso (`archivista:trovate`, `archivista:messe`), non nel database: così vale anche se la foto si sposta,
 //! si copia, si riesporta, o se il database si perde. Nel dubbio una parola è di chi usa il file, e resta.
 use crate::dizionario::Dizionario;
-use crate::xmp::{aggiorna_con, leggi_lista, nfc, Aggiornamento, Campo, Valore, NS_ARCHIVISTA, NS_DC, NS_LR};
+use crate::xmp::{aggiorna_con_stato, modifica, leggi_lista, nfc, Aggiornamento, Campo, Valore, NS_ARCHIVISTA, NS_DC, NS_LR};
 use std::path::Path;
 
 /// Una parola e la sua famiglia («albero», «natura|pianta|albero»), per ogni id che si scrive.
@@ -95,7 +95,19 @@ fn campi(xmp: &str, trovate: &[(String, String)]) -> Result<Vec<Campo<'static>>,
 /// Scrive nel sidecar della foto le parole trovate. La foto non si tocca; un sidecar illeggibile è un errore e resta com'è.
 pub fn scrivi(d: &Dizionario, foto: &Path, ids: &[String]) -> std::io::Result<Aggiornamento> {
     let trovate = nomi(d, ids);
-    aggiorna_con(foto, |xmp| campi(xmp, &trovate))
+    aggiorna_con_stato(foto, |xmp, nuovo| {
+        if !nuovo || trovate.is_empty() {
+            return campi(xmp, &trovate);
+        }
+        let (soggetti, gerarchie) = crate::incorporate::leggi(foto)?;
+        let iniziale = modifica(xmp, &[
+            Campo { ns: NS_DC, prefisso: "dc", nome: "subject", valore: Some(Valore::Bag(soggetti)) },
+            Campo { ns: NS_LR, prefisso: "lr", nome: "hierarchicalSubject", valore: Some(Valore::Bag(gerarchie)) },
+        ])?;
+        // Prima della passata, le parole incorporate sono già dell'utente:
+        // non diventano mai «messe» dall'Analisi, anche se il dizionario le trova.
+        campi(&iniziale, &trovate)
+    })
 }
 
 #[cfg(test)]
@@ -290,13 +302,131 @@ mod test {
     }
 
     #[test]
+    fn nuovo_sidecar_conserva_parole_incorporate_jpeg_e_tiff() {
+        let d = Dizionario::leggi(include_str!("../../../../Risorse/dizionario.json")).unwrap();
+        let dir = std::env::temp_dir().join(format!("archivista-embedded-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let cases: &[(&str, &[u8], &str, &str)] = &[
+            ("flat.jpg", include_bytes!("../tests/fixtures/xmp/flat_before.jpg"), "SYNTH_EMBEDDED_FLAT", "SYNTH_EMBEDDED_FLAT"),
+            ("flat.tif", include_bytes!("../tests/fixtures/xmp/flat_before.tif"), "SYNTH_EMBEDDED_FLAT", "SYNTH_EMBEDDED_FLAT"),
+            ("hier.jpg", include_bytes!("../tests/fixtures/xmp/hierarchy_before.jpg"), "SYNTH_EMBEDDED_HIER_LEAF", "SYNTH_EMBEDDED_HIER|SYNTH_EMBEDDED_HIER_LEAF"),
+            ("hier.tif", include_bytes!("../tests/fixtures/xmp/hierarchy_before.tif"), "SYNTH_EMBEDDED_HIER_LEAF", "SYNTH_EMBEDDED_HIER|SYNTH_EMBEDDED_HIER_LEAF"),
+            ("iptc.jpg", include_bytes!("../tests/fixtures/xmp/iptc_before.jpg"), "SYNTH_EMBEDDED_IPTC", "SYNTH_EMBEDDED_IPTC"),
+            ("iptc.tif", include_bytes!("../tests/fixtures/xmp/iptc_before.tif"), "SYNTH_EMBEDDED_IPTC", "SYNTH_EMBEDDED_IPTC"),
+        ];
+        for (nome, bytes, parola, ramo) in cases {
+            let foto = dir.join(nome);
+            let sc = crate::sidecar::percorso(&foto);
+            std::fs::write(&foto, bytes).unwrap();
+            let ids = ["tree".to_string()];
+            assert_eq!(scrivi(&d, &foto, &ids).unwrap(), Aggiornamento::Creato, "{nome}");
+            let a = std::fs::read_to_string(&sc).unwrap();
+            let [dc, lr, _] = c(&a);
+            assert!(dc.contains(&parola.to_string()), "{nome}: dc:subject {dc:?}");
+            assert!(lr.contains(&ramo.to_string()), "{nome}: lr:hierarchicalSubject {lr:?}");
+            assert_eq!(leggi_lista(&a, NS_ARCHIVISTA, "messe").unwrap(), [nomi(&d, &ids)[0].1.clone()]);
+            assert_eq!(scrivi(&d, &foto, &ids).unwrap(), Aggiornamento::Invariato);
+            assert_eq!(std::fs::read_to_string(&sc).unwrap(), a);
+            scrivi(&d, &foto, &[]).unwrap();
+            let a = std::fs::read_to_string(&sc).unwrap();
+            assert!(c(&a)[0].contains(&parola.to_string()));
+            assert!(c(&a)[1].contains(&ramo.to_string()));
+            assert_eq!(std::fs::read(&foto).unwrap(), *bytes);
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn incorporata_uguale_al_dizionario_resta_dell_utente_e_se_tolta_non_torna() {
+        let d = Dizionario::leggi(include_str!("../../../../Risorse/dizionario.json")).unwrap();
+        let dir = std::env::temp_dir().join(format!("archivista-embedded-rifiuto-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let foto = dir.join("albero.jpg");
+        let sc = crate::sidecar::percorso(&foto);
+        std::fs::write(&foto, include_bytes!("../tests/fixtures/xmp/owned_albero.jpg")).unwrap();
+        let ids = ["tree".to_string(), "church".to_string()];
+        scrivi(&d, &foto, &ids).unwrap();
+        let a = std::fs::read_to_string(&sc).unwrap();
+        let ramo = nomi(&d, &ids)[0].1.clone();
+        assert!(!leggi_lista(&a, NS_ARCHIVISTA, "messe").unwrap().contains(&ramo));
+        assert!(c(&a)[0].contains(&"albero".to_string()));
+        let a = fam(&sogg(&a, &["chiesa"]), &[&nomi(&d,&ids)[1].1]);
+        std::fs::write(&sc, a).unwrap();
+        scrivi(&d, &foto, &ids).unwrap();
+        let b = std::fs::read_to_string(&sc).unwrap();
+        assert_eq!(c(&b)[0], ["chiesa"]);
+        assert_eq!(c(&b)[2], ["albero"]);
+        assert_eq!(scrivi(&d, &foto, &ids).unwrap(), Aggiornamento::Invariato);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn parole_iptc_utf8_frasi_e_tiff_big_endian() {
+        let d = Dizionario::leggi(include_str!("../../../../Risorse/dizionario.json")).unwrap();
+        let dir = std::env::temp_dir().join(format!("archivista-embedded-utf8-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let cases: &[(&str, &[u8])] = &[
+            ("utf8.jpg", include_bytes!("../tests/fixtures/xmp/iptc_utf8.jpg")),
+            ("utf8.tif", include_bytes!("../tests/fixtures/xmp/iptc_be.tif")),
+        ];
+        for (nome, bytes) in cases {
+            let foto = dir.join(nome);
+            std::fs::write(&foto, bytes).unwrap();
+            scrivi(&d, &foto, &["tree".to_string()]).unwrap();
+            let x = std::fs::read_to_string(crate::sidecar::percorso(&foto)).unwrap();
+            assert!(c(&x)[0].contains(&"Firenze città".to_string()), "{nome}");
+            assert!(c(&x)[1].contains(&"Firenze città".to_string()), "{nome}");
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn xmp_esteso_e_iptc_malformato_non_creano_sidecar() {
+        let d = Dizionario::leggi(include_str!("../../../../Risorse/dizionario.json")).unwrap();
+        let dir = std::env::temp_dir().join(format!("archivista-embedded-unsafe-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let base = include_bytes!("../tests/fixtures/xmp/empty.jpg");
+        let cases: &[(&str, u8, &[u8])] = &[
+            ("esteso.jpg", 0xe1, b"http://ns.adobe.com/xmp/extension/\0bad"),
+            ("rotto.jpg", 0xed, b"Photoshop 3.0\0bad"),
+            ("xml.jpg", 0xe1, b"http://ns.adobe.com/xap/1.0/\0<broken"),
+        ];
+        for (nome, marker, payload) in cases {
+            let foto = dir.join(nome);
+            let mut bytes = base[..2].to_vec();
+            bytes.extend_from_slice(&[0xff, *marker]);
+            bytes.extend_from_slice(&((payload.len()+2) as u16).to_be_bytes());
+            bytes.extend_from_slice(payload);
+            bytes.extend_from_slice(&base[2..]);
+            std::fs::write(&foto, &bytes).unwrap();
+            assert!(scrivi(&d, &foto, &["tree".to_string()]).is_err(), "{nome}");
+            assert!(!crate::sidecar::percorso(&foto).exists());
+            assert_eq!(std::fs::read(&foto).unwrap(), bytes);
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn foto_illeggibile_non_crea_sidecar() {
+        let d = Dizionario::leggi(include_str!("../../../../Risorse/dizionario.json")).unwrap();
+        let dir = std::env::temp_dir().join(format!("archivista-embedded-rotto-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let foto = dir.join("rotto.jpg");
+        std::fs::write(&foto, b"not a jpeg").unwrap();
+        assert!(scrivi(&d, &foto, &["tree".to_string()]).is_err());
+        assert!(!crate::sidecar::percorso(&foto).exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn sul_disco_crea_ripete_e_non_tocca_foto_ne_sidecar_rotti() {
         let d = Dizionario::leggi(include_str!("../../../../Risorse/dizionario.json")).unwrap();
         let dir = std::env::temp_dir().join(format!("archivista-scrittura-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).unwrap();
         let (foto, sc) = (dir.join("1.jpg"), dir.join("1.jpg.xmp"));
-        std::fs::write(&foto, "foto").unwrap();
+        let bytes = include_bytes!("../tests/fixtures/xmp/empty.jpg");
+        std::fs::write(&foto, bytes).unwrap();
         let ids = ["tree".to_string(), "church".to_string()];
         assert_eq!(scrivi(&d, &foto, &[]).unwrap(), Aggiornamento::Invariato);
         assert!(!sc.exists(), "senza parole non nasce un sidecar vuoto");
@@ -330,7 +460,7 @@ mod test {
         std::fs::write(&sc, "<x:xmpmeta x:xmptk=\"Archivista\"><rotto").unwrap();
         assert!(scrivi(&d, &foto, &ids).is_err());
         assert_eq!(std::fs::read_to_string(&sc).unwrap(), "<x:xmpmeta x:xmptk=\"Archivista\"><rotto");
-        assert_eq!((std::fs::read_to_string(&foto).unwrap().as_str(), std::fs::read_dir(&dir).unwrap().count()), ("foto", 2));
+        assert_eq!((std::fs::read(&foto).unwrap().as_slice(), std::fs::read_dir(&dir).unwrap().count()), (bytes.as_slice(), 2));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

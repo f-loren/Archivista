@@ -545,6 +545,13 @@ pub fn aggiorna(foto: &Path, campi: &[Campo]) -> io::Result<Aggiornamento> {
 /// Come `aggiorna`, ma i campi si decidono dal testo del sidecar appena letto: se il file cambia fra quella lettura e la
 /// scrittura è un errore, quindi una parola messa nel frattempo da un altro programma non si perde.
 pub fn aggiorna_con<'a>(foto: &Path, campi: impl FnOnce(&str) -> Result<Vec<Campo<'a>>, String>) -> io::Result<Aggiornamento> {
+    aggiorna_con_stato(foto, |xmp, _| campi(xmp))
+}
+
+/// Il booleano indica che il sidecar non esisteva alla lettura. Il chiamante
+/// può inizializzarlo senza una seconda verifica del percorso, mantenendo la
+/// garanzia di non sovrascrivere un sidecar che compare durante la scrittura.
+pub(crate) fn aggiorna_con_stato<'a>(foto: &Path, campi: impl FnOnce(&str, bool) -> Result<Vec<Campo<'a>>, String>) -> io::Result<Aggiornamento> {
     if !foto.is_file() {
         return Err(Error::new(ErrorKind::NotFound, format!("{}: la foto non c'è", foto.display())));
     }
@@ -554,7 +561,7 @@ pub fn aggiorna_con<'a>(foto: &Path, campi: impl FnOnce(&str) -> Result<Vec<Camp
         Err(e) if e.kind() == ErrorKind::NotFound => (VUOTO.to_string(), None),
         Err(e) => return Err(e),
     };
-    let nuovo = campi(&attuale).and_then(|c| modifica(&attuale, &c)).map_err(|m| Error::new(ErrorKind::InvalidData, format!("{}: {m}", p.display())))?;
+    let nuovo = campi(&attuale, visto.is_none()).and_then(|c| modifica(&attuale, &c)).map_err(|m| Error::new(ErrorKind::InvalidData, format!("{}: {m}", p.display())))?;
     if nuovo == attuale {
         return Ok(Aggiornamento::Invariato); // anche con il sidecar assente: nulla da scrivere, nessun file vuoto
     }
@@ -1228,6 +1235,28 @@ mod test {
         let c = [Campo { ns: NS_DC, prefisso: "dc", nome: "subject", valore: Some(Valore::Bag(vec!["a\u{1}".into()])) }];
         assert_eq!(aggiorna(&foto, &c).unwrap_err().kind(), ErrorKind::InvalidData);
         assert_eq!(file_in(&dir), 1);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn sidecar_compare_durante_inizializzazione_non_si_sovrascrive() {
+        let dir = cartella("inizializzazione-concorrente");
+        let foto = foto_in(&dir, "a.jpg");
+        let p = percorso(&foto);
+        let originale = darktable();
+        let esito = aggiorna_con_stato(&foto, |_, nuovo| {
+            assert!(nuovo);
+            std::fs::write(&p, &originale).unwrap();
+            Ok(campi())
+        });
+        assert_eq!(esito.unwrap_err().kind(), ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), originale);
+        assert_eq!(file_in(&dir), 2);
+        // Il prossimo tentativo vede lo stato nuovo e non deve reinizializzare.
+        aggiorna_con_stato(&foto, |_, nuovo| {
+            assert!(!nuovo);
+            Ok(vec![])
+        }).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
