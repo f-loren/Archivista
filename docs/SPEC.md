@@ -92,12 +92,12 @@ Un blocco alla volta, «Rullino 2 di 3». Tutto facoltativo tranne quanto detto 
 - **Pastiglie** (D132): le voci scelte diventano pastiglie che si tolgono con un clic; con le voci del dizionario i risultati si aggiornano mentre si scrive.
 - **Pellicola e anno** (D139) si cercano in Per tema («Portra 2019»); fotocamera e obiettivo restano a Sfoglia (D47). Per le sigle corte attenzione al prefisso (D129).
 - **Per sessione**: quello che si ricorda («Circolo») trova rullini e sessioni per nome, con tipo e mese, senza aprire cartelle. Un clic apre le foto del blocco.
-- Sotto il campo, vuoto: le ultime raccolte e i blocchi importati di recente. In Per tema, l'**albero delle parole** (D136): le famiglie del dizionario, attivi solo i rami con foto e il loro numero; un clic mette la voce come pastiglia. Non è una terza ricerca. Come stanno insieme le due cose: Aperta 17.
+- Sotto il campo, vuoto: le ultime raccolte e i blocchi importati di recente. In Per tema, l'**albero delle parole** (D136): le famiglie del dizionario, attivi solo i rami con foto e il loro numero; un clic mette la voce come pastiglia. Non è una terza ricerca. A sinistra stanno le parole mie, le raccolte e i blocchi recenti, a destra le famiglie (D171).
 
 ### 4.7 Risultati (D83, D84)
 - «126 foto in 9 sessioni»: tutte le foto che passano la soglia, raggruppate per blocco (nome, tipo, data), con il numero per gruppo. Nessun limite di numero: il conteggio dice che le hai viste tutte. Per le parole fuori dizionario le foto poco sopra soglia vanno in fondo, chiuse sotto «n risultati più deboli», e il titolo le conta (D140). Si aggiornano mentre si scrive (D132).
 - **Mescola** (D141), voce di menu: rimescola i risultati senza gruppi per blocco; un comando torna all'ordine normale.
-- **Aggiungi parola** (D147) sulle foto selezionate: una voce del dizionario, scritta nel sidecar e protetta dal riconoscimento. Le parole mie entrano solo con la passata (§4.12).
+- **Aggiungi parola** (D147) sulle foto selezionate: una voce del dizionario, scritta nel sidecar e protetta dal riconoscimento. Le parole mie si aggiungono rispondendo sì, dubbio o no, mentre si cerca o nella passata (D166, §4.12).
 - **Non è questo** sulle foto selezionate (anche ⌫): escono da questa combinazione di parole, ora e nelle ricerche dopo; le singole parole della foto non cambiano (§6).
 - Nella **foto grande** le parole della foto hanno una ×: toglie la parola da quella foto e la segna come rifiutata, così il riconoscimento non la rimette (§6). Da tastiera (D150): le parole sono numerate, i tasti 1-9 le tolgono o le rimettono, Invio passa alla foto dopo, «Ripristina» torna alle parole del riconoscimento; ogni comando ha la sua voce di menu.
 - La foto grande mostra anche le raccolte in cui sta (un clic apre la raccolta) e le risposte delle parole mie: sì, no, dubbio, con la data (D149). Ha un campo **nota** per la foto, come la raccolta (D146, §4.8).
@@ -111,6 +111,7 @@ Un blocco alla volta, «Rullino 2 di 3». Tutto facoltativo tranne quanto detto 
 - **Al telefono**: aperta (Aperta 13); nella v0.1 c'è solo lo zip *(proposta)*.
 - «3 foto nuove corrispondono alla raccolta. Guarda»: la raccolta ricorda la ricerca da cui è nata e conta le foto entrate dopo che le corrispondono; Guarda le mostra, una per una si aggiungono.
 - **Nei sidecar** (D103, l'autore 8/12): ogni foto della raccolta ha `Serie|nome` nel suo `.xmp`, scritto da solo come il riconoscimento (D99); la raccolta sopravvive anche se si perde il database, e le serie già scritte da FotoTag diventano raccolte. Rinominare una raccolta riscrive da sola i sidecar delle sue foto; eliminarla toglie `Serie|nome` dai sidecar e non tocca le foto.
+- **Segna come pubblicata** (D169, v0.2): un comando sulla raccolta; le sue foto contano come pubblicate nella vista del gusto (D127). Si può togliere *(proposta)*. Dove si scrive il segno, oltre al database: da decidere con la v0.2.
 - La raccolta ricorda la prima ricerca per tema da cui ha preso foto; se non ne ha (nata da Per sessione o da Trova simili) non mostra la riga delle foto nuove *(proposta dalla rilettura)*.
 
 ### 4.9 Analisi dell'archivio (D82, D92; nella v0.1)
@@ -142,15 +143,20 @@ Generali: archivio, copia di sicurezza, disco portatile (v0.2), cartella Foto di
 
 **Informazioni** (D162), sezione dell'Inizio: versione in uso e «Cerca aggiornamenti». L'app cerca da sola una volta a ogni apertura, e senza rete non dice niente. Se c'è una versione nuova la sezione si apre e il pulsante diventa «Aggiorna e riavvia»: scarica, controlla la firma, sostituisce l'app e la riapre. Con un'importazione o una copia in corso non parte. Per ora solo sul Mac, l'unico sistema con le Release.
 
-### 4.12 Parole mie e passata (D112-D114, D123-D128; nella v0.1)
-Il riconoscimento dice che cosa c'è in una foto; le **parole mie** dicono che cosa ne pensa l'utente («calma», «mio stile», «da stampare»). Non le indovina nessun modello: l'app le impara dagli esempi che l'utente segna. Mockup: `docs/mockup/passata.html`.
-- **Dove si apre**: dalla Raccolta e dai Risultati di Cerca per sessione, «Passata…» sulla cartella o sulla raccolta mostrata; anche dal menu Foto *(posizione: proposta)*.
+### 4.12 Parole mie e passata (D112-D114, D123-D128, D166-D168, D171; nella v0.1)
+Il riconoscimento dice che cosa c'è in una foto; le **parole mie** dicono che cosa ne pensa l'utente («calma», «mio stile», «da stampare»). Non le indovina nessun modello: l'app le impara dagli esempi che l'utente segna. Mockup: `docs/mockup/passata.html` (del 12/12: i gesti sono superati da D167).
+- **Quando si risponde** (D166): mentre si cerca e nella passata. Le risposte sono le stesse, vanno nello stesso registro (D123) e insegnano allo stesso modo.
+- **Una griglia sola** (D167): Cerca e Passata usano la stessa griglia; cambia solo ciò che le sta accanto. Il clic seleziona sempre (⌘ e ⇧ come in §2, regola 9) e non dà mai una risposta. Si risponde coi pulsanti **Sì**, **Dubbio**, **No** sulla foto, o coi tasti **S**, **D**, **N** su tutte le foto selezionate; i tasti non valgono mentre si scrive in un campo, e ogni risposta ha la sua voce di menu. Un'azione su più foto si annulla in una volta con ⌘Z *(annulla: proposta)*.
+- **Dove si apre**: «Passata…» sulle foto mostrate, in Cerca o in una raccolta (D171); anche dal menu Foto *(posizione: proposta)*. Alla fine si torna alle foto di prima.
 - **Inizio della passata**: l'utente scrive fino a 7 parole, nuove o già sue (completamento dalle parole mie esistenti). Sopra, il registro di quella cartella: quali parole ci sono già passate e quando, con quante foto confermate («calma · 12/12 · 14 foto»). Una parola già passata si può ripassare.
-- **Una parola alla volta**: la griglia della cartella con la parola in alto e «2 di 7». Un clic (o Spazio) segna sì; ⌥clic segna no; senza segno resta «non deciso». Le prime foto le sceglie l'utente; **da 3 sì** l'app mette in cima le foto che somigliano di più a quelle col sì e di meno a quelle col no, e le segna con un bordo tratteggiato «proposta» *(soglia e ordine: proposta)*. Ogni sì o no rifà l'ordine. Un terzo tasto, «Dubbio» (⇧clic o D), registra la foto come dubbia: resta nel registro del gusto ma non insegna e non conta fra le proposte giudicate (D126) *(gesto e conto: proposta)*.
+- **Una parola alla volta**: la griglia della cartella con la parola in alto e «2 di 7». Si apre in griglia (D167) e si risponde come sopra; senza risposta la foto resta «non decisa». Le prime foto le sceglie l'utente; **da 3 sì** l'app mette in cima le foto che somigliano di più a quelle col sì e di meno a quelle col no, e le segna con un bordo tratteggiato «proposta» *(soglia e ordine: proposta)*. Le proposte restano ferme finché non sono tutte giudicate o non si preme «Aggiorna proposte» (D171). «Dubbio» registra la foto come dubbia: resta nel registro del gusto ma non insegna e non conta fra le proposte giudicate (D126) *(conto: proposta)*.
+- **Due viste** (D167, D171): Griglia, quella d'apertura, e Una alla volta, con la foto grande e gli stessi pulsanti e tasti.
+- **Perché una proposta** (D171): selezionata una foto proposta, il pannello mostra i sì a cui somiglia di più.
 - **Fine di una parola**: «Parola successiva» o Invio. Si scrivono nel sidecar solo le foto col sì (D113). Il registro guadagna una riga: cartella o raccolta, parola, data, foto viste, sì, no.
 - **Interrompere**: «Fine passata» in qualunque momento. Le parole già chiuse restano nel registro; quella in corso vi entra con le foto confermate fin lì, segnata «interrotta».
-- **Con l'uso**: in Cerca una parola mia trova le foto confermate; sotto un divisorio «Forse (n)» mostra le foto di tutto l'archivio più vicine ai suoi esempi, con sì e no come nella passata *(proposta)*. Così la parola impara anche fuori dalla cartella dove è nata. Una foto col no non torna fra i «Forse».
-- **Nel sidecar**: `lr:hierarchicalSubject` con il ramo `Mie|calma` e `dc:subject` con `calma`, accanto alle parole del dizionario; i no stanno in `archivista:rifiutate` come le correzioni (§6) *(nome del ramo: proposta; nelle Impostazioni si può cambiare)*.
+- **Con l'uso**: in Cerca una parola mia trova le foto confermate; sotto un divisorio «Forse (n)» mostra le foto di tutto l'archivio più vicine ai suoi esempi, con sì, dubbio e no come nella passata (D115, D166). Così la parola impara anche fuori dalla cartella dove è nata. Una foto col no non torna fra i «Forse».
+- **Gruppi** (D125, D168): ogni parola mia sta in un gruppo: Composizione, Luce, Colore, Resa tecnica, Contenuto, Atmosfera, oppure **Uso** per le parole che dicono che cosa fare della foto («da stampare»). Una parola nuova resta «Da assegnare» finché l'utente non sceglie il gruppo *(proposta)*. Nel sidecar il gruppo sta nel mezzo: `Mie|Uso|da stampare`.
+- **Nel sidecar**: `lr:hierarchicalSubject` con il ramo `Mie|Atmosfera|calma` e `dc:subject` con `calma`, accanto alle parole del dizionario; i no stanno in `archivista:rifiutate` come le correzioni (§6) *(nome del ramo: proposta; nelle Impostazioni si può cambiare)*.
 - **Nel dizionario** (D101): una parola mia è una voce dell'utente senza regole: si accende solo con il sì. Ha i suoi sinonimi e si rinomina dalle Impostazioni (Dizionario); rinominarla aggiorna i sidecar, come le raccolte (D103).
 - **Come impara**: confronta le impronte SigLIP (D105) delle foto col sì e col no con quelle delle altre, sul computer, senza un modello in più e senza rete (D2) *(proposta)*.
 
@@ -279,15 +285,21 @@ Criteri, da provare a mano su una scheda di prova e su un archivio di prova:
 19. Senza il profilo dell'autore, nessuna cartella né testo dell'interfaccia contiene nomi presi dall'archivio dell'autore (dischi, associazioni, nomi propri, parole del suo profilo; elenco tenuto fuori dal repository); il controllo vale per i testi dell'interfaccia, non per il dizionario (l'autore 9/12). Avviata con una lingua di prova a doppia lunghezza (ogni testo del catalogo ripetuto due volte), ogni testo dell'interfaccia appare allungato: nessuno resta fuori dal catalogo.
 20. Sul Mac mini M2 Pro, con 80.000 foto già riconosciute, la lista intera di «bianco e nero natura» compare in meno di 2 secondi alla seconda ricerca dopo l'avvio.
 21. Sull'archivio vero, scelto l'archivio e lasciato il Mac mini acceso una notte, l'Analisi dell'archivio arriva in fondo (o dice a che punto è e quanto manca); poi «Pratomagno», un rullino importato prima di Archivista, si trova Per sessione.
-22. Passata su una cartella di 60 foto con 3 parole: dopo «Fine passata», le foto col sì hanno nel sidecar `Mie|parola`, quelle col no o non decise no; il registro della cartella mostra le 3 righe con data e numeri, e c'è ancora dopo la riapertura.
+22. Passata su una cartella di 60 foto con 3 parole: dopo «Fine passata», le foto col sì hanno nel sidecar `Mie|<gruppo>|parola`, quelle col no o non decise no; il registro della cartella mostra le 3 righe con data e numeri, e c'è ancora dopo la riapertura.
 23. Usando la passata sulle foto dell'autore (D116), per 3 parole sue con almeno 10 sì ciascuna, il registro mostra che almeno metà delle proposte giudicate ha avuto il sì *(soglia: proposta)*. Se non ci arriva, si ridiscute come impara.
 24. Interrotta la passata alla parola 2 di 3, la parola 1 è nel registro, la 2 è segnata «interrotta» con le sue foto confermate, la 3 non c'è.
-25. Nessuna parola mia finisce in un sidecar senza un sì (D113): con 3 esempi di «calma», dopo un'Analisi dell'archivio intera nessun sidecar nuovo contiene `Mie|calma`.
+25. Nessuna parola mia finisce in un sidecar senza un sì (D113): con 3 esempi di «calma», dopo un'Analisi dell'archivio intera nessun sidecar nuovo contiene `Mie|Atmosfera|calma`.
+26. In Cerca e nella passata, un clic su una foto la seleziona e non aggiunge righe al registro; selezionate 3 foto e premuto S, il registro ha 3 sì in più. Lo stesso con D (dubbio) e N (no). Con il cursore nel campo di ricerca, S scrive una «s» e non risponde (D167).
+27. Cercata «calma» in Cerca, il sì a una foto sotto «Forse» la porta fra le confermate senza aprire una passata; riaperta l'app è ancora lì (D166).
+28. Con almeno 5 proposte, il sì a una di loro non sposta le altre; giudicate tutte, o premuto «Aggiorna proposte», ne arrivano di nuove (D171).
+29. Cercato un tema, «Passata…» lavora sulle foto trovate e «Fine passata» riporta agli stessi risultati (D171).
 
 ### v0.2: il portatile e ciò che lavora da solo
 Importazione dal portatile sul disco portatile (D90), disco portatile allineato all'archivio (N58), sincronizzazione ad app chiusa (D89, N49, N50), Foto di altri con la scadenza, il telefono. Criteri da scrivere a fine v0.1.
 
 ### Dopo la v0.1
+La schermata «**Parole mie**» (D172): le parole divise per gruppo, i sì nel tempo, le risposte cambiate, il ripasso; con D127 la quota di foto poi pubblicate.
+
 Le funzioni pesanti valutate il 21/12 restano tutte dopo la v0.1 (D159). Fra queste la **Tavola della raccolta** (D160): due viste, Griglia e Tavola; sulla tavola le foto si spostano, si ingrandiscono, si mettono sopra o sotto, si bloccano, F inquadra tutto; la posizione di ogni foto si scrive nel suo sidecar in un campo `archivista:`, come `Serie|nome` (D103); niente testi liberi.
 
 ### v0.3: la pubblicazione
@@ -300,4 +312,3 @@ Le decisioni prese stanno nella tabella Decisioni di `docs/INTENZIONI.md`; il te
 - Aperta 13: analisi prima o dopo il riordino, telefono (sviluppo e diluizione nel sidecar: chiusi da D145); il riconoscimento in locale ha la via in D109, con la prova del criterio 13 da rifare.
 - Aperta 14: Qwen al momento della ricerca, dopo la v0.1 (D109).
 - Aperta 16: parole mie tolte in un altro programma (D151).
-- Aperta 17: albero delle parole e ultime raccolte sotto il campo vuoto di Cerca (D136).

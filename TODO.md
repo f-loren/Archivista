@@ -32,7 +32,8 @@
 
 ## Da fare per la v0.1
 - Importa: selezione a rettangolo, «Stacca le selezionate», scatto vuoto in Dividi, «Cerca fra le foto importate», data di scatto senza leggere il RAW intero
-- Cerca e Risultati: Non è questo, foto grande con Spazio, Trova simili, Mescola, «n risultati più deboli» e SigLIP per le parole fuori dizionario, albero delle parole (Aperta 17), blocchi vecchi coi profili in Per sessione
+- Cerca e Risultati: Non è questo, foto grande con Spazio, Trova simili, Mescola, «n risultati più deboli» e SigLIP per le parole fuori dizionario, albero delle parole (D136, D171), blocchi vecchi coi profili in Per sessione
+- Griglia unica di Cerca e Passata, dopo il vetro (D166-D168, D171; SPEC §4.12, criteri 26-29): il clic seleziona, pulsanti e tasti S, D, N; gruppo «Uso»
 - Raccolta: `Serie|nome` nei sidecar (D103, criterio 16), zip (D144), nota (D146), «n foto nuove corrispondono»
 - Analisi: ore di lavoro (D154), finestra chiusa (D155), conto per pellicola, digitali e lavoro, parole tolte altrove senza rifare l'analisi (D151)
 - HEIC con libheif (D158); importazione del database di FotoTag (SPEC §7); le altre funzioni D131-D160
