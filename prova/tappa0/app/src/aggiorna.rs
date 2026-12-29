@@ -39,7 +39,7 @@ pub async fn installa_aggiornamento(app: AppHandle) -> Result<(), String> {
     let (importa, stato, modelli) = (app.state::<StatoImporta>(), app.state::<crate::Stato>(), app.state::<crate::modelli::Scaricamento>());
     let _uno = importa.registro.try_lock().map_err(|_| "Copia in corso: aggiornamento possibile al termine")?;
     let _una = stato.scrittura.try_lock().map_err(|_| "Scrittura dei sidecar in corso: aggiornamento possibile al termine")?;
-    let _modelli = modelli.0.try_lock().map_err(|_| "Scaricamento dei modelli in corso: aggiornamento possibile al termine")?;
+    let _modelli = modelli.in_corso.try_lock().map_err(|_| "Scaricamento dei modelli in corso: aggiornamento possibile al termine")?;
     nuova.install(byte).map_err(|e| format!("Installazione non riuscita: {e}"))?;
     app.restart()
 }

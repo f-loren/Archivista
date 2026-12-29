@@ -267,7 +267,7 @@ $('cerca').onclick = () => { location.href = 'cerca.html'; };
 let schermataImporta = 'sScheda';
 function vaiA(id) { ({ sScheda: schermataScheda, sDividi: dividi, sDettagli: mostraDettagli, sCopia: () => mostraSchermata('sCopia', 'Copia') })[id](); }
 
-// ---------- 4.1 Modelli di riconoscimento ----------
+// ---------- 4.11 Modelli di riconoscimento ----------
 const mb = (b) => Math.max(1, Math.round(b / 1e6));
 function cella(testo, classe = '') { return Object.assign(document.createElement('td'), { textContent: testo, className: classe }); }
 async function mostraModelli() {
@@ -277,31 +277,28 @@ async function mostraModelli() {
   $('righeModelli').replaceChildren(...s.modelli.map((m) => {
     const r = document.createElement('tr');
     const nome = Object.assign(document.createElement('th'), { textContent: m.nome, scope: 'row' });
-    r.append(nome, cella(m.riconosce), cella(m.licenza), cella(mb(m.byte), 'n'), cella(m.presente ? 'Presente' : 'Mancante'));
+    r.append(nome, cella(m.riconosce), cella(m.licenza), cella(mb(m.byte), 'n'), cella(!m.mancano ? 'Presente' : m.mancano < m.byte ? 'Incompleto' : 'Mancante'));
     return r;
   }));
-  const mancano = s.modelli.filter((m) => !m.presente);
-  $('scaricaMod').hidden = !mancano.length;
+  const mancano = s.modelli.reduce((t, m) => t + m.mancano, 0);
+  $('scaricaMod').hidden = !mancano;
   $('scaricaMod').disabled = s.in_corso;
-  $('scaricaMod').textContent = `Scarica (${mb(mancano.reduce((t, m) => t + m.byte, 0))} MB)`;
+  $('scaricaMod').textContent = `Scarica (${mb(mancano)} MB)`;
   $('avMod').hidden = !s.in_corso;
-  $('esitoMod').textContent = s.in_corso ? 'Scaricamento…' : '';
+  $('esitoMod').textContent = s.in_corso ? 'Scaricamento…' : s.errore ? `Scaricamento non riuscito: ${s.errore}` : '';
 }
 $('scaricaMod').onclick = () => {
   $('scaricaMod').disabled = true;
   $('esitoMod').textContent = 'Scaricamento…';
   $('avMod').removeAttribute('value'); $('avMod').hidden = false;
-  invoke('scarica_modelli').catch((e) => { $('esitoMod').textContent = String(e); });
+  invoke('scarica_modelli').catch(async (e) => { await mostraModelli(); $('esitoMod').textContent = String(e); });
 };
 listen('modelli', (ev) => {
   const [n, t] = ev.payload;
   $('avMod').max = t; $('avMod').value = n;
   $('esitoMod').textContent = `${mb(n)} di ${mb(t)} MB`;
 });
-listen('modelli-fine', async (ev) => {
-  await mostraModelli();
-  if (ev.payload) $('esitoMod').textContent = `Scaricamento non riuscito: ${ev.payload}`;
-});
+listen('modelli-fine', mostraModelli);
 mostraModelli();
 
 // ---------- 4.11 Informazioni e aggiornamenti ----------

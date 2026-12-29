@@ -72,6 +72,15 @@ pub fn presente(m: &Modello, cartella: &Path) -> bool {
     cartella.join(m.file).is_file()
 }
 
+/// I byte ancora da scaricare: un pezzo già arrivato non si riscarica.
+pub fn mancano(m: &Modello, cartella: &Path) -> u64 {
+    if presente(m, cartella) {
+        return 0;
+    }
+    let gia = std::fs::metadata(cartella.join(m.file).with_extension("part")).map_or(0, |d| d.len());
+    m.byte.saturating_sub(gia).max(1) // tutto arrivato ma non ancora controllato: non è presente
+}
+
 /// Scarica ciò che manca. `avanza` riceve i byte già a posto, su tutto l'elenco.
 pub fn scarica(elenco: &[&Modello], cartella: &Path, avanza: impl FnMut(u64)) -> Result<(), String> {
     let agente = ureq::AgentBuilder::new().try_proxy_from_env(true).timeout_connect(Duration::from_secs(30)).timeout_read(Duration::from_secs(60)).build();
@@ -92,10 +101,22 @@ fn con(agente: &ureq::Agent, elenco: &[&Modello], cartella: &Path, mut avanza: i
 }
 
 fn uno(agente: &ureq::Agent, m: &Modello, cartella: &Path, avanza: &mut dyn FnMut(u64)) -> Result<(), String> {
-    let e = |x: std::io::Error| x.to_string();
+    use std::io::ErrorKind;
+    let e = |x: std::io::Error| match x.kind() {
+        ErrorKind::StorageFull => "spazio su disco insufficiente".to_string(),
+        _ => x.to_string(),
+    };
     let dest = cartella.join(m.file);
     let tmp = dest.with_extension("part");
     let mut f = std::fs::OpenOptions::new().create(true).truncate(false).read(true).write(true).open(&tmp).map_err(e)?;
+    // due finestre dell'app sullo stesso pezzo lo rovinerebbero; su un disco che non ha i blocchi si va avanti senza
+    if let Err(std::fs::TryLockError::WouldBlock) = f.try_lock() {
+        return Err("scaricamento già in corso in un'altra finestra".into());
+    }
+    if presente(m, cartella) {
+        std::fs::remove_file(&tmp).ok();
+        return Ok(()); // l'altra finestra ha finito fra il controllo e il blocco
+    }
     let (mut h, mut fatti, mut buf) = (Sha256::new(), 0u64, vec![0u8; 1 << 20]);
     // ciò che c'è già entra nel conto e nell'impronta
     loop {
@@ -113,11 +134,16 @@ fn uno(agente: &ureq::Agent, m: &Modello, cartella: &Path, avanza: &mut dyn FnMu
         }
         let r = r.call().map_err(|x| match x {
             ureq::Error::Status(n, _) => format!("il sito risponde {n}"),
+            x if matches!(x.kind(), ureq::ErrorKind::Dns | ureq::ErrorKind::ConnectionFailed) => "sito non raggiungibile, la connessione potrebbe mancare".into(),
             x => x.to_string(),
         })?;
         // 206 dal punto chiesto si accoda; con qualunque altra risposta il file ricomincia
         let riprende = r.status() == 206 && r.header("Content-Range").is_some_and(|c| c.starts_with(&format!("bytes {fatti}-")));
         if !riprende {
+            // la pagina di un proxy o di una rete d'albergo: ciò che c'è già non si butta per lei
+            if r.header("Content-Length").and_then(|n| n.parse().ok()).is_some_and(|n: u64| n != m.byte) {
+                return Err("il sito ha risposto con un altro file".into());
+            }
             f.set_len(0).and_then(|_| f.rewind()).map_err(e)?;
             (h, fatti) = (Sha256::new(), 0);
         }
@@ -143,7 +169,10 @@ fn uno(agente: &ureq::Agent, m: &Modello, cartella: &Path, avanza: &mut dyn FnMu
         std::fs::remove_file(&tmp).ok();
         return Err("il file scaricato non è quello atteso (sha256 diverso)".into());
     }
-    std::fs::rename(&tmp, &dest).map_err(e)
+    match std::fs::rename(&tmp, &dest) {
+        Err(_) if presente(m, cartella) => Ok(()), // un'altra finestra l'ha rinominato in questo istante
+        r => r.map_err(e),
+    }
 }
 
 #[cfg(test)]
@@ -202,6 +231,7 @@ mod test {
             assert!(con(&ureq::agent(), &[&m], &d, |_| ()).is_err());
             assert!(!presente(&m, &d));
             assert_eq!(std::fs::read(d.join("m.part")).unwrap(), &DATI[..4]);
+            assert_eq!(mancano(&m, &d), 6);
             let mut passi = vec![];
             con(&ureq::agent(), &[&m], &d, |n| passi.push(n)).unwrap();
             assert_eq!(std::fs::read(d.join("m.onnx")).unwrap(), DATI);
@@ -216,12 +246,30 @@ mod test {
     #[test]
     fn un_file_diverso_non_resta() {
         let (url, _) = sito(true, None);
-        for (nome, sha, byte) in [("sha", "00", 10), ("lungo", SHA, 5)] {
-            let d = cartella(nome);
-            let m = di_prova(url, sha, byte);
-            assert!(con(&ureq::agent(), &[&m], &d, |_| ()).unwrap_err().contains("sha256"));
-            assert!(!presente(&m, &d) && !d.join("m.part").exists());
-            std::fs::remove_dir_all(&d).ok();
-        }
+        let d = cartella("sha");
+        let m = di_prova(url, "00", 10);
+        assert!(con(&ureq::agent(), &[&m], &d, |_| ()).unwrap_err().contains("sha256"));
+        assert!(!presente(&m, &d) && !d.join("m.part").exists());
+        // una risposta di un'altra lunghezza non tocca il pezzo che c'è (il sito ignora `Range`)
+        let (url, _) = sito(false, None);
+        std::fs::write(d.join("m.part"), "abc").unwrap();
+        assert!(con(&ureq::agent(), &[&di_prova(url, SHA, 11)], &d, |_| ()).unwrap_err().contains("un altro file"));
+        assert_eq!(std::fs::read(d.join("m.part")).unwrap(), b"abc");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn due_finestre_non_scrivono_lo_stesso_pezzo() {
+        let (url, viste) = sito(true, None);
+        let (d, m) = (cartella("due"), di_prova(url, SHA, 10));
+        std::fs::create_dir_all(&d).unwrap();
+        let altra = std::fs::File::create(d.join("m.part")).unwrap();
+        altra.lock().unwrap();
+        assert!(con(&ureq::agent(), &[&m], &d, |_| ()).unwrap_err().contains("altra finestra"));
+        assert!(viste.lock().unwrap().is_empty());
+        drop(altra);
+        con(&ureq::agent(), &[&m], &d, |_| ()).unwrap();
+        assert!(presente(&m, &d));
+        std::fs::remove_dir_all(&d).ok();
     }
 }

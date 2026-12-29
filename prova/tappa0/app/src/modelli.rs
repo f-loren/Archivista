@@ -1,11 +1,16 @@
-//! «Modelli di riconoscimento» nell'Inizio (SPEC §4.1): che cosa manca, e lo scaricamento (D111, D165).
-use nucleo::modelli::{presente, scarica, DELL_APP};
+//! «Modelli di riconoscimento» nell'Inizio (SPEC §4.11): che cosa manca, e lo scaricamento (D111, D165).
+use nucleo::modelli::{mancano, scarica, DELL_APP};
 use std::path::PathBuf;
+use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
 
-/// Preso mentre si scarica: uno scaricamento alla volta, e l'aggiornamento dell'app aspetta.
 #[derive(Default)]
-pub struct Scaricamento(pub std::sync::Mutex<()>);
+pub struct Scaricamento {
+    /// Preso mentre si scarica: uno scaricamento alla volta, e l'aggiornamento dell'app aspetta.
+    pub in_corso: Mutex<()>,
+    /// Perché l'ultimo non è riuscito: chi in quel momento era in un'altra schermata lo legge tornando.
+    errore: Mutex<Option<String>>,
+}
 
 /// `ARCHIVISTA_MODELLI`, altrimenti «modelli» fra i dati dell'app.
 pub fn cartella(app: &AppHandle) -> Result<PathBuf, String> {
@@ -21,7 +26,7 @@ pub struct Riga {
     riconosce: &'static str,
     licenza: &'static str,
     byte: u64,
-    presente: bool,
+    mancano: u64,
 }
 
 #[derive(serde::Serialize)]
@@ -29,22 +34,26 @@ pub struct Situazione {
     modelli: Vec<Riga>,
     /// Lo scaricamento continua anche cambiando schermata: chi torna all'Inizio lo ritrova.
     in_corso: bool,
+    errore: Option<String>,
 }
 
 #[tauri::command]
 pub fn stato_modelli(app: AppHandle) -> Result<Situazione, String> {
     let c = cartella(&app)?;
-    let modelli = DELL_APP.iter().map(|m| Riga { nome: m.nome, riconosce: m.riconosce, licenza: m.licenza, byte: m.byte, presente: presente(m, &c) }).collect();
-    let in_corso = app.state::<Scaricamento>().0.try_lock().is_err();
-    Ok(Situazione { modelli, in_corso })
+    let modelli = DELL_APP.iter().map(|m| Riga { nome: m.nome, riconosce: m.riconosce, licenza: m.licenza, byte: m.byte, mancano: mancano(m, &c) }).collect();
+    let stato = app.state::<Scaricamento>();
+    let in_corso = stato.in_corso.try_lock().is_err();
+    let errore = stato.errore.lock().map_err(|e| e.to_string())?.clone();
+    Ok(Situazione { modelli, in_corso, errore })
 }
 
-/// Scarica ciò che manca (evento «modelli»: byte fatti, totale); alla fine, bene o male, l'evento «modelli-fine» col motivo se non è riuscito.
+/// Scarica ciò che manca (evento «modelli»: byte fatti, totale); alla fine, bene o male, l'evento «modelli-fine»; il motivo, se non è riuscito, sta in `stato_modelli`.
 #[tauri::command]
 pub async fn scarica_modelli(app: AppHandle) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let stato = app.state::<Scaricamento>();
-        let Ok(uno) = stato.0.try_lock() else { return Ok(()) }; // già in corso: gli eventi arrivano lo stesso
+        let uno = stato.in_corso.try_lock().map_err(|_| "Scaricamento o aggiornamento già in corso")?;
+        *stato.errore.lock().map_err(|e| e.to_string())? = None;
         let totale: u64 = DELL_APP.iter().map(|m| m.byte).sum();
         let mut detti = u64::MAX;
         let r = cartella(&app).and_then(|c| {
@@ -56,8 +65,9 @@ pub async fn scarica_modelli(app: AppHandle) -> Result<(), String> {
                 }
             })
         });
+        *stato.errore.lock().map_err(|e| e.to_string())? = r.err();
         drop(uno);
-        app.emit("modelli-fine", r.err()).ok();
+        app.emit("modelli-fine", ()).ok();
         Ok(())
     })
     .await
