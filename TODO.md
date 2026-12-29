@@ -1,7 +1,9 @@
 ## Consegna 2026-12-29 (thread «Studiare la UX di ricerca e gusto»)
 - Stato: ramo `claude/griglia-codice`, da `main` 570e157 (vetro e icona uniti): griglia unica di Cerca e Passata (D166-D168, D171, D174; criteri 26-29). `index.html` non c'è più: la passata è una sezione di `cerca.html`, il suo codice in `gusto.js`
 - Checklist:
-@@PROVE@@
+  - [x] Test del nucleo su Linux (147); interfaccia in Chromium con risposte finte, 60 e 2000 foto, finestra da 700 px
+  - [x] App vera su Linux (WebKitGTK) col modello vero, 48 immagini disegnate: passata, proposte, Una alla volta, «Forse», file .xmp, risposte ancora lì dopo la riapertura
+  - [x] Review in contesto pulito: 10 rilievi, tutti corretti e rifatti in Chromium; le correzioni non sono state riviste
   - [ ] Prova nell'app vera sul Mac: non fatta, il Mac mini il 29/12 non era utilizzabile
 - Non fatto: voci di menu per le risposte (l'app non ha ancora menu suoi); le parole riconosciute della foto nel pannello
 - Prossimo passo: prova dell'autore, poi decide lui se unire
@@ -64,6 +66,7 @@
 
 ## Difetti e limiti noti
 - Miniature in cache da 256 px: nel muro di foto (140 e 168 px) sugli schermi fitti sono un po' morbide (visto sul Mac mini): ne servono almeno 340
+- Con 80.000 foto finte `albero` tiene il database 7 s e `cerca` 4-6 s (Linux, 29/12): la finestra non si ferma, ma una risposta data intanto si salva dopo. Da misurare sul Mac (criterio 20)
 - «Forse» guarda solo le foto già analizzate; a 80.000 foto la prima volta le rilegge tutte dal disco (`app/src/gusto.rs`, `vettori`)
 - Importa mostra le miniature con l'indirizzo `mini://`, che su Windows Tauri scrive in un altro modo: in Cerca è corretto, in Importa da provare
 - In Chromium (Windows), con 2000 foto in Dividi, ogni clic costa circa 0,2 s
