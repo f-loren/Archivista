@@ -101,6 +101,8 @@ Le decisioni D1-D96, dell'epoca FotoTag, sono in `docs/archivio/decisioni-fotota
 | 167 | 2026-12-29 | Una griglia sola | Cerca e Passata usano la stessa griglia con gli stessi gesti: il clic seleziona sempre e non risponde mai; si risponde coi pulsanti Sì, Dubbio, No o coi tasti S, D, N. La Passata si apre in griglia. | Card dell'autore 29/12 «Sì, Passata in griglia». Supera i gesti della passata scritti in SPEC §4.12 (clic = sì, ⌥clic = no, ⇧clic = dubbio, proposte mai decise dall'autore); D126 resta. Il codice viene dopo l'aspetto «Vetro», che tocca le stesse schermate |
 | 168 | 2026-12-29 | Gruppo «Uso» | Ai sei aspetti delle parole mie si aggiunge un settimo gruppo, «Uso», per le parole che dicono che cosa fare della foto e non com'è («da stampare»). Nel file: `Mie\|Uso\|<parola>`. | Card dell'autore 29/12 «In un gruppo nuovo, "Uso"» (contro il consiglio di «Senza gruppo»). Allarga D125; SPEC §4.12 |
 | 169 | 2026-12-29 | Che cosa è pubblicato | L'utente segna una raccolta col comando «Segna come pubblicata»: le sue foto contano come pubblicate. | Card dell'autore 29/12 «Segno io una raccolta». Supera D127 per «ciò che uso = Stato pubblicata», che non si vede più nell'interfaccia (D102); il resto di D127 resta; v0.2 con D127; SPEC §4.8 |
+| 171 | 2026-12-29 | Cerca e Passata: come lavorano | Le proposte restano ferme finché non sono tutte giudicate o non si preme «Aggiorna proposte». Il pannello mostra a quali sì somiglia una proposta. Accanto alla griglia c'è la vista «Una alla volta». «Passata…» parte dalle foto mostrate in Cerca e alla fine si torna lì. Col campo di Cerca vuoto, a sinistra parole mie e raccolte, a destra le famiglie del dizionario. | Card dell'autore 29/12 «Tutte, ma Parole mie dopo la v0.1», studio UX di ricerca e gusto. Supera in SPEC §4.12 «ogni sì o no rifà l'ordine»; chiude Aperta 17 e 20; precisa D112, D128, D136; v0.1 |
+| 172 | 2026-12-29 | Schermata «Parole mie» | Una schermata per rivedere le proprie parole: divise per gruppo, coi sì nel tempo, le risposte cambiate e il ripasso. Arriva dopo la v0.1. | Card dell'autore 29/12, la stessa di D171. D125, D127, D148; la riga di ripasso all'Inizio (D148) resta com'è |
 
 ## Alternative scartate
 
@@ -140,10 +142,10 @@ Proposte fatte al posto dell'autore, da confermare o da decidere.
 14. **Qwen al momento della ricerca (9/12).** Cercando una parola, gli specialisti propongono le foto e Qwen3.5 2B controlla solo quelle, per quella parola. Nella prova D100 Qwen su poche parole precise fa F1 0,956; con liste lunghe 0,81; come conferma degli specialisti 0,906 (`AppFotoTag/prova-D100/rapporto.md`).
 15. Chiusa da D115 e D116. Era: Parole mie, proposte del 12/12 da confermare.
 16. **Parole mie tolte in un altro programma** (D151): diventano un «no» datato (D123) o si ignorano?
-17. **Sotto il campo vuoto di Cerca**: l'albero delle parole (D136) e «ultime raccolte e blocchi recenti» (SPEC §4.6): come stanno insieme. *Proposta dello studio UX del 29/12: a sinistra parole mie e raccolte, a destra le famiglie del dizionario.*
+17. Chiusa da D171. Era: come stanno insieme, sotto il campo vuoto di Cerca, l'albero delle parole (D136) e le ultime raccolte.
 18. Chiusa da D169. Era: come si segna ciò che è pubblicato (D127).
 19. Chiusa da D168. Era: parole mie senza aspetto, come «da stampare» (D125).
-20. **Proposte dello studio UX del 29/12 non ancora confermate**: le proposte dell'app restano ferme finché non sono tutte giudicate o non si preme «Aggiorna proposte»; «Passata…» parte dalle foto mostrate in Cerca e alla fine torna lì; il pannello mostra a quali sì somiglia una proposta (D128); vista «Una alla volta» accanto alla griglia; schermata «Parole mie» con le parole per aspetto, i sì nel tempo e il ripasso (D125, D127, D148).
+20. Chiusa da D171 e D172. Era: proposte dello studio UX del 29/12 non ancora confermate.
 
 ## Nebbia
 

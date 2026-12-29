@@ -170,10 +170,10 @@ Un'app per fotografi, digitale e pellicola, da pubblicare: nasce dall'unione di 
 ### Passata delle parole mie
 - posto: Mac principale o portatile
 - ramo: quando vuoi
-- fa: Scegli una cartella o una raccolta e fino a 7 parole tue, poi lavori una parola alla volta sulla stessa griglia di Cerca: il clic seleziona, i pulsanti o i tasti S, D, N rispondono sì, dubbio o no. Le stesse risposte si danno anche mentre cerchi. Dopo i primi sì l'app propone le foto che somigliano; nel sidecar va solo ciò che confermi.
+- fa: Dalle foto trovate, da una cartella o da una raccolta scegli fino a 7 parole tue, poi lavori una parola alla volta sulla stessa griglia di Cerca: il clic seleziona, i pulsanti o i tasti S, D, N rispondono sì, dubbio o no. Le stesse risposte si danno anche mentre cerchi. Dopo i primi sì l'app propone le foto che somigliano; nel sidecar va solo ciò che confermi.
 - dietro: Ricorda le risposte e quali parole sono già passate su quale cartella
 - schermata: Passata
-- decisioni: D112, D113, D123, D126, D166, D167
+- decisioni: D112, D113, D123, D126, D166, D167, D171
 
 ### Raccolta
 - posto: Mac principale o portatile
@@ -257,7 +257,7 @@ Un'app per fotografi, digitale e pellicola, da pubblicare: nasce dall'unione di 
 - avviso: Niente è stato cancellato o sovrascritto.
 
 ### Cerca
-- descrizione: Un campo per scrivere e sotto le ultime raccolte e le sessioni recenti.
+- descrizione: Un campo per scrivere; sotto, a sinistra le parole mie, le ultime raccolte e le sessioni recenti, a destra le famiglie di parole (D171).
 - titolo: Che cosa cerchi?
 - testo: Scrivi quello che ricordi. Le foto sono già riconosciute: non servono tag.
 - scelta: Per tema | Per sessione
