@@ -154,11 +154,13 @@ fn chiudi_parola(app: tauri::AppHandle, passata: Passata) -> Result<(), String> 
 struct EsitoScrittura {
     creati: usize,
     aggiornati: usize,
-    saltati: Vec<String>,
+    /// Motivo → foto.
+    saltati: std::collections::BTreeMap<&'static str, Vec<String>>,
     errori: Vec<String>,
 }
 
-/// Scrive nei sidecar le parole mie col sì di ogni foto (`dc:subject` e `Mie|parola`). Un sidecar di un altro programma non si tocca.
+/// Scrive nei sidecar le parole mie col sì di ogni foto (`dc:subject` e `Mie|parola`). Un sidecar di un altro programma non si tocca,
+/// e una foto con dati propri dentro si salta (`nucleo::sidecar::scrivi`).
 #[tauri::command]
 async fn scrivi_sidecar(app: tauri::AppHandle) -> Result<EsitoScrittura, String> {
     // fuori dal thread della finestra: migliaia di file non la bloccano
@@ -181,7 +183,7 @@ fn scrivi_tutti(app: &tauri::AppHandle) -> Result<EsitoScrittura, String> {
         match nucleo::sidecar::scrivi(foto, &p1, &g1) {
             Ok(nucleo::sidecar::Scrittura::Creato) => esito.creati += 1,
             Ok(nucleo::sidecar::Scrittura::Aggiornato) => esito.aggiornati += 1,
-            Ok(nucleo::sidecar::Scrittura::Saltato) => esito.saltati.push(foto.display().to_string()),
+            Ok(nucleo::sidecar::Scrittura::Saltato(motivo)) => esito.saltati.entry(motivo).or_default().push(foto.display().to_string()),
             Err(e) => esito.errori.push(format!("{}: {e}", foto.display())),
         }
     }

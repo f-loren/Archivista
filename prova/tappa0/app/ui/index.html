@@ -56,9 +56,10 @@
         <datalist id="mie"></datalist>
       </div>
       <div class="fila">
-        <button type="button" class="btn" id="scrivi">Scrivi nei sidecar</button>
+        <button type="button" class="btn" id="scrivi" aria-describedby="avvisoScrivi">Scrivi nei sidecar</button>
         <span id="esito" class="cresce" aria-live="polite"></span>
       </div>
+      <p class="nota" id="avvisoScrivi">Se queste foto sono già nel catalogo di darktable senza un file .xmp accanto, non usare «Scrivi nei sidecar»: leggendo il .xmp nuovo, darktable può perdere stelle, titolo, parole e sviluppo salvati solo nel catalogo.</p>
     </div>
     <div id="giaPassate"></div>
   </div>
@@ -275,7 +276,7 @@ async function scriviSidecar() {
   try {
     const e = await invoke('scrivi_sidecar');
     $('esito').textContent = `Sidecar creati ${e.creati}, aggiornati ${e.aggiornati}` +
-      (e.saltati.length ? `, saltati ${e.saltati.length} (hanno già un sidecar di un altro programma)` : '') +
+      Object.entries(e.saltati).map(([motivo, foto]) => `, saltate ${foto.length} che ${motivo}`).join('') +
       (e.errori.length ? `, errori ${e.errori.length}: ${e.errori[0]}` : '');
   } catch (err) { $('esito').textContent = `Errore: ${err}`; }
 }
