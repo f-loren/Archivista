@@ -275,7 +275,7 @@ async function scriviSidecar() {
   try {
     const e = await invoke('scrivi_sidecar');
     $('esito').textContent = `Sidecar creati ${e.creati}, aggiornati ${e.aggiornati}` +
-      (e.saltati.length ? `, saltati ${e.saltati.length} (hanno già un sidecar di un altro programma)` : '') +
+      Object.entries(e.saltati).map(([motivo, foto]) => `, saltate ${foto.length} che ${motivo}`).join('') +
       (e.errori.length ? `, errori ${e.errori.length}: ${e.errori[0]}` : '');
   } catch (err) { $('esito').textContent = `Errore: ${err}`; }
 }
