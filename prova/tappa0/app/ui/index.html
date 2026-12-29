@@ -10,10 +10,10 @@
   /* senza testo non occupa spazio, ma resta nella pagina per il lettore di schermo */
   .avanzamento:has(#impronte:empty) { position: absolute; }
   /* il giudizio: parola sopra la foto (pill) e anello del suo colore; la proposta è tratteggiata.
-     Con .miniature davanti, se no il passaggio del mouse di pindot.css li copre */
+     Con .miniature davanti, se no il passaggio del mouse di pindot.css li copre.
+     Verde e arancio sono tinte di stato di PindotUI; il rosa vale «mancante», quindi il «no» resta senza tinta (la foto si attenua) */
   .miniature .miniatura.si > img { outline: 3px solid var(--tinta-verde-pieno); }
-  .miniature .miniatura.no > img { outline: 3px solid var(--tinta-rosa-pieno); }
-  .miniature .miniatura.dubbio > img { outline: 3px solid var(--tinta-giallo-pieno); }
+  .miniature .miniatura.dubbio > img { outline: 3px solid var(--tinta-arancio-pieno); }
   .miniature .miniatura.pr > img { outline: 2px dashed var(--inchiostro); outline-offset: 2px; }
 </style>
 </head>
@@ -87,7 +87,7 @@ const { invoke, convertFileSrc } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 const $ = (id) => document.getElementById(id);
 const MAX_PAROLE = 7, PROPOSTE = 12;
-const SEGNI = { si: ['sì', 'verde'], no: ['no', 'rosa'], dubbio: ['dubbio', 'giallo'] }; // scritta e tinta del giudizio
+const SEGNI = { si: ['sì', 'tinta-verde'], no: ['no', ''], dubbio: ['dubbio', 'tinta-arancio'] }; // scritta e tinta del giudizio
 
 let foto = [];          // { percorso, mini }
 let cartellaAperta = '';
@@ -223,7 +223,7 @@ function segna(b) {
   for (const r in SEGNI) b.classList.toggle(r, v === r);
   b.classList.toggle('usata', v === 'no'); // il «no» attenua la foto
   b.querySelector('.pill')?.remove();
-  if (v) b.append(elemento('span', `pill tinta-${SEGNI[v][1]}`, SEGNI[v][0]));
+  if (v) b.append(elemento('span', `pill ${SEGNI[v][1]}`, SEGNI[v][0]));
   b.classList.toggle('pr', passata.proposteOra.has(b.dataset.p) && b.closest('#griglia') !== null);
   return b;
 }

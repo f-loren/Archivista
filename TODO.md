@@ -1,3 +1,12 @@
+## Consegna 2026-12-29 (thread «Adeguare l'interfaccia a PindotUI»)
+- Stato: ramo `claude/pindot-2026-12-14`, PR aperta su `main`, non unita. Libreria alla 2026.12.14 (richiesta dell'autore del 29/12 per tutti i suoi progetti)
+- Checklist:
+  - [x] Libreria copiata con `strumenti/copia.sh`; nessuna regola dell'app da togliere
+  - [x] Tinte di stato della passata: «sì» verde, «dubbio» arancio (prima giallo), «no» senza tinta e senza anello, con la foto attenuata (prima rosa, che ora vale «mancante»)
+  - [x] Prova in Chromium e WebKitGTK con risposte finte
+  - [ ] Prova nell'app vera sul Mac mini (resta quella del 26/12)
+- Prossimo passo: unire la PR se l'autore approva
+
 ## Consegna 2026-12-26 (thread «Fare la manutenzione di Archivista») · IN CORSO
 - Stato: `main` a 964325a, compila su Mac, Windows e Linux. Dentro: Importa, Cerca con risultati e raccolte, passata delle parole mie, interfaccia su PindotUI 2026.12.10. L'unica versione uscita è la v0.0.1, che ha solo la passata di prova
 - Checklist:
@@ -5,8 +14,8 @@
   - [ ] Prova dell'interfaccia nuova sul Mac mini: aspetto, ⌥clic, scelta con ⌘ e ⇧, trascinamento nella raccolta, «Prova scorrimento», clic veri sulla passata («Scrivi» compreso), una scheda finta in Importa. Insieme, i test del nucleo, che GitHub non esegue più sul Mac
   - [x] Aggiornamenti dall'app (D162, PR 13): sezione «Informazioni» dell'Inizio; test del nucleo sul Mac mini passati il 27/12 (114, 0 falliti); esce con la v0.0.2
   - [ ] Aggiornamento vero sul Mac: si vede con la prima versione dopo la v0.0.2
-  - [ ] Riconoscimento (PR 12, si unisce dopo la PR 15): piano della taggazione approvato dall'autore il 29/12, in quattro tappe: questo ramo; modelli scaricati dall'app (v0.0.3: ramo `claude/modelli-app`, aspetta la Release `modelli-1` coi due file, che pubblica l'autore); prova con darktable; schermata «Analizza» che riconosce e scrive da sola (v0.0.4)
-    - **Tappa 4, «Analizza» (ramo `claude/analizza`, sopra `claude/modelli-app`)**: scritta e provata su Linux con l'app vera e i modelli veri, 25 foto di esempio: fermata, ripresa, aiutante chiuso a forza a metà, seconda analisi senza cambiare niente, foto identiche. Mancano: prova su una copia col Mac mini, tempi su Mac, poi la prima cartella vera, che lancia l'autore
+  - [ ] Riconoscimento (PR 12, unita il 29/12): piano della taggazione approvato dall'autore il 29/12, in quattro tappe: la PR 12; modelli scaricati dall'app (PR 16, v0.0.3; i due file nostri sono nella Release `modelli-1`, scaricamento e ripresa provati); prova con darktable; schermata «Analizza» che riconosce e scrive da sola (v0.0.4)
+    - **Tappa 4, «Analizza» (PR 17, ramo `claude/analizza`)**: scritta e provata su Linux con l'app vera e i modelli veri, 25 foto di esempio: fermata, ripresa, aiutante chiuso a forza a metà, seconda analisi senza cambiare niente, foto identiche. Mancano: prova su una copia col Mac mini, tempi su Mac, poi la prima cartella vera, che lancia l'autore
     - `nucleo/src/analisi.rs` trova le foto e dà le parole, `scrittura.rs` le mette nei sidecar, comando `cargo run --release -p nucleo --bin analisi -- <modelli> <cartella foto> <risultati.tsv> [--scrivi]`; senza `--scrivi` accanto alle foto non scrive niente; rilanciato riprende
     - Con `--scrivi` salta, come «Scrivi», le foto con un sidecar di un altro programma o con dati propri dentro (`sidecar::motivo_per_saltare`), e dice prima quante e perché. Nessun sidecar di darktable si aggiorna più
     - Che cosa ha messo Archivista sta nel sidecar (`archivista:trovate`, `messe`, `rifiutate`), non nel database: una parola a mano non si toglie, una tolta non torna

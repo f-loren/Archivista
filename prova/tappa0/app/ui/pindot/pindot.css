@@ -19,7 +19,7 @@
   --riga-sopra:color-mix(in srgb,var(--colore-superficie) 27%,var(--colore-tela));
   --linea:var(--colore-linea);
   --bordo-controllo:var(--derivato-bordo-controllo);
-  --sw-off:color-mix(in srgb,var(--colore-grigio) 55%,var(--colore-linea)); /* interruttore spento, 3:1 sul bianco */
+  --sw-off:color-mix(in srgb,var(--colore-grigio) 55%,var(--colore-linea)); /* interruttore spento e corsia dello slider: 3:1 sul bianco e sul velo */
   --inchiostro:var(--colore-inchiostro);
   --inchiostro-sopra:var(--derivato-inchiostro-sopra);
   --grigio:var(--colore-grigio);
@@ -84,6 +84,9 @@
   --tab-altezza:calc(var(--interlinea-testo) + var(--spazio-6)); /* la riga di tabella, il filo sotto escluso */
   --casella-riga:var(--pulsante-altezza);
   --casella-lato:var(--casella-altezza);
+  --piana-altezza:var(--riga-altezza); /* il titolo di una sezione «piana» */
+  --piana-spazio:var(--spazio-4);
+  --slider-campo:calc(var(--corpo-testo) * 7); /* il campo accanto a uno slider: sei o sette cifre con «€» */
   --spento:.4;
   --menu-scelta-ombra:inset 0 0 0 2px var(--inchiostro);
   --menu-scelta-fondo:transparent;
@@ -163,6 +166,8 @@
     --tab-altezza:var(--compatta-tabella-altezza);
     --casella-riga:var(--compatta-casella-riga);
     --casella-lato:var(--compatta-casella-lato);
+    --piana-altezza:var(--pulsante-altezza);
+    --piana-spazio:2px; /* con 4 l'interlinea del titolo supererebbe i 32 */
   }
 }
 
@@ -458,9 +463,13 @@ html:has(.bar .inp:focus){scroll-padding-top:0}
 .card.pieno .scheda-t{margin-bottom:var(--spazio-4)}
 .card.pieno>:nth-last-child(1 of :not([type=hidden],[hidden],.err:empty)),.card.pieno>form>:nth-last-child(1 of :not([type=hidden],[hidden],.err:empty)){margin-bottom:0}
 .card.pieno>.err.blocco,.card.pieno>form>.err.blocco{margin:0 0 var(--spazio-4)}
-/* la prima e l'ultima riga che si vedono prendono l'angolo della scheda: l'anello del fuoco lo segue e non viene tagliato */
-.card:where(:not(.pieno))>:nth-child(1 of :not([type=hidden],[hidden],.err:empty)):not(.err),.card:where(:not(.pieno))>:is(form,.srighe):nth-child(1 of :not([type=hidden],[hidden],.err:empty))>:nth-child(1 of :not([type=hidden],[hidden],.err:empty)):not(.err){border-top-left-radius:inherit;border-top-right-radius:inherit}
-.card:where(:not(.pieno))>:nth-last-child(1 of :not([type=hidden],[hidden],.err:empty)):not(.err),.card:where(:not(.pieno))>:is(form,.srighe):nth-last-child(1 of :not([type=hidden],[hidden],.err:empty))>:nth-last-child(1 of :not([type=hidden],[hidden],.err:empty)):not(.err){border-bottom-left-radius:inherit;border-bottom-right-radius:inherit}
+/* la casella si arrotonda solo col fuoco: gli angoli tondi toglierebbero un pezzo al bersaglio. Peso zero e prima della regola
+   sotto, così in cima e in fondo a una scheda vale l'angolo della scheda, se no l'anello è tagliato */
+:where(.casella:has(>input:focus-visible),.casella:has(>input[data-anello]:focus)){border-radius:var(--campo-angolo)}
+/* la prima e l'ultima riga che si vedono prendono l'angolo della scheda: l'anello del fuoco lo segue e non viene tagliato.
+   :where, peso zero: chi ha un angolo suo (btn, riga-menu, una classe dell'app) lo tiene */
+:where(.card:not(.pieno)>:nth-child(1 of :not([type=hidden],[hidden],.err:empty)):not(.err),.card:not(.pieno)>:is(form,.srighe):nth-child(1 of :not([type=hidden],[hidden],.err:empty))>:nth-child(1 of :not([type=hidden],[hidden],.err:empty)):not(.err)){border-top-left-radius:inherit;border-top-right-radius:inherit}
+:where(.card:not(.pieno)>:nth-last-child(1 of :not([type=hidden],[hidden],.err:empty)):not(.err),.card:not(.pieno)>:is(form,.srighe):nth-last-child(1 of :not([type=hidden],[hidden],.err:empty))>:nth-last-child(1 of :not([type=hidden],[hidden],.err:empty)):not(.err)){border-bottom-left-radius:inherit;border-bottom-right-radius:inherit}
 .trow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--spazio-3)}
 :where(button).trow{appearance:none;border:0;background:none;width:100%;text-align:left} /* :where: un filo di una classe sola lo vince */
 .trow-tx{flex:1 1 calc(var(--spazio-12) * 2);min-width:0}
@@ -664,7 +673,6 @@ input.inp:focus-within{outline:3px solid var(--focus);outline-offset:2px}
    Senza :has il controllo tiene l'anello di sempre */
 :is(.opt,.casella):has(>input:focus-visible),:is(.opt,.casella):has(>input[data-anello]:focus){outline:3px solid var(--focus);outline-offset:1px}
 :is(.opt,.casella):has(>input:focus-visible)>input{outline:0}
-.casella:has(>input:focus-visible),.casella:has(>input[data-anello]:focus){border-radius:var(--campo-angolo)} /* solo col fuoco: gli angoli tondi toglierebbero un pezzo al bersaglio */
 .card:not(.pieno) :is(.opt,.casella):has(>input:focus){outline-offset:calc(var(--spazio-1) * -1)} /* dentro: la scheda taglia ciò che esce */
 .opt:has(>input:not(:disabled)):active{transform:scale(.98)}
 
@@ -765,7 +773,8 @@ input.inp:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 
 /* ========== finestra ========== */
 /* position e z-index: dove «overlay» non c'è (Safari, Firefox), mentre esce resta al suo posto e sopra la barra.
-   Le --finestra-* le scrive pindot.js quando la tastiera del telefono copre la pagina senza accorciarla */
+   Le --finestra-* le scrive pindot.js quando la tastiera del telefono copre la pagina senza accorciarla;
+   --finestra-sopra e --finestra-alta le può impostare anche l'app, per stare sotto una testata del sistema */
 .foglio{--finestra-sopra:0px;--finestra-sotto:0px;--finestra-alta:100dvh;position:fixed;z-index:var(--livello-foglio);inset:var(--finestra-sopra) 0 var(--finestra-sotto);margin:auto;height:fit-content;
   width:min(var(--larghezza-modulo),calc(100% - var(--spazio-8) - env(safe-area-inset-left) - env(safe-area-inset-right)));max-width:none;
   max-height:calc(var(--finestra-alta) - var(--spazio-8));padding:0;border:0;border-radius:var(--pannello-angolo);
@@ -806,6 +815,10 @@ html:has(.foglio:modal){overflow:hidden} /* la pagina sotto non scorre, nemmeno 
   .foglio::backdrop{transition-duration:var(--durata-normale)}
   .foglio[open]::backdrop{transition-duration:var(--durata-foglio)}
   .sh-t{padding:var(--spazio-5) var(--spazio-5) var(--spazio-3)}
+  /* si chiude trascinandola in giù dal titolo, e la maniglia lo dice, dentro il margine che il titolo ha già.
+     Solo con data-tira, che scrive pindot.js: senza script il gesto non c'è */
+  .foglio[data-tira]>.sh-t,.foglio[data-tira]>form>.sh-t{position:relative;touch-action:pinch-zoom;-webkit-user-select:none;user-select:none}
+  .foglio[data-tira]>.sh-t::before,.foglio[data-tira]>form>.sh-t::before{content:"";position:absolute;inset:var(--spazio-2) 0 auto;margin:0 auto;width:var(--spazio-8);height:var(--spazio-1);border-radius:var(--pillola-angolo);background:var(--bordo-controllo)}
   .sh-body{padding:var(--spazio-1) var(--spazio-5) var(--spazio-4)}
   .sh-foot{padding:var(--spazio-3) var(--spazio-5) calc(var(--spazio-5) + env(safe-area-inset-bottom))} /* sotto la barra dei gesti */
   .sh-foot .btn{flex:1 1 auto}
@@ -825,6 +838,7 @@ html:has(.foglio:modal){overflow:hidden} /* la pagina sotto non scorre, nemmeno 
 }
 @media (forced-colors:active){
   .foglio{border:1px solid CanvasText}
+  .foglio[data-tira]>.sh-t::before,.foglio[data-tira]>form>.sh-t::before{background:CanvasText}
 }
 
 /* ========== menu ========== */
@@ -879,6 +893,10 @@ html:has(.foglio:modal){overflow:hidden} /* la pagina sotto non scorre, nemmeno 
 @starting-style{.menu[data-modo="foglio"][open]{transform:translateY(100%)}}
 .menu[data-modo="foglio"]:not([open]){pointer-events:none} /* mentre esce non si tocca */
 .menu[data-modo="foglio"] .menu-v{min-height:var(--riga-altezza)}
+/* si trascina in giù per chiudere, con la maniglia in alto: solo con data-tira (pindot.js), cioè quando il menu non scorre e la pagina non è ingrandita */
+.menu[data-modo="foglio"][data-tira]{padding-top:var(--spazio-2);touch-action:pinch-zoom}
+.menu[data-modo="foglio"][data-tira]::before{content:"";flex:none;align-self:center;width:var(--spazio-8);height:var(--spazio-1);margin-bottom:var(--spazio-2);border-radius:var(--pillola-angolo);background:var(--bordo-controllo)}
+.menu[data-modo="foglio"][data-tira]>.menu-t{-webkit-user-select:none;user-select:none}
 /* un avviso che sopra il foglio non ci sta (--avviso-posto, da pindot.js): spazio per scorrere oltre */
 .menu[data-modo="foglio"]:has(>.toast){--avviso-posto:0px;padding-bottom:calc(var(--spazio-4) + env(safe-area-inset-bottom) + var(--avviso-posto))}
 .menu[data-modo="foglio"]::backdrop{background:var(--velo-foglio);opacity:0;transition:opacity var(--durata-normale) ease,overlay var(--durata-normale) allow-discrete,display var(--durata-normale) allow-discrete}
@@ -906,6 +924,7 @@ html:has(.menu[data-modo="foglio"][open]){overflow:hidden} /* il dito sul velo n
 }
 @media (forced-colors:active){
   .menu,.riga-menu{border:1px solid CanvasText}
+  .menu[data-modo="foglio"][data-tira]::before{background:CanvasText}
   .menu-v[aria-current]:not([aria-current="false"]){border:2px solid CanvasText}
 }
 
@@ -925,11 +944,12 @@ html:has(.menu[data-modo="foglio"][open]){overflow:hidden} /* il dito sul velo n
 @media (hover:hover) and (pointer:fine){.tendina-x:hover{background:var(--tasto)}}
 .tendina-x:active{background:var(--tasto)}
 .tendina-n{flex:none;max-width:50%;margin-left:auto;color:var(--grigio);font-variant-numeric:tabular-nums}
-/* Cerca: la lente dentro una pillola bianca, con la sua ✕ al posto di quella del browser. La larghezza la decide la pagina. */
+/* Cerca: la lente dentro una pillola bianca; con pindot.js la sua ✕ al posto di quella del browser. La larghezza la decide la pagina. */
 .cerca{position:relative;min-width:0}
 .cerca>.ic{position:absolute;left:var(--spazio-4);top:50%;transform:translateY(-50%);color:var(--grigio);pointer-events:none}
 .cerca>.inp{padding-inline:var(--spazio-12);border-radius:var(--pillola-angolo);background-color:var(--superficie);box-shadow:var(--ombra-bassa)}
-.cerca>.inp::-webkit-search-cancel-button,.cerca>.inp::-webkit-search-decoration{-webkit-appearance:none}
+.cerca>.inp::-webkit-search-decoration{-webkit-appearance:none}
+:root[data-cerca] .cerca>.inp::-webkit-search-cancel-button{display:none} /* senza script resta la ✕ del browser. display: WebKitGTK ignora appearance */
 .cerca-x{appearance:none;border:0;background:none;margin:0;padding:0;position:absolute;top:0;right:0;display:none;place-items:center;width:var(--inp-altezza);height:var(--inp-altezza);border-radius:50%;color:var(--grigio);cursor:pointer}
 .cerca-x:active{background:var(--velo)}
 /* compare solo con del testo, e solo se pindot.js c'è; vuoto = si vede il placeholder, che quindi ci vuole */
@@ -1060,7 +1080,7 @@ html:has(.menu[data-modo="foglio"][open]){overflow:hidden} /* il dito sul velo n
 /* z-index: un interruttore o un pulsante spento di un'altra cella, scorrendo, le passa sotto */
 .tab :is(thead tr:first-child>*,tbody th,tfoot th):first-child:not([colspan]){position:sticky;z-index:var(--livello-fisso);left:calc(var(--tab-stretta) * -1);max-width:var(--tab-nome);
   background:linear-gradient(var(--superficie),var(--superficie)) 0 0/max(0px,100% - var(--tab-stretta)) 100% no-repeat} /* il fondo c'è solo quando sta ferma */
-/* il suo orlo. Dove il browser non sa quanto si è scorso (Firefox): una dissolvenza larga quanto il margine della cella accanto, che si vede solo su ciò che le passa sotto;
+/* il suo orlo. Dove il browser non sa quanto si è scorso (Firefox prima della 159): una dissolvenza larga quanto il margine della cella accanto, che si vede solo su ciò che le passa sotto;
    e l'ombra ferma di tab-w resta in vista accanto al titolo */
 .tab :is(thead tr:first-child>*,tbody th,tfoot th):first-child:not([colspan])::after{content:"";position:absolute;inset:0 auto 0 100%;width:max(0px,var(--tab-fra) - var(--tab-stretta));
   background:linear-gradient(90deg,var(--superficie),transparent);pointer-events:none}
@@ -1206,6 +1226,24 @@ html:has(.menu[data-modo="foglio"][open]){overflow:hidden} /* il dito sul velo n
 .sezione-c>:first-child{margin-top:0}
 .sezione-c>:last-child{margin-bottom:0}
 .sezione[open]>.sezione-c{animation:appare var(--durata-rapida) ease}
+/* «piana»: dentro un pannello è una riga col filo, non una scheda nella scheda. Il titolo sporge di 8 per il fondo al passaggio */
+.sezione.piana{background:none;border-radius:0;box-shadow:none;border-top:1px solid var(--linea)}
+.sezione.piana>summary{min-height:var(--piana-altezza);padding-block:var(--piana-spazio);margin-inline:calc(var(--spazio-2) * -1);padding-inline:var(--spazio-2) calc(var(--spazio-2) + var(--icona-media) + var(--spazio-3));border-radius:var(--riga-angolo)}
+.sezione.piana>summary>.chev{right:var(--spazio-2)}
+.sezione.piana>.sezione-c{padding-inline:0}
+:is(.pannello,.pannello>form)>.sezione.piana+.sezione.piana{margin-top:calc(var(--spazio-3) * -1)} /* due di fila: il filo basta a dividerle */
+/* cresce e si richiude in altezza, dove il browser lo sa fare; altrove, e con «movimento ridotto», resta la sola dissolvenza.
+   overflow:clip solo durante il movimento: aprendo si libera alla fine, chiudendo taglia da subito. Niente inerzia a sezione
+   chiusa: la ricerca nella pagina e i collegamenti a un testo non la aprirebbero più */
+@supports (interpolate-size:allow-keywords) and selector(::details-content){
+  @media (prefers-reduced-motion:no-preference){
+    .sezione{interpolate-size:allow-keywords}
+    .sezione::details-content{block-size:0;overflow:clip;
+      transition:block-size var(--durata-normale) var(--movimento-curva),content-visibility var(--durata-normale) allow-discrete,overflow var(--durata-normale) step-start allow-discrete}
+    .sezione[open]::details-content{block-size:auto;overflow:visible;
+      transition:block-size var(--durata-normale) var(--movimento-curva),overflow var(--durata-normale) step-end allow-discrete} /* il contenuto si vede da subito */
+  }
+}
 @media (hover:hover) and (pointer:fine){
   .sezione>summary:hover{background:var(--riga-sopra)}
 }
@@ -1221,6 +1259,7 @@ html:has(.menu[data-modo="foglio"][open]){overflow:hidden} /* il dito sul velo n
 @media (forced-colors:active){
   .sezione{border:1px solid CanvasText}
   :where(.card,.card>form)>.sezione{border:0}
+  .sezione.piana{border-width:1px 0 0} /* resta la riga col filo */
 }
 
 /* ========== avanzamento ========== */
@@ -1464,6 +1503,132 @@ html:not(:has(.bar)){--riepilogo-sopra:var(--spazio-3)}
   html:has(.riepilogo .inp:focus){scroll-padding-top:0} /* mentre si scrive, come nella barra */
   /* il riepilogo e la barra stanno già dentro quel margine: senza toglierlo, il fuoco su un loro comando farebbe scorrere la pagina */
   .riepilogo :is(a,button,input,select,summary,[tabindex]),html:has(.riepilogo:not([hidden],[hidden] *)) .bar :is(.bar-l,.bar-home,.acts>.btn,.acts>form>.btn){scroll-margin-top:calc(var(--riepilogo-sotto,0px) * -1)}
+}
+
+/* ========== comandi in riga ========== */
+/* div.comandi di btn nudo, uno per riga, sul filo dei testi, con o senza icona: il fondo sporge di 8, come nel titolo di una sezione
+   «piana». In un pannello o in una card pieno, che hanno il loro spazio ai lati: in una card a righe verrebbe tagliato */
+.comandi{display:flex;flex-direction:column}
+.comandi>form{display:contents}
+.comandi>.btn,.comandi>form>.btn{--fianco:var(--spazio-2);gap:var(--spazio-2);justify-content:flex-start;max-width:none;margin-inline:calc(var(--spazio-2) * -1);text-align:left}
+.comandi>.btn>.ic,.comandi>form>.btn>.ic,.comandi>.btn::before,.comandi>form>.btn::before{margin-inline:0} /* l'icona non sporge: parte dove parte il testo senza icona */
+.card.pieno>*+.comandi,.card.pieno>form>*+.comandi{margin-top:var(--spazio-3)}
+.comandi .btn:focus-visible{outline-offset:calc(var(--spazio-1) * -1)} /* dentro: il pannello che scorre taglia ciò che esce */
+
+/* ========== segmenti e legenda ========== */
+/* .chiave è il colore di un segmento e del suo segno in legenda: il pieno della tinta, «scuro» la sua scritta, «righe», «vuoto», e senza
+   tinta un neutro. I pieni hanno tutti la stessa luminosità: due segni accanto li distingue la forma */
+.chiave{--segno:var(--tinta-pieno,var(--bordo-controllo));background:var(--segno)}
+.chiave.scuro{--segno:var(--tinta-scritta,var(--inchiostro))}
+.chiave.righe{background:repeating-linear-gradient(135deg,var(--segno) 0 2px,var(--superficie) 0 var(--spazio-1));box-shadow:inset 0 0 0 1px var(--segno)}
+.chiave.vuoto{background:var(--superficie);box-shadow:inset 0 0 0 2px var(--segno)}
+.segmenti{display:flex;gap:2px;height:var(--pallino-altezza);border-radius:var(--pillola-angolo);overflow:hidden;background:var(--velo)} /* il fondo: senza parti la striscia resta */
+.segmenti>*{flex-basis:0;min-width:var(--spazio-1)} /* la parte la dà flex-grow, col numero; anche una minuscola si vede */
+.segmenti>.vuoto{min-width:var(--spazio-2)} /* sotto gli 8 il contorno la riempie */
+/* alle estremità tonde la parte ha il suo angolo, se no la striscia le taglia il contorno */
+.segmenti>:first-child{border-start-start-radius:inherit;border-end-start-radius:inherit}
+.segmenti>:last-child{border-start-end-radius:inherit;border-end-end-radius:inherit}
+.legenda{display:flex;flex-wrap:wrap;gap:var(--spazio-2) var(--spazio-5);list-style:none;margin:var(--spazio-3) 0 0;padding:0}
+/* un numero che non sta accanto al nome scende sotto, intero, sul filo del nome: il segno sta nel rientro */
+.legenda li{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--spazio-1) var(--spazio-2);min-width:0;padding-inline-start:calc(var(--spazio-3) + var(--spazio-2))}
+.legenda li>span:not(.chiave){min-width:0;max-width:100%;overflow-wrap:anywhere}
+.legenda .chiave{flex:none;width:var(--spazio-3);height:var(--spazio-3);margin-inline-start:calc((var(--spazio-3) + var(--spazio-2)) * -1);border-radius:50%}
+/* un numero enorme si stringe nella voce: va a capo al <wbr> delle migliaia, e senza, a metà cifra, invece di uscire */
+.legenda :is(strong,small){min-width:0;max-width:100%;overflow-wrap:break-word;font-variant-numeric:tabular-nums}
+.legenda small,.barre small{color:var(--grigio);font-size:var(--corpo-secondario);font-weight:var(--peso-secondario)}
+
+/* ========== barre ========== */
+/* ul.barre: nome, numero e sotto la barra, lunga --v. La scrive l'app: se accanto al numero c'è una percentuale è quella, se no
+   si misura sulla voce più alta. Flex che va a capo, come srow: un numero che non sta accanto al nome scende sotto, intero; se non
+   sta nemmeno da solo va a capo, prima la percentuale, poi le migliaia al <wbr>. La tinta sull'elenco o sulla voce */
+.barre{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--spazio-4);list-style:none;margin:0;padding:0}
+.barre li{--v:0%;position:relative;display:flex;flex-wrap:wrap;align-content:center;align-items:baseline;gap:var(--spazio-1) var(--spazio-3);min-width:0;overflow-wrap:break-word}
+.barre li>:not(.trow-ic,.barre-n,.sr){flex:1 1 calc(var(--spazio-12) * 2);max-width:100%} /* la base di srow-tx: le parole non si spezzano */
+.barre-n{margin-inline-start:auto;min-width:0;max-width:100%;text-align:right;font-variant-numeric:tabular-nums}
+/* la fine del riempimento è tonda: un cerchio al bordo destro di un fondo largo --v, e il pieno fino al suo centro.
+   Senza tinta è grigio: bordo-controllo sul velo non arriva a 3:1 */
+.barre li::after{content:"";flex:0 0 100%;height:var(--pallino-altezza);border-radius:var(--pillola-angolo);--pieno:var(--tinta-pieno,var(--grigio));
+  background:radial-gradient(circle at calc(100% - var(--pallino-altezza) / 2),var(--pieno) calc((var(--pallino-altezza) - 1px) / 2),transparent calc((var(--pallino-altezza) + 1px) / 2)) 0 0/var(--v) 100% no-repeat,
+    linear-gradient(var(--pieno) 0 0) 0 0/calc(var(--v) - var(--pallino-altezza) / 2) 100% no-repeat,var(--velo)}
+/* col tondo: sta a sinistra di tutta la voce, anche se è più alto di nome e barra */
+.barre li:has(>.trow-ic){min-height:var(--pulsante-altezza);padding-inline-start:calc(var(--pulsante-altezza) + var(--spazio-3))}
+.barre li>.trow-ic{position:absolute;inset:0 auto 0 0;margin-block:auto}
+.barre li.alta{font-weight:var(--peso-titolo-3)}
+
+/* ========== valori ========== */
+/* dl.valori: voce e valore affiancati, quanti ce ne stanno. Il numero va a capo dove c'è <wbr>, come in cifra */
+/* la colonna cresce col testo: con «testo grande» al telefono ne resta una e le cifre non si spezzano */
+.valori{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(var(--corpo-titolo-1) * 4.5)),1fr));gap:var(--spazio-4);margin:0}
+.valori>div{min-width:0}
+.valori dt{color:var(--grigio);font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario);overflow-wrap:anywhere}
+.valori dd{margin:0;font-size:var(--corpo-titolo-1);line-height:var(--interlinea-titolo-1);font-weight:var(--peso-cifra);font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+.valori dd>.pill{display:flex;width:max-content;max-width:100%;margin-top:var(--spazio-1)}
+.variazione,.valori .nota{display:block;margin-top:var(--spazio-1);color:var(--grigio);font-size:var(--corpo-secondario);line-height:var(--interlinea-secondario);font-weight:var(--peso-secondario)}
+
+/* ---------- lo stato in una riga: accanto all'importo, sotto il nome sul telefono ---------- */
+@media (min-width:520px){
+  .srighe.stati .srow-tx{display:flex;flex-wrap:wrap;align-items:center;gap:var(--spazio-1) var(--spazio-3)}
+  .srighe.stati .srow-t{flex:1 1 auto;max-width:100%}
+  .srighe.stati .srow-s{order:1;flex-basis:100%} /* la seconda riga resta sotto nome e stato */
+  .srighe.stati .srow-tx>.hint{margin:0} /* lo stato di ciò che è a posto: scritto semplice, al posto dell'etichetta */
+}
+/* sotto i 520 il testo si scioglie nella riga: nome e importo in cima, poi stato e seconda riga, ognuno per sé, dalla colonna del nome
+   fino in fondo (anche sotto l'importo). La colonna delle date ha qui la larghezza esatta, che è il rientro. ::before manda a capo */
+@media (max-width:519.98px){
+  .srighe{--data-larga:calc(var(--corpo-secondario) * 6)}
+  .srighe.brevi{--data-larga:calc(var(--corpo-secondario) * 3.5)}
+  .srighe.stati .srow{--rientro:calc(var(--data-larga) + var(--spazio-3))}
+  .srighe.stati .srow::before{content:"";order:1;flex-basis:100%}
+  .srighe.stati .srow-d{width:var(--data-larga)}
+  .srighe.stati .srow-tx{display:contents}
+  .srighe.stati .srow-t{flex:1 1 calc(var(--spazio-12) * 2);max-width:100%}
+  .srighe.stati .srow-tx>:is(.pill,.hint){order:2;margin:0 0 0 var(--rientro);max-width:calc(100% - var(--rientro))}
+  .srighe.stati .srow-s{order:3;flex-basis:calc(100% - var(--rientro));margin:2px 0 0 var(--rientro)}
+  /* col testo grande o col ⋯ accanto alla data il nome non sta sempre: la data va sopra in tutte le righe, e nome e stato partono dal bordo */
+  :is(:root.grande .srighe.stati,.srighe.stati:has(.riga-menu)) .srow{--rientro:0px}
+  :is(:root.grande .srighe.stati,.srighe.stati:has(.riga-menu)) .srow-d{width:100%}
+}
+
+/* ========== slider ========== */
+/* input[type=range].slider, da solo o in una .slider-riga col campo. --p (da 0 a 1) lo scrive pindot.js: la parte percorsa finisce
+   al centro del pomello. -1 finché lo script non c'è: nessun riempimento (Firefox ha il suo). Lo slider è alto quanto un pulsante: al dito 44 */
+.slider{--p:-1;--pomello:var(--casella-lato);appearance:none;-webkit-appearance:none;display:block;width:100%;min-width:0;height:var(--pulsante-altezza);margin:0;padding:0;border:0;background:none;border-radius:var(--pillola-angolo);cursor:pointer}
+.slider::-webkit-slider-runnable-track{height:var(--barra-altezza);border-radius:var(--pillola-angolo);
+  background:linear-gradient(var(--inchiostro) 0 0) 0 0/calc(var(--p) * (100% - var(--pomello)) + var(--pomello) / 2) 100% no-repeat,var(--sw-off)}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;width:var(--pomello);height:var(--pomello);margin-top:calc((var(--barra-altezza) - var(--pomello)) / 2);border:0;border-radius:50%;
+  background:var(--superficie);box-shadow:var(--ombra-interruttore),0 0 0 1px var(--sw-off)}
+.slider::-moz-range-track{height:var(--barra-altezza);border-radius:var(--pillola-angolo);background:var(--sw-off)}
+.slider::-moz-range-progress{height:var(--barra-altezza);border-radius:var(--pillola-angolo);background:var(--inchiostro)}
+.slider::-moz-range-thumb{width:var(--pomello);height:var(--pomello);border:0;border-radius:50%;background:var(--superficie);box-shadow:var(--ombra-interruttore),0 0 0 1px var(--sw-off)}
+.slider:disabled{opacity:var(--spento);cursor:default}
+.slider-riga{display:flex;align-items:center;gap:var(--spazio-3);min-width:0}
+.slider-riga>.slider{flex:1}
+/* --slider-campo la stringe l'app (per «77 %» o «120 mm»); mai più di 42% della riga, se no allo slider resta un moncone */
+.slider-riga>:is(.fld-u,.inp){flex:none;width:min(var(--slider-campo),42%)}
+.slider-riga .inp{padding-inline-start:2px;text-align:right;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield} /* a sinistra 2px: il numero sta a destra, e così nel 42% ci stanno più cifre */
+.slider-riga>.fld-u>.inp{padding-inline-end:0}
+.slider-riga .inp::-webkit-inner-spin-button,.slider-riga .inp::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+/* con meno e più: se lo slider non avrebbe la sua corsia minima il campo scende sotto, a destra; meno, slider e più restano insieme */
+.slider-riga:has(>[data-passo]:not([hidden])){flex-wrap:wrap;row-gap:var(--spazio-2)}
+.slider-riga:has(>[data-passo]:not([hidden]))>.slider{min-width:min(var(--corpo-testo) * 7,100% - (var(--pulsante-altezza) + var(--spazio-3)) * 2)}
+.slider-riga>[data-passo]~:is(.fld-u,.inp){margin-inline-start:auto}
+
+@media print{.chiave,.segmenti,.barre li::after,.slider{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+/* i fondi sparirebbero: colori di sistema, e le forme restano */
+@media (forced-colors:active){
+  .segmenti:not(:has(*)){outline:1px solid CanvasText;outline-offset:-1px}
+  .chiave{forced-color-adjust:none;--segno:CanvasText}
+  .chiave.scuro{--segno:Highlight}
+  .chiave:not([class*="tinta-"]){--segno:GrayText}
+  .chiave.righe{background:repeating-linear-gradient(135deg,CanvasText 0 2px,Canvas 0 var(--spazio-1));box-shadow:none;outline:1px solid CanvasText;outline-offset:-1px}
+  .chiave.vuoto{background:Canvas;box-shadow:none;outline:1px solid CanvasText;outline-offset:-1px}
+  .barre li::after{forced-color-adjust:none;outline:1px solid CanvasText;outline-offset:-1px;--pieno:CanvasText;background-color:Canvas}
+  .slider::-webkit-slider-runnable-track{forced-color-adjust:none;border:1px solid CanvasText;
+    background:linear-gradient(CanvasText 0 0) 0 0/calc(var(--p) * (100% - var(--pomello)) + var(--pomello) / 2) 100% no-repeat,Canvas}
+  .slider::-webkit-slider-thumb{forced-color-adjust:none;background:CanvasText}
+  .slider::-moz-range-track{forced-color-adjust:none;border:1px solid CanvasText;background:Canvas}
+  .slider::-moz-range-progress{forced-color-adjust:none;background:CanvasText}
+  .slider::-moz-range-thumb{background:CanvasText}
 }
 
 /* ========== riduzioni di fine foglio ========== */

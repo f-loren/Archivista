@@ -131,8 +131,14 @@
   }
   function toccato(c) {
     if (c.pindotScritto) return true; // tornato scritto: un 422 che riscrive i valori li fa sembrare di partenza
+    if ("pindotPartenza" in c) return String(valore(c)) !== c.pindotPartenza;
+    if (c.type === "hidden") return false; // value e defaultValue sono la stessa cosa
     if (c.type === "checkbox" || c.type === "radio") return c.checked !== c.defaultChecked;
-    if (!c.options) return c.value !== c.defaultValue;
+    if (!c.options) {
+      var k = c.cloneNode(); // il browser riscrive il valore (datetime-local toglie i secondi zero): si confronta in quella forma
+      k.value = c.defaultValue;
+      return c.value !== k.value;
+    }
     var scritte = Array.from(c.options).some(function (o) { return o.defaultSelected; }); // senza «selected» parte dalla prima voce
     return Array.from(c.options).some(function (o, i) { return o.selected !== (scritte || c.multiple ? o.defaultSelected : i === 0); });
   }
@@ -141,8 +147,9 @@
     if (!utente || meta.origin !== location.origin) return false;
     var v = campi(f).map(function (c) {
       var spento = c.matches(":disabled"); // non parte: tiene il posto nel confronto, senza valore
-      var x = [c.name, c.type, spento ? null : valore(c), !spento && (c.type === "hidden" ? c.hasAttribute("data-rimetti") : toccato(c))];
+      var x = [c.name, c.type, spento ? null : "pindotVersione" in c ? c.pindotVersione : valore(c), !spento && (c.type === "hidden" ? c.hasAttribute("data-rimetti") : toccato(c))];
       if (c.type === "checkbox" || c.type === "radio") x.push(c.value); // quale voce è: l'elenco può cambiare ordine
+      if (c.type === "hidden") x.push(!spento && toccato(c)); // per un nascosto x[3] dice solo data-rimetti
       return x;
     });
     // niente di scritto (un voto, un pulsante solo): non si copre la copia che aspetta
@@ -170,7 +177,13 @@
     });
   }
   function apriSezioni(el) {
-    for (var d = el.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+    for (var d = el.closest("details"); d; d = d.parentElement.closest("details")) {
+      // di colpo, come dall'elenco degli errori (pindot.js): poi si rimette lo scorrimento, che vuole l'altezza intera
+      d.style.interpolateSize = "numeric-only";
+      d.open = true;
+      d.offsetHeight;
+      d.style.interpolateSize = "";
+    }
   }
   function rimettiModulo() {
     var m = leggi(MODULO), utente = pagina("data-utente");
@@ -192,6 +205,8 @@
     // la pagina d'errore la riceve ma non la consuma: con Indietro il browser ridà il modulo vuoto
     if (fallita) { m.d = qui; scrivi(MODULO, m); f.pindotCopia = true; }
     else togli(MODULO); // una volta sola
+    // pagina di conflitto: la versione è data-rimetti="no", vale quella scritta dal server
+    var conflitto = campi(f).some(function (c) { return c.getAttribute("data-rimetti") === "no"; });
     var voci = m.v.slice(); // caselle e radio ancora da rimettere
     var messi = campi(f).filter(function (c, i) {
       var x = m.v[i];
@@ -200,15 +215,23 @@
         if (j < 0) return false;
         x = voci.splice(j, 1)[0];
       }
-      var scritto = x[3], v = x[2];
-      if (scritto) c.pindotScritto = true;
+      var scritto = c.type === "hidden" ? x[4] : x[3], v = x[2];
+      if (v === null || c.type === "hidden" && !x[3]) return false; // spento allora, o nascosto che l'app non vuole indietro
+      if (c.getAttribute("data-rimetti") === "no") {
+        // la copia tiene la versione di allora: fuori da qui la nuova finirebbe accanto a campi vecchi, coprendo in silenzio
+        c.pindotVersione = v;
+        return false;
+      }
       // solo ciò che era stato scritto, o dove la pagina non ha niente: un valore salvato intanto da altri non si copre
-      if (!scritto && (c.type === "hidden" || typeof v !== "string" || c.value !== "")) return false;
-      if (String(valore(c)) === String(v) || c.type === "radio" && !v) return false; // un radio si spegne da sé
+      if (!scritto && (conflitto || c.type !== "hidden" && (typeof v !== "string" || c.value !== ""))) return false;
+      var uguale = String(valore(c)) === String(v);
+      if (scritto) c.pindotScritto = uguale && !conflitto ? "pagina" : "copia"; // «pagina»: un 422 ha riscritto il testo, e un reset lo lascia lì
+      if (uguale || c.type === "radio" && !v) return false; // un radio si spegne da sé
       if (c.type === "checkbox" || c.type === "radio") c.checked = v;
       else if (c.type === "select-multiple") Array.from(c.options).forEach(function (o) { o.selected = v.indexOf(o.value) >= 0; });
       else if (c.options && !Array.from(c.options).some(function (o) { return o.value === v; })) return false; // voce sparita
       else c.value = v;
+      if (!scritto) c.pindotPartenza = String(valore(c)); // rimesso, ma mai scritto: resta non toccato
       return c.type !== "hidden";
     });
     var finestra = f.closest("dialog.foglio");
@@ -229,8 +252,14 @@
 
   // «Annulla» o un reset sulla pagina d'errore: ciò che si scarta non deve tornare. Su window: dopo chi lo annulla
   addEventListener("reset", function (e) {
+    if (e.defaultPrevented) return;
+    Array.from(e.target.elements).forEach(function (c) {
+      if (c.type === "hidden") return; // un reset non lo cambia
+      if (c.pindotScritto !== "pagina") delete c.pindotScritto;
+      delete c.pindotPartenza;
+    });
     var m = leggi(MODULO);
-    if (!e.defaultPrevented && m && m.d && (e.target.pindotCopia || stesso(e.target, m))) togli(MODULO);
+    if (m && m.d && (e.target.pindotCopia || stesso(e.target, m))) togli(MODULO);
   });
 
   // ---------- gettone: un gesto già arrivato al server non si scrive due volte ----------
@@ -386,6 +415,10 @@
   }
   window.gesti = { invia: invia };
 
+  // prima di rimettere il modulo: un nascosto non ha un valore di partenza suo, e serve sapere quello della pagina
+  document.querySelectorAll("input[type=hidden][data-rimetti]").forEach(function (c) {
+    c.pindotPartenza = c.value;
+  });
   rimettiPosto();
   rimettiModulo();
   // risposta arrivata: ciò che è partito con lei non è più in sospeso. Il resto aspetta i suoi 10 minuti
