@@ -6,6 +6,7 @@
   - [x] Aggiornamenti dall'app (D162, PR 13): sezione «Informazioni» dell'Inizio; test del nucleo sul Mac mini passati il 27/12 (114, 0 falliti); esce con la v0.0.2
   - [ ] Aggiornamento vero sul Mac: si vede con la prima versione dopo la v0.0.2
   - [ ] Riconoscimento (PR 12, si unisce dopo la PR 15): piano della taggazione approvato dall'autore il 29/12, in quattro tappe: questo ramo; modelli scaricati dall'app (v0.0.3: ramo `claude/modelli-app`, aspetta la Release `modelli-1` coi due file, che pubblica l'autore); prova con darktable; schermata «Analizza» che riconosce e scrive da sola (v0.0.4)
+    - **Tappa 4, «Analizza» (ramo `claude/analizza`, sopra `claude/modelli-app`)**: scritta e provata su Linux con l'app vera e i modelli veri, 25 foto di esempio: fermata, ripresa, aiutante chiuso a forza a metà, seconda analisi senza cambiare niente, foto identiche. Mancano: prova su una copia col Mac mini, tempi su Mac, poi la prima cartella vera, che lancia l'autore
     - `nucleo/src/analisi.rs` trova le foto e dà le parole, `scrittura.rs` le mette nei sidecar, comando `cargo run --release -p nucleo --bin analisi -- <modelli> <cartella foto> <risultati.tsv> [--scrivi]`; senza `--scrivi` accanto alle foto non scrive niente; rilanciato riprende
     - Con `--scrivi` salta, come «Scrivi», le foto con un sidecar di un altro programma o con dati propri dentro (`sidecar::motivo_per_saltare`), e dice prima quante e perché. Nessun sidecar di darktable si aggiorna più
     - Che cosa ha messo Archivista sta nel sidecar (`archivista:trovate`, `messe`, `rifiutate`), non nel database: una parola a mano non si toglie, una tolta non torna
@@ -20,7 +21,7 @@
 - Importa: selezione a rettangolo, «Stacca le selezionate», scatto vuoto in Dividi, «Cerca fra le foto importate», data di scatto senza leggere il RAW intero
 - Cerca e Risultati: Non è questo, foto grande con Spazio, Trova simili, Mescola, «n risultati più deboli» e SigLIP per le parole fuori dizionario, albero delle parole (Aperta 17), blocchi vecchi coi profili in Per sessione
 - Raccolta: `Serie|nome` nei sidecar (D103, criterio 16), zip (D144), nota (D146), «n foto nuove corrispondono»
-- Analisi: schermata, ore di lavoro (D154), processo aiutante (D153), resoconto nell'app (D152; il comando lo stampa già), parole riconosciute nel database perché Cerca le trovi
+- Analisi: ore di lavoro (D154), finestra chiusa (D155), conto per pellicola, digitali e lavoro, parole tolte altrove senza rifare l'analisi (D151)
 - HEIC con libheif (D158); importazione del database di FotoTag (SPEC §7); le altre funzioni D131-D160
 - Prova del gusto sulle foto dell'autore, poi leggere le tabelle `risposte` e `passate` (criterio 23; decide D128)
 - Prova senza Vision sulle 200 foto (criterio 13): le foto stanno sul disco esterno, oggi non collegabile

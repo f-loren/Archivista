@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="it" class="compatta">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light">
+<title>Archivista</title>
+<link rel="stylesheet" href="pindot/tema.css"><link rel="stylesheet" href="pindot/pindot.css"><link rel="stylesheet" href="app.css">
+<script src="pindot/pindot.js" defer></script>
+<style>
+  #sModelli .tab { --tab-lato: 0px; } /* allineata al testo della scheda */
+  #sModelli td { white-space: nowrap; }
+  #esempi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--spazio-3); }
+  #esempi .miniatura { --mini-forma: 3 / 2; width: 100%; }
+  #esempi p { margin: var(--spazio-2) 0 0; overflow-wrap: anywhere; }
+  .num { font-variant-numeric: tabular-nums; } /* cambiano sul posto */
+  .motivi { margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+  .motivi li + li { margin-top: var(--spazio-2); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-nav">
+    <div class="bar-l"><h1 class="bar-title">Analisi</h1></div>
+    <a class="bar-home" href="importa.html" aria-label="Inizio" title="Inizio (⌘0)"><svg class="ic ic-media" aria-hidden="true"><use href="pindot/icone.svg#home"/></svg></a>
+  </div>
+  <div class="acts">
+    <span data-di="sModelli" hidden><button type="button" class="btn pri" id="scaricaMod">Scarica</button></span>
+    <button type="button" class="btn pri" id="analizza" data-di="sPronta" disabled hidden>Analizza</button>
+    <button type="button" class="btn" id="ferma" data-di="sCorso" hidden>Ferma</button>
+    <button type="button" class="btn" id="nuova" data-di="sFine" hidden>Altra cartella</button>
+    <button type="button" class="btn" id="cerca" data-di="sFine" hidden>Cerca</button>
+    <button type="button" class="btn pri" id="riprendi" data-di="sFine" hidden>Riprendi</button>
+  </div>
+  <div class="bar-stato"><span id="stato" role="status"></span></div>
+</header>
+
+<main>
+<section id="sModelli" class="stretta" hidden>
+  <div class="card pieno pila">
+    <h2 class="scheda-t">Modelli di riconoscimento</h2>
+    <p class="nota">Si scaricano una volta e restano su questo computer. Le foto non vengono inviate</p>
+    <div class="tab-w"><table class="tab">
+      <caption class="sr">Modelli di riconoscimento</caption>
+      <thead><tr><th scope="col">Modello</th><th scope="col">Riconosce</th><th scope="col">Licenza</th><th scope="col" class="n">MB</th><th scope="col">Stato</th></tr></thead>
+      <tbody id="righeModelli"></tbody>
+    </table></div>
+    <div class="avanzamento"><progress id="avMod" aria-label="Scaricamento dei modelli" hidden></progress></div>
+    <span id="esitoMod" class="nota" aria-live="polite"></span>
+  </div>
+</section>
+
+<section id="sPronta" class="stretta" hidden>
+  <div class="card pieno pila">
+    <div class="fld">
+      <label class="fld-l" for="cartella">Cartella</label>
+      <div class="fld-riga"><input class="inp" id="cartella" autocomplete="off" spellcheck="false"><button type="button" class="btn" id="scegli" aria-label="Scegli la cartella da analizzare">Scegli…</button></div>
+    </div>
+    <div id="resoconto" class="pila" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="sCorso" class="stretta" hidden>
+  <div class="card pieno pila">
+    <div id="punto" class="num"></div>
+    <div class="avanzamento"><progress id="barra" aria-label="Avanzamento dell'analisi"></progress></div>
+    <p class="nota num" id="notaCorso"></p>
+  </div>
+</section>
+
+<section id="sFine" class="stretta" hidden>
+  <div id="errore" class="card pieno errore" role="alert" hidden></div>
+  <div id="esito" class="card"></div>
+  <div id="dettaglio" class="card pieno pila" hidden></div>
+  <div id="schedaEsempi" class="card pieno pila" hidden>
+    <h2 class="scheda-t">Esempi</h2>
+    <div id="esempi"></div>
+  </div>
+</section>
+</main>
+
+<script>
+// Analisi (SPEC §4.9): modelli da scaricare → resoconto → in corso → esito. Il lavoro lo fa il processo aiutante (analisi.rs):
+// continua anche cambiando schermata, e qui si ritrova.
+const { invoke, convertFileSrc } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...figli) => { const e = Object.assign(document.createElement(tag), props); e.append(...figli); return e; };
+const n = (x) => x.toLocaleString('it-IT', { useGrouping: 'always' });
+const conta = (x, uno, tanti) => `${n(x)} ${x === 1 ? uno : tanti}`;
+const nomeFile = (p) => p.split(/[/\\]/).pop();
+// il nucleo dice «sidecar», l'app «file .xmp»
+const xmp = (motivo) => motivo.replaceAll('sidecar', 'file .xmp');
+const maiuscola = (t) => t[0].toUpperCase() + t.slice(1);
+const MOSTRATE = 200; // miniature o righe di un elenco: oltre, la pagina rallenta
+
+// misurato sul Mac mini, dalla lettura alla scrittura; in corso il tempo si ricalcola sulle foto già fatte
+const SECONDI_A_FOTO = 1;
+function durata(s) {
+  const m = Math.max(1, Math.round(s / 60));
+  if (m < 60) return `Circa ${conta(m, 'minuto', 'minuti')}`;
+  const ore = Math.floor(m / 60), resto = Math.round((m % 60) / 5) * 5;
+  return `Circa ${resto === 60 ? conta(ore + 1, 'ora', 'ore') : conta(ore, 'ora', 'ore') + (resto ? ` e ${resto} minuti` : '')}`;
+}
+
+let schermata = '';
+function mostra(id) {
+  if (id !== schermata) scrollTo(0, 0);
+  schermata = id;
+  for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== id;
+  for (const b of document.querySelectorAll('.acts [data-di]')) b.hidden = b.dataset.di !== id;
+  $('stato').textContent = '';
+}
+
+// ---------- pronta: il resoconto prima di partire (D152) ----------
+let giro = 0;
+async function pronta() {
+  mostra('sPronta');
+  if (!$('cartella').value) $('cartella').value = localStorage.getItem('analisi.cartella') || (await invoke('leggi_impostazioni').catch(() => ({}))).archivio || '';
+  await leggi();
+}
+async function leggi() {
+  const mio = ++giro, cartella = $('cartella').value.trim();
+  $('analizza').disabled = true;
+  if (!cartella) { $('resoconto').replaceChildren(el('p', { className: 'nota', textContent: 'Nessuna cartella scelta' })); return; }
+  $('resoconto').replaceChildren(el('p', { className: 'nota', textContent: 'Lettura della cartella…' }));
+  let r;
+  try { r = await invoke('resoconto_analisi', { cartella }); }
+  catch (e) { if (mio === giro) $('resoconto').replaceChildren(el('p', { className: 'errore', textContent: String(e) })); return; }
+  if (mio !== giro) return; // intanto è stata scelta un'altra cartella
+  const saltate = Object.entries(r.saltate), escluse = saltate.reduce((t, [, k]) => t + k, 0), gia = r.foto - r.da_analizzare - r.errori.length;
+  const righe = [];
+  if (!r.foto) righe.push(el('div', { textContent: 'Nessuna foto JPG o TIFF nella cartella' }));
+  else {
+    righe.push(el('div', { textContent: r.da_analizzare
+      ? `${conta(r.da_analizzare, 'foto', 'foto')} da analizzare · ${durata(r.da_analizzare * SECONDI_A_FOTO)}` + (gia > 0 ? ` · ${conta(gia, 'già analizzata', 'già analizzate')}` : '')
+      : `${conta(r.foto, 'foto', 'foto')}, nessuna da analizzare` }));
+    righe.push(el('div', { textContent: r.nuovi ? `Fino a ${conta(r.nuovi, 'file .xmp nuovo', 'file .xmp nuovi')} accanto alle foto` : 'Nessun file .xmp nuovo' }));
+    righe.push(el('p', { className: 'nota', textContent: 'Le foto non vengono modificate' + (escluse ? `. ${conta(escluse, 'esclusa', 'escluse')} dalla scrittura, si trovano comunque in Cerca:` : '') }));
+    if (escluse) righe.push(el('ul', { className: 'motivi nota' }, ...saltate.map(([motivo, k]) => el('li', { textContent: `${maiuscola(xmp(motivo))}: ${n(k)}` }))));
+    if (r.nuovi) righe.push(el('p', { className: 'nota', textContent: 'Se queste foto sono già nel catalogo di darktable senza un file .xmp accanto, non analizzarle: leggendo il .xmp nuovo, darktable può perdere stelle, titolo, parole e sviluppo salvati solo nel catalogo' }));
+  }
+  if (r.errori.length) righe.push(el('p', { className: 'errore', textContent: `${conta(r.errori.length, 'elemento non letto', 'elementi non letti')}: ${r.errori[0]}` }));
+  $('resoconto').replaceChildren(...righe);
+  $('analizza').disabled = !r.foto;
+}
+$('cartella').onchange = leggi;
+$('cartella').oninput = () => { giro++; $('analizza').disabled = true; }; // il resoconto non è più di questa cartella
+$('scegli').onclick = async () => {
+  const p = await invoke('scegli_cartella', { titolo: 'Cartella da analizzare' });
+  if (p) { $('cartella').value = p; leggi(); }
+};
+
+// ---------- in corso ----------
+async function parti(cartella) {
+  localStorage.setItem('analisi.cartella', cartella);
+  avanza({ fatte: 0, totale: 0, creati: 0, caricamento: false, mancano: null });
+  $('ferma').disabled = false;
+  mostra('sCorso');
+  try { await invoke('analizza', { cartella }); }
+  catch (e) { await pronta(); $('stato').textContent = String(e); }
+}
+// Ferma compare dove stava Analizza: il secondo clic di un doppio clic non conta
+$('analizza').onclick = (ev) => ev.pindotDoppio || parti($('cartella').value.trim());
+$('riprendi').onclick = (ev) => ev.pindotDoppio || parti($('cartella').value);
+$('ferma').onclick = (ev) => {
+  if (ev.pindotDoppio) return;
+  $('ferma').disabled = true;
+  $('stato').textContent = 'Fermata al termine della foto in corso…';
+  invoke('ferma_analisi');
+};
+function avanza(a) {
+  $('punto').textContent = a.totale ? `${n(a.fatte)} di ${n(a.totale)} foto` : 'Lettura della cartella…';
+  // ferma, la barra dei modelli in caricamento sembrerebbe un blocco
+  if (a.totale && !a.caricamento) { $('barra').max = a.totale; $('barra').value = a.fatte; } else $('barra').removeAttribute('value');
+  $('notaCorso').textContent = a.caricamento ? 'Preparazione dei modelli: la prima volta può richiedere alcuni minuti'
+    : [a.mancano !== null && a.fatte < a.totale ? durata(a.mancano) : '', conta(a.creati, 'file .xmp creato', 'file .xmp creati'), 'Le foto già analizzate si trovano in Cerca'].filter(Boolean).join(' · ');
+}
+listen('analisi', (ev) => { if (schermata === 'sCorso') avanza(ev.payload); });
+listen('analisi-fine', async () => { const s = await invoke('stato_analisi'); if (s.ultima) fine(s.ultima); });
+
+// ---------- fine ----------
+async function fine(a) {
+  $('cartella').value = a.cartella;
+  mostra('sFine');
+  const interrotta = !!a.errore || (a.fermata && a.avanzamento.fatte < a.avanzamento.totale);
+  $('riprendi').hidden = !interrotta;
+  $('cerca').classList.toggle('pri', !interrotta); // un solo comando giallo
+  $('errore').hidden = !a.errore;
+  $('errore').textContent = a.errore ? `Analisi interrotta: ${a.errore}` : '';
+  $('stato').textContent = interrotta ? (a.errore ? '' : 'Analisi fermata') : 'Analisi terminata';
+  $('dettaglio').hidden = true;
+  const righe = [riga(`${n(a.analizzate)} foto ${a.analizzate === 1 ? 'analizzata' : 'analizzate'} su ${n(a.totale)}`), riga(conta(a.creati, 'file .xmp creato', 'file .xmp creati'))];
+  if (a.aggiornati) righe.push(riga(conta(a.aggiornati, 'file .xmp aggiornato', 'file .xmp aggiornati')));
+  const voce = (v, uno, tanti, titolo) => v.length && righe.push(riga(conta(v.length, uno, tanti), titolo, v));
+  voce(a.escluse, 'esclusa dalla scrittura', 'escluse dalla scrittura', 'Escluse dalla scrittura');
+  voce(a.non_scritte, 'file .xmp non scritto', 'file .xmp non scritti', 'File .xmp non scritti');
+  voce(a.senza_parole.map((foto) => ({ foto })), 'senza parole', 'senza parole', 'Senza parole');
+  voce(a.non_lette, 'non letta', 'non lette', 'Non lette');
+  voce(a.cartelle_non_lette.map((motivo) => ({ motivo })), 'cartella non letta', 'cartelle non lette', 'Cartelle non lette');
+  $('esito').replaceChildren(...righe);
+  $('schedaEsempi').hidden = !a.esempi.length;
+  $('esempi').replaceChildren(...(await tessere(a.esempi.map((x) => x.foto))).map((t, i) => el('div', {}, t, el('p', { className: 'nota', textContent: a.esempi[i].parole.join(', ') }))));
+}
+function riga(testo, titolo, voci) {
+  const d = el('div', { className: 'drow' }, el('div', { className: 'drow-t num', textContent: testo }));
+  if (!voci) return d;
+  const b = el('button', { type: 'button', className: 'btn piccolo', textContent: 'Mostra' });
+  b.setAttribute('aria-label', `Mostra: ${titolo}`);
+  b.setAttribute('aria-expanded', false);
+  b.onclick = () => dettaglio(b, titolo, voci);
+  d.append(b);
+  return d;
+}
+async function tessere(foto) {
+  const mini = await invoke('miniature', { foto }).catch(() => foto.map(() => null));
+  return foto.map((p, i) => el('div', { className: 'miniatura', title: p }, mini[i]
+    ? el('img', { src: convertFileSrc(mini[i], 'mini'), alt: nomeFile(p), loading: 'lazy' })
+    : el('span', { className: 'miniatura-vuota', textContent: nomeFile(p) })));
+}
+let aperto = null;
+async function dettaglio(b, titolo, voci) {
+  const chiudi = b === aperto;
+  if (aperto) { aperto.textContent = 'Mostra'; aperto.setAttribute('aria-expanded', false); }
+  aperto = chiudi ? null : b;
+  $('dettaglio').hidden = chiudi;
+  if (chiudi) return;
+  b.textContent = 'Nascondi'; b.setAttribute('aria-expanded', true);
+  const prime = voci.slice(0, MOSTRATE), figli = [el('h2', { className: 'scheda-t', textContent: titolo })];
+  if (voci.length > MOSTRATE) figli.push(el('p', { className: 'nota', textContent: `Prime ${MOSTRATE} di ${n(voci.length)}` }));
+  $('dettaglio').replaceChildren(...figli);
+  if (titolo === 'Escluse dalla scrittura' || titolo === 'Senza parole') {
+    const perMotivo = Map.groupBy ? Map.groupBy(prime, (v) => v.motivo || '') : prime.reduce((m, v) => m.set(v.motivo || '', [...(m.get(v.motivo || '') || []), v]), new Map());
+    for (const [motivo, v] of perMotivo) {
+      const griglia = el('div', { className: 'miniature' }, ...await tessere(v.map((x) => x.foto)));
+      if (aperto !== b) return; // intanto è stato aperto un altro elenco
+      if (motivo) $('dettaglio').append(el('p', { className: 'nota', textContent: maiuscola(xmp(motivo)) }));
+      $('dettaglio').append(griglia);
+    }
+  } else $('dettaglio').append(el('ul', { className: 'motivi' }, ...prime.map((v) => el('li', {}, ...(v.foto ? [v.foto, el('div', { className: 'nota', textContent: xmp(v.motivo) })] : [v.motivo])))));
+  $('dettaglio').scrollIntoView({ block: 'nearest' });
+}
+$('cerca').onclick = () => { location.href = 'cerca.html'; };
+$('nuova').onclick = pronta;
+
+document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); location.href = 'importa.html'; } });
+
+// si comincia dai modelli (modelli.js dice quanto manca), poi da dove è rimasta l'analisi
+document.addEventListener('modelli', async (ev) => {
+  if (ev.detail.mancano) { mostra('sModelli'); return; }
+  if (schermata && schermata !== 'sModelli') return;
+  const s = await invoke('stato_analisi');
+  if (s.in_corso && s.ultima) { mostra('sCorso'); avanza(s.ultima.avanzamento); } else if (s.ultima) fine(s.ultima); else pronta();
+});
+</script>
+<script src="modelli.js"></script>
+</body>
+</html>
