@@ -1,6 +1,7 @@
 //! Sidecar XMP accanto a una foto: RAW `foto.xmp`, JPG/TIFF/HEIC `foto.jpg.xmp` (SPEC §6).
 //! Tappa 0: solo creazione. Un sidecar che esiste già non si tocca mai (aggiornarlo è lavoro della tappa 2,
 //! come `SidecarXMP.swift` di FotoTag che cambia solo i suoi campi).
+use crate::scrittura::{foglia, usata};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -104,7 +105,11 @@ pub enum Scrittura {
 
 /// Un sidecar è nostro se l'ha scritto Archivista (`x:xmptk="Archivista"`): solo quello si può riscrivere per intero.
 pub fn nostro(p: &Path) -> bool {
-    std::fs::read_to_string(p).is_ok_and(|t| t.contains("x:xmptk=\"Archivista\""))
+    std::fs::read_to_string(p).is_ok_and(|t| e_nostro(&t))
+}
+
+pub(crate) fn e_nostro(testo: &str) -> bool {
+    testo.contains("x:xmptk=\"Archivista\"")
 }
 
 /// Le due liste di parole hanno la sola forma che si sa riscrivere senza perdere niente: un testo, o un Bag di voci semplici.
@@ -120,10 +125,12 @@ fn liste_semplici(doc: &roxmltree::Document) -> bool {
     })
 }
 
+const DI_ALTRO_PROGRAMMA: &str = "hanno già un sidecar di un altro programma";
+
 /// Perché accanto a questa foto non si scrive, se c'è un motivo: vale per le parole mie e per quelle dell'Analisi.
 pub fn motivo_per_saltare(foto: &Path) -> std::io::Result<Option<&'static str>> {
     if proprietario(&percorso(foto)) == Proprietario::DiAltri {
-        return Ok(Some("hanno già un sidecar di un altro programma"));
+        return Ok(Some(DI_ALTRO_PROGRAMMA));
     }
     crate::incorporati::motivo_per_saltare(foto)
 }
@@ -140,6 +147,9 @@ pub fn scrivi(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Resu
         return crea(foto, parole, gerarchia).map(|_| Scrittura::Creato);
     }
     let (attuale, visto) = crate::xmp::leggi_sidecar(&p)?;
+    if !e_nostro(&attuale) {
+        return Ok(Scrittura::Saltato(DI_ALTRO_PROGRAMMA)); // arrivato dopo il primo controllo
+    }
     let Ok(doc) = roxmltree::Document::parse(&attuale) else {
         // nostro ma troncato (la strada senza collegamenti fisici non è atomica: disco pieno, scheda estratta): si finisce di
         // scrivere solo se ciò che c'è è l'inizio di ciò che scriveremmo adesso, se no potrebbe contenere altro
@@ -162,13 +172,12 @@ pub fn scrivi(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Resu
         return Ok(DI_ALTRI);
     }
     let (mie, altre): (Vec<String>, Vec<String>) = fam.iter().cloned().partition(|r| r.starts_with("Mie|"));
-    let foglia = |r: &String| r.rsplit('|').next().unwrap_or(r).to_string();
-    // le parole di un ramo altrui servono tutte, anche quelle a metà («Luoghi|Italia|Firenze»); fra gli altri rami ci sono
-    // quelli dell'Analisi, che conta «Caffè» e «caffè» come la stessa parola
-    let uguale = |s: &str| crate::xmp::nfc(s).to_lowercase();
-    let altre: Vec<String> = altre.iter().flat_map(|r| r.split('|')).map(uguale).collect();
+    // le parole di un ramo altrui servono tutte, anche quelle a metà («Luoghi|Italia|Firenze»); di un ramo messo
+    // dall'Analisi serve solo l'ultima, l'unica che ha scritto in `dc:subject`
+    let messe = leggi_lista(&attuale, NS_ARCHIVISTA, "messe").map_err(errore)?;
+    let pezzi: Vec<&str> = altre.iter().flat_map(|r| if messe.contains(r) { vec![foglia(r)] } else { r.split('|').collect() }).collect();
     // shortcut: una parola solo in `dc:subject` e uguale a una mia non si distingue da quella mia; va via con lei
-    let mie_p: Vec<String> = mie.iter().map(foglia).filter(|x| !altre.contains(&uguale(x))).collect();
+    let mie_p: Vec<String> = mie.iter().map(|r| foglia(r).to_string()).filter(|x| !usata(x, pezzi.iter().copied(), &sogg)).collect();
     let nuove = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
     let nuovo = modifica(&attuale, &[
         Campo { ns: NS_DC, prefisso: "dc", nome: "subject", valore: Some(Valore::Bag(unisci(&sogg, &mie_p, &nuove(parole)))) },

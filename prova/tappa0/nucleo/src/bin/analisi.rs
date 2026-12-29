@@ -6,7 +6,7 @@
 use nucleo::analisi::{foto_da_analizzare, Riconoscitore};
 use nucleo::sidecar::{self, Scrittura};
 use std::collections::{BTreeMap, HashSet};
-use std::io::Write;
+use std::io::{Seek, SeekFrom, Write};
 use std::path::Path;
 use std::time::Instant;
 
@@ -53,9 +53,10 @@ fn prova() -> Result<(), String> {
     // una riga tagliata da un'interruzione non finisce con «a capo»: non conta, e la foto si rifà
     let intere = prima.rfind('\n').map_or(0, |i| i + 1);
     let gia: HashSet<&str> = prima[..intere].lines().filter_map(|l| l.split('\t').next()).collect();
-    let mut out = std::fs::OpenOptions::new().create(true).append(true).open(risultati).map_err(|e| e.to_string())?;
-    out.set_len(intere as u64).map_err(|e| e.to_string())?;
-    if prima.is_empty() {
+    // `write` e non `append`: su Windows un file aperto in coda non si può accorciare
+    let mut out = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(risultati).map_err(|e| e.to_string())?;
+    out.set_len(intere as u64).and_then(|_| out.seek(SeekFrom::End(0))).map_err(|e| e.to_string())?;
+    if intere == 0 {
         writeln!(out, "{testata}").map_err(|e| e.to_string())?;
     }
 

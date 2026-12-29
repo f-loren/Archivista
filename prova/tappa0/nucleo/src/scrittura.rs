@@ -2,7 +2,7 @@
 //! sidecar stesso (`archivista:trovate`, `archivista:messe`), non nel database: così vale anche se la foto si sposta,
 //! si copia, si riesporta, o se il database si perde. Nel dubbio una parola è di chi usa il file, e resta.
 use crate::dizionario::Dizionario;
-use crate::sidecar::{motivo_per_saltare, Scrittura};
+use crate::sidecar::{e_nostro, motivo_per_saltare, Scrittura};
 use crate::xmp::{aggiorna_con, leggi_lista, nfc, Aggiornamento, Campo, Valore, NS_ARCHIVISTA, NS_DC, NS_LR};
 use std::path::Path;
 
@@ -23,6 +23,12 @@ fn ha(lista: &[String], v: &str) -> bool {
 /// Come `ha`, ma «Albero» scritto a mano conta come «albero»: non si aggiunge un quasi doppione.
 fn ha_simile(lista: &[String], v: &str) -> bool {
     lista.iter().any(|x| nfc(x).to_lowercase() == nfc(v).to_lowercase())
+}
+
+/// La parola `p` di `dc:subject` serve ancora a uno di questi pezzi di ramo. «Albero» regge anche «albero», ma non quando
+/// in `soggetti` ci sono tutte e due: lì ognuno ha la sua, e quella che nessuno usa resterebbe orfana.
+pub(crate) fn usata<'a>(p: &str, mut pezzi: impl Iterator<Item = &'a str>, soggetti: &[String]) -> bool {
+    pezzi.any(|x| nfc(x) == nfc(p) || nfc(x).to_lowercase() == nfc(p).to_lowercase() && !ha(soggetti, x))
 }
 
 /// I campi da scrivere, dato il sidecar com'è adesso e le parole trovate nella foto.
@@ -62,7 +68,7 @@ fn campi(xmp: &str, trovate: &[(String, String)]) -> Result<Vec<Campo<'static>>,
             continue;
         }
         fam.retain(|x| nfc(x) != nfc(&r));
-        if !fam.iter().any(|x| nfc(foglia(x)).to_lowercase() == nfc(p).to_lowercase()) {
+        if !usata(p, fam.iter().map(|x| foglia(x)), &sogg) {
             sogg.retain(|x| nfc(x) != nfc(p)); // se no la usa un altro ramo («Mie|albero»)
         }
     }
@@ -100,7 +106,11 @@ pub fn scrivi(d: &Dizionario, foto: &Path, ids: &[String]) -> std::io::Result<Sc
         return Ok(Scrittura::Saltato(motivo));
     }
     let trovate = nomi(d, ids);
-    Ok(match aggiorna_con(foto, |xmp| campi(xmp, &trovate))? {
+    let campi = |xmp: &str| {
+        // `motivo_per_saltare` ha guardato prima di leggere la foto: intanto può essere arrivato il file di un altro programma
+        if e_nostro(xmp) { campi(xmp, &trovate) } else { Err("il sidecar è cambiato durante la scrittura: non lo tocco".into()) }
+    };
+    Ok(match aggiorna_con(foto, campi)? {
         Aggiornamento::Creato => Scrittura::Creato,
         Aggiornamento::Aggiornato => Scrittura::Aggiornato,
         Aggiornamento::Invariato => Scrittura::Invariato,
@@ -350,6 +360,37 @@ mod test {
         std::fs::write(&foto, b"\xff\xd8\xff\xe1\0\x22Exif\0\0II*\0\x08\0\0\0\x01\0\x46\x47\x03\0\x01\0\0\0\x04\0\0\0\0\0\0\0\xff\xda\0\x02").unwrap();
         assert_eq!(scrivi(&d, &foto, &ids).unwrap(), Scrittura::Saltato(crate::incorporati::DATI));
         assert!(!sc.exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn una_parola_mia_tolta_non_resta_orfana() {
+        let d = Dizionario::leggi(include_str!("../../../../Risorse/dizionario.json")).unwrap();
+        let dir = std::env::temp_dir().join(format!("archivista-orfana-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let foto = dir.join("a.jpg");
+        std::fs::write(&foto, b"\xff\xd8\xff\xda\0\x02").unwrap();
+        let sc = crate::sidecar::percorso(&foto);
+        let ids = ["tree".to_string()];
+        let (albero, ramo) = nomi(&d, &ids).remove(0);
+        // una parola mia uguale a un pezzo del ramo dell'Analisi, o alla sua foglia con un'altra maiuscola
+        for mia in [ramo.split('|').next().unwrap(), "Albero"] {
+            let mio = format!("Mie|{mia}");
+            for analisi_prima in [false, true] {
+                scrivi(&d, &foto, &ids).unwrap();
+                crate::sidecar::scrivi(&foto, &[mia], &[&mio]).unwrap();
+                if analisi_prima {
+                    scrivi(&d, &foto, &[]).unwrap(); // l'Analisi lascia cadere «albero» mentre la mia c'è ancora
+                    assert_eq!(c(&std::fs::read_to_string(&sc).unwrap())[0], [mia]);
+                }
+                crate::sidecar::scrivi(&foto, &[], &[]).unwrap();
+                let resta: &[&str] = if analisi_prima { &[] } else { &[&albero] };
+                assert_eq!(c(&std::fs::read_to_string(&sc).unwrap())[0], resta, "{mia}");
+                scrivi(&d, &foto, &[]).unwrap();
+                assert_eq!(c(&std::fs::read_to_string(&sc).unwrap()), [vec![], vec![], Vec::<String>::new()], "{mia}");
+                std::fs::remove_file(&sc).unwrap();
+            }
+        }
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
