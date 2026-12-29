@@ -154,7 +154,19 @@ fn cerca(descs: &[Node], ns: &str, nome: &str, esatto: bool) -> (Vec<Dove>, Vec<
 /// in tutti gli rdf:Description. Il testo semplice si legge senza spazi attorno, come FotoTag.
 pub fn leggi_lista(xmp: &str, ns: &str, nome: &str) -> Result<Vec<String>, String> {
     let doc = analizza(xmp)?;
-    Ok(cerca(&descrizioni(&doc)?, ns, nome, false).1.into_iter().map(|(_, t)| t).collect())
+    let descs = descrizioni(&doc)?;
+    let del_campo = |e: &Node| e.is_element() && e.tag_name().namespace() == Some(ns) && e.tag_name().name() == nome;
+    let semplice = |e: Node| {
+        let mut figli = e.children().filter(|c| c.is_element());
+        figli.all(|c| ["Bag", "Seq", "Alt"].iter().any(|n| e_rdf(&c, n)) && c.children().filter(|l| l.is_element()).all(|l| {
+            e_rdf(&l, "li") && !l.children().any(|x| x.is_element()) && l.attributes().all(|a| a.namespace() == Some(NS_XML))
+        }))
+    };
+    if !descs.iter().flat_map(|d| d.children()).filter(del_campo).all(semplice) {
+        // letta come testo sarebbe vuota, e riscrivere il campo la perderebbe
+        return Err(format!("{nome}: ha voci che non sono semplici parole"));
+    }
+    Ok(cerca(&descs, ns, nome, false).1.into_iter().map(|(_, t)| t).collect())
 }
 
 /// Come `leggi_lista` ma con la lingua di ogni voce (`xml:lang`, `x-default` se manca): per un campo Alt.
@@ -527,6 +539,12 @@ fn crea_nuovo(p: &Path, testo: &str) -> io::Result<()> {
 /// Se nulla cambia il file non si riscrive (la data di modifica resta). Un sidecar illeggibile o non UTF-8 è un errore e resta com'è.
 // shortcut: un sidecar che è un collegamento simbolico viene sostituito da un file vero; da rivedere se qualcuno li usa.
 pub fn aggiorna(foto: &Path, campi: &[Campo]) -> io::Result<Aggiornamento> {
+    aggiorna_con(foto, |_| Ok(campi.to_vec()))
+}
+
+/// Come `aggiorna`, ma i campi si decidono dal testo del sidecar appena letto: se il file cambia fra quella lettura e la
+/// scrittura è un errore, quindi una parola messa nel frattempo da un altro programma non si perde.
+pub fn aggiorna_con<'a>(foto: &Path, campi: impl FnOnce(&str) -> Result<Vec<Campo<'a>>, String>) -> io::Result<Aggiornamento> {
     if !foto.is_file() {
         return Err(Error::new(ErrorKind::NotFound, format!("{}: la foto non c'è", foto.display())));
     }
@@ -536,7 +554,7 @@ pub fn aggiorna(foto: &Path, campi: &[Campo]) -> io::Result<Aggiornamento> {
         Err(e) if e.kind() == ErrorKind::NotFound => (VUOTO.to_string(), None),
         Err(e) => return Err(e),
     };
-    let nuovo = modifica(&attuale, campi).map_err(|m| Error::new(ErrorKind::InvalidData, format!("{}: {m}", p.display())))?;
+    let nuovo = campi(&attuale).and_then(|c| modifica(&attuale, &c)).map_err(|m| Error::new(ErrorKind::InvalidData, format!("{}: {m}", p.display())))?;
     if nuovo == attuale {
         return Ok(Aggiornamento::Invariato); // anche con il sidecar assente: nulla da scrivere, nessun file vuoto
     }

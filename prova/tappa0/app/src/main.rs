@@ -182,7 +182,7 @@ fn scrivi_tutti(app: &tauri::AppHandle) -> Result<EsitoScrittura, String> {
         let (p1, g1): (Vec<&str>, Vec<&str>) = (parole.iter().map(String::as_str).collect(), gerarchia.iter().map(String::as_str).collect());
         match nucleo::sidecar::scrivi(foto, &p1, &g1) {
             Ok(nucleo::sidecar::Scrittura::Creato) => esito.creati += 1,
-            Ok(nucleo::sidecar::Scrittura::Aggiornato) => esito.aggiornati += 1,
+            Ok(nucleo::sidecar::Scrittura::Aggiornato | nucleo::sidecar::Scrittura::Invariato) => esito.aggiornati += 1,
             Ok(nucleo::sidecar::Scrittura::Saltato(motivo)) => esito.saltati.entry(motivo).or_default().push(foto.display().to_string()),
             Err(e) => esito.errori.push(format!("{}: {e}", foto.display())),
         }

@@ -1,5 +1,5 @@
 //! La scelta delle parole: probabilità SigLIP, soglia, massimo 8, voci nascoste escluse. Niente modelli qui.
-use nucleo::dizionario::Dizionario;
+use crate::dizionario::Dizionario;
 use std::collections::HashMap;
 
 /// Dal model.safetensors di google/siglip2-base-patch16-384 (rev. f775b65a), tensori `logit_scale` e `logit_bias`
@@ -27,7 +27,7 @@ pub fn frasi(d: &Dizionario) -> Vec<(&str, &str)> {
 pub fn probabilita_per_voce(frasi: &[(&str, &[f32])], impronta: &[f32]) -> HashMap<String, f32> {
     let mut m: HashMap<String, f32> = HashMap::new();
     for (id, v) in frasi {
-        let p = probabilita(nucleo::siglip::coseno(v, impronta));
+        let p = probabilita(crate::siglip::coseno(v, impronta));
         let e = m.entry(id.to_string()).or_insert(p);
         *e = e.max(p);
     }
@@ -53,6 +53,31 @@ pub fn componi(mut scelte: Vec<(String, f32)>, accese: &[String], prob: &HashMap
         }
     }
     scelte
+}
+
+/// Le frasi `siglip` del dizionario si codificano una volta; il risultato resta su disco con versione e impronta delle frasi nel nome.
+// shortcut: la cache non sa se cambia il modello (revisione fissa nel codice); se cambia, cambiare il nome qui.
+pub fn codifica_frasi(s: &mut crate::siglip::Siglip, d: &Dizionario, modelli: &std::path::Path) -> Result<Vec<(String, Vec<f32>)>, String> {
+    use sha2::Digest;
+    const DIM: usize = 768;
+    let elenco = frasi(d);
+    // l'impronta delle frasi nel nome: una frase cambiata senza cambiare la versione del dizionario rifà la cache
+    let firma = sha2::Sha256::digest(elenco.iter().flat_map(|(id, f)| [*id, "\t", *f, "\n"]).collect::<String>());
+    let cache = modelli.join(format!("frasi-{}-{}-{:x}.bin", d.versione, elenco.len(), firma).replace(|c: char| c == '/', "_"));
+    if let Ok(b) = std::fs::read(&cache) {
+        if b.len() == elenco.len() * DIM * 4 {
+            let f = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect::<Vec<_>>();
+            return Ok(elenco.iter().zip(f.chunks_exact(DIM)).map(|((id, _), v)| (id.to_string(), v.to_vec())).collect());
+        }
+    }
+    let r = elenco.iter().map(|(id, fr)| Ok((id.to_string(), s.testo(fr)?))).collect::<Result<Vec<_>, String>>()?;
+    let tmp = cache.with_extension("part");
+    let dati: Vec<u8> = r.iter().flat_map(|(_, v)| v.iter().flat_map(|x| x.to_le_bytes())).collect();
+    // la cache è un'ottimizzazione: se non si scrive, si va avanti
+    if let Err(e) = std::fs::write(&tmp, dati).and_then(|_| std::fs::rename(&tmp, &cache)) {
+        eprintln!("cache delle frasi non scritta: {e}");
+    }
+    Ok(r)
 }
 
 #[cfg(test)]

@@ -1,11 +1,10 @@
 //! Archivista server: un servizio HTTP senza schermo che dà l'impronta SigLIP di una foto o di una frase e le parole del dizionario.
 //! Contratto: rotte /stato, /foto, /testo (docs/SPEC.md, §6 bis).
-mod parole;
+
 mod scarica;
 
-use nucleo::{dizionario::Dizionario, interprete::Regole, siglip::Siglip, specialisti::{self, Specialisti}};
+use nucleo::{parole, dizionario::Dizionario, interprete::Regole, siglip::Siglip, specialisti::{self, Specialisti}};
 use serde::{Deserialize, Serialize};
-use sha2::Digest;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -14,7 +13,6 @@ use std::time::Instant;
 const MODELLO: &str = "siglip2-base-patch16-384";
 const MAX_FOTO: u64 = 64 << 20;
 const MAX_FRASE: usize = 200;
-const DIM: usize = 768;
 const SOGLIA_DEFAULT: f32 = 0.01;
 
 /// Dove l'immagine del server tiene YOLOv8s-OIV7 (non si scarica: lo esporta esporta_oiv7.sh durante la costruzione).
@@ -105,33 +103,9 @@ fn prepara(modelli: &Path) -> Result<Pronto, String> {
     let (dizionario, regole) = (Dizionario::leggi(json)?, Regole::leggi(json)?);
     let t = Instant::now();
     let siglip = Mutex::new(siglip);
-    let frasi = codifica_frasi(&siglip, &dizionario, modelli)?;
+    let frasi = parole::codifica_frasi(&mut siglip.lock().unwrap(), &dizionario, modelli)?;
     eprintln!("{} frasi del dizionario pronte in {:.1} s", frasi.len(), t.elapsed().as_secs_f32());
     Ok(Pronto { siglip, specialisti: Mutex::new(specialisti), regole, dizionario, frasi })
-}
-
-/// Le frasi `siglip` del dizionario si codificano una volta; il risultato resta su disco con versione e impronta delle frasi nel nome.
-// shortcut: la cache non sa se cambia il modello (revisione fissa nel codice); se cambia, cambiare il nome qui.
-fn codifica_frasi(siglip: &Mutex<Siglip>, d: &Dizionario, modelli: &Path) -> Result<Vec<(String, Vec<f32>)>, String> {
-    let elenco = parole::frasi(d);
-    // l'impronta delle frasi nel nome: una frase cambiata senza cambiare la versione del dizionario rifà la cache
-    let firma = sha2::Sha256::digest(elenco.iter().flat_map(|(id, f)| [*id, "\t", *f, "\n"]).collect::<String>());
-    let cache = modelli.join(format!("frasi-{}-{}-{:x}.bin", d.versione, elenco.len(), firma).replace(|c: char| c == '/', "_"));
-    if let Ok(b) = std::fs::read(&cache) {
-        if b.len() == elenco.len() * DIM * 4 {
-            let f = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect::<Vec<_>>();
-            return Ok(elenco.iter().zip(f.chunks_exact(DIM)).map(|((id, _), v)| (id.to_string(), v.to_vec())).collect());
-        }
-    }
-    let mut s = siglip.lock().unwrap();
-    let r = elenco.iter().map(|(id, fr)| Ok((id.to_string(), s.testo(fr)?))).collect::<Result<Vec<_>, String>>()?;
-    let tmp = cache.with_extension("part");
-    let dati: Vec<u8> = r.iter().flat_map(|(_, v)| v.iter().flat_map(|x| x.to_le_bytes())).collect();
-    // la cache è un'ottimizzazione: se non si scrive, si va avanti
-    if let Err(e) = std::fs::write(&tmp, dati).and_then(|_| std::fs::rename(&tmp, &cache)) {
-        eprintln!("cache delle frasi non scritta: {e}");
-    }
-    Ok(r)
 }
 
 fn gestisci(mut rq: tiny_http::Request) {
