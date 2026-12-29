@@ -170,10 +170,10 @@ Un'app per fotografi, digitale e pellicola, da pubblicare: nasce dall'unione di 
 ### Passata delle parole mie
 - posto: Mac principale o portatile
 - ramo: quando vuoi
-- fa: Scegli una cartella o una raccolta e fino a 7 parole tue, poi lavori una parola alla volta: sì, no o dubbio. Dopo i primi sì l'app propone le foto che somigliano; nel sidecar va solo ciò che confermi.
+- fa: Scegli una cartella o una raccolta e fino a 7 parole tue, poi lavori una parola alla volta sulla stessa griglia di Cerca: il clic seleziona, i pulsanti o i tasti S, D, N rispondono sì, dubbio o no. Le stesse risposte si danno anche mentre cerchi. Dopo i primi sì l'app propone le foto che somigliano; nel sidecar va solo ciò che confermi.
 - dietro: Ricorda le risposte e quali parole sono già passate su quale cartella
 - schermata: Passata
-- decisioni: D112, D113, D123, D126
+- decisioni: D112, D113, D123, D126, D166, D167
 
 ### Raccolta
 - posto: Mac principale o portatile
@@ -284,7 +284,7 @@ Un'app per fotografi, digitale e pellicola, da pubblicare: nasce dall'unione di 
 - scelte: Torna a Risultati e scegli qualche foto.
 
 ### Passata
-- descrizione: Una griglia con la parola in alto e le foto proposte per prime. Mockup: docs/mockup/passata.html.
+- descrizione: La stessa griglia di Cerca, con la parola in alto e le foto proposte per prime (D167). Mockup del 12/12, coi gesti di allora: docs/mockup/passata.html.
 
 ## Decisioni
 - Le D sono nella tabella di docs/INTENZIONI.md
