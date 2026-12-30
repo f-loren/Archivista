@@ -302,6 +302,8 @@ La schermata «**Parole mie**» (D172): le parole divise per gruppo, i sì nel t
 
 Le funzioni pesanti valutate il 21/12 restano tutte dopo la v0.1 (D159). Fra queste la **Tavola della raccolta** (D160): due viste, Griglia e Tavola; sulla tavola le foto si spostano, si ingrandiscono, si mettono sopra o sotto, si bloccano, F inquadra tutto; la posizione di ogni foto si scrive nel suo sidecar in un campo `archivista:`, come `Serie|nome` (D103); niente testi liberi.
 
+Il «**Quoziente Archivista**» (D175-D177): nel pannello della foto, voci separate e col nome del modello, senza totale né media; i modelli possono guardare tutto l'archivio (D180). Le stesse voci servono a **ordinare** le foto (D178), poi a proporre **abbinamenti** per una raccolta (D179).
+
 ### v0.3: la pubblicazione
 Inglese completo, ricerca sui marchi per il nome (D98; nome e repository pubblico già fatti, D117), firma e notarizzazione, installazione su un computer pulito per ognuno dei tre sistemi. Distribuzione: Release su GitHub con gli installatori creati dal workflow, dalla v0.0.1 (D122, supera D56 e D64); restano da decidere firma e notarizzazione (Aperta 12).
 
