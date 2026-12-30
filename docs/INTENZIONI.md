@@ -106,6 +106,11 @@ Le decisioni D1-D96, dell'epoca FotoTag, sono in `docs/archivio/decisioni-fotota
 | 172 | 2026-12-29 | Schermata «Parole mie» | Una schermata per rivedere le proprie parole: divise per gruppo, coi sì nel tempo, le risposte cambiate e il ripasso. Arriva dopo la v0.1. | Card dell'autore 29/12, la stessa di D171. D125, D127, D148; la riga di ripasso all'Inizio (D148) resta com'è |
 | 173 | 2026-12-29 | Icona | Una A fatta con due stampe, una di vetro, e una parola gialla al posto della traversa. Fino a 64 px una versione senza punti e con la lettera più spessa. Disegno in `prova/tappa0/app/icons/sorgenti/`. | L'autore 29/12, scelta fra tre proposte e l'icona di FotoTag. Sostituisce D23. |
 | 174 | 2026-12-29 | Aprire una cartella: il conto | In alto a destra il numero di foto e, se le miniature si sono fatte adesso, quante al secondo («320 foto · 76 foto/s»); se erano già pronte solo il numero. Niente millisecondi. | L'autore 29/12: «al massimo quante foto/s» |
+| 175 | 2026-12-29 | Quoziente Archivista | Il pannello della foto ha voci separate che descrivono, mai un voto né un totale: vicinanza alle scelte, rarità, uso, resa, profondità, inquadratura, luce, colore, gusto secondo quattro modelli, composizione, complessità, ricordabilità, emozione. Spento di base; ogni voce ha il suo interruttore. Su computer è una colonna a tutta altezza. Dopo la v0.1. | L'autore 29/12 («non metterei un voto», «mettile tutte dentro»), mockup approvato. ResMem (ricordabilità) ha una licenza non commerciale: avviso di D111 |
+| 176 | 2026-12-30 | Pluralità di visioni | Su gusto e valore di una foto l'app mostra più punti di vista, uno accanto all'altro e col nome del modello. Non li riduce a una media, non dice quale ha ragione, e quando non concordano lo fa vedere. | L'autore 30/12 («annotarlo esplicitamente, è importante una pluralità di visioni su queste cose»). Nella prova su 59 scansioni i modelli ordinano le foto in modi molto diversi. Precisa D175 |
+| 177 | 2026-12-30 | Tutti i modelli | Restano tutti gli otto modelli provati: ScoreLens, Q-ReAlign Pro, aesthetic-scorer, ArtiMuse, ResMem, Depth Anything V2, CinemaCLIP, SigLIP 2. | L'autore 30/12, dopo la prova («hanno ragione, riconosco i diversi aspetti apprezzati. Li terrei tutti»). Su quali foto girano i due grandi (Q-ReAlign Pro, ArtiMuse): Aperta |
+| 178 | 2026-12-30 | Ordinare secondo ogni modello | Le foto si ordinano secondo ciascuna voce del Quoziente, in un verso e nell'altro. L'ordine è solo una vista: non cambia l'ordine a mano di una raccolta (D144). Dopo la v0.1. | L'autore 30/12 («ordinare le foto secondo ogni valutazione di modello»). La vista «Confronto», una riga per modello con le stesse foto, e la regola su D144 sono proposte, da confermare |
+| 179 | 2026-12-30 | Abbinamenti | Dalle voci nascono proposte di coppie di foto (affini, opposte, dove i modelli non concordano) da mettere in una raccolta, per un carosello o una mostra. È il passo dopo D178. | L'autore 30/12 («sistema di pairing per creare un carosello o una mostra»). Le regole delle coppie sono proposte, da confermare. Prepara la raccolta e la Tavola (D160); non pubblica (D74) |
 
 ## Alternative scartate
 
@@ -149,6 +154,8 @@ Proposte fatte al posto dell'autore, da confermare o da decidere.
 18. Chiusa da D169. Era: come si segna ciò che è pubblicato (D127).
 19. Chiusa da D168. Era: parole mie senza aspetto, come «da stampare» (D125).
 20. Chiusa da D171 e D172. Era: proposte dello studio UX del 29/12 non ancora confermate.
+21. **Modelli grandi, su quali foto** (D177): Q-ReAlign Pro e ArtiMuse insieme hanno chiesto circa 48 secondi a foto nelle varianti più veloci provate, i leggeri circa 9 (stima). Su tutto l'archivio o solo sulle foto scelte e sulle raccolte?
+22. **Ordinare e abbinare** (D178, D179), proposte del mockup da confermare: vista «Confronto», ordine che non tocca quello a mano, regole delle coppie.
 
 ## Nebbia
 
