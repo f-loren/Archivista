@@ -6,7 +6,8 @@
   - [x] Review in contesto pulito: 10 rilievi, tutti corretti e rifatti in Chromium; le correzioni non sono state riviste
   - [ ] Prova nell'app vera sul Mac: non fatta, il Mac mini il 29/12 non era utilizzabile
 - Non fatto: voci di menu per le risposte (l'app non ha ancora menu suoi); le parole riconosciute della foto nel pannello
-- Prossimo passo: prova dell'autore, poi decide lui se unire
+- PR 21 unita il 30/12 su richiesta dell'autore
+- Prossimo passo: due review indipendenti di UX e interfaccia, una di Gemini e una di Astra (richiesta dell'autore del 30/12): nessuna delle due vede l'altra né le nostre conclusioni; poi si confrontano. Insieme, la prova sul Mac
 
 ## Consegna 2026-12-29 (thread «Provare vetro, luce e colore su Archivista»)
 - Stato: ramo `claude/vetro`, da `main` 2f2535d. PindotUI 2026.12.15 e aspetto «Vetro» in Cerca, Raccolta e Passata; i gesti non cambiano. Regole in docs/DESIGN.md
@@ -53,6 +54,7 @@
 - Prossimo passo: la prova sul Mac mini
 
 ## Da fare per la v0.1
+- Due review indipendenti di UX e interfaccia, Gemini e Astra, su Cerca, Raccolta e Passata (PR 21); poi il confronto fra le due
 - Importa: selezione a rettangolo, «Stacca le selezionate», scatto vuoto in Dividi, «Cerca fra le foto importate», data di scatto senza leggere il RAW intero
 - Cerca e Risultati: Non è questo, foto grande con Spazio, Trova simili, Mescola, «n risultati più deboli» e SigLIP per le parole fuori dizionario, blocchi vecchi coi profili in Per sessione
 - Voci di menu per ogni comando (SPEC §2, regola 9): l'app non ne ha ancora; comprese le risposte Sì, Dubbio, No
