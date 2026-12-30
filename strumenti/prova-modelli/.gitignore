@@ -1,0 +1,13 @@
+# foto, pagine e pesi non vanno mai nel repository
+*
+!.gitignore
+!LEGGIMI.md
+!avvia.sh
+!*.py
+!requisiti.txt
+foto*/
+out*/
+m/
+v/
+tmp/
+llama/
