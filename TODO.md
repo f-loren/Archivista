@@ -1,3 +1,14 @@
+## Consegna 2026-12-30 (notte, ramo `notte/2026-12-30`)
+- Stato: ramo partito da `main` 570e157, non unito né inviato. Le consegne qui sotto restano aperte
+- Checklist:
+  - [x] Importa: pellicola, ISO, sviluppo e diluizione scritti nel sidecar di ogni scansione copiata, nell'archivio e nella copia di sicurezza (D145); prima si chiedevano e restavano solo nel registro → `Dettagli::rami` e `Blocco::scrivi_dati` in `nucleo/src/importa.rs`, `scrivi_rami` in `nucleo/src/sidecar.rs`
+  - [x] Sul Mac mini: nucleo 153 passati e 2 ignorati, l'app compila; scritta di fine copia provata in Chrome con risposte finte
+  - [ ] Nell'app vera: un rullino finto importato e i suoi `.xmp` letti con darktable o Lightroom
+- Già verificato (non rileggere): JPG e TIFF con dati propri dentro si saltano e a fine copia l'app dice quante foto e perché (D163); un RAW si scrive senza guardare dentro, perché `incorporati` non lo legge; un DNG si salta
+- Decisioni nuove: nessuna
+- Proposte aperte (in attesa del sì): va bene scrivere accanto ai RAW (DNG esclusi) senza controllare i dati che hanno dentro? Unire le notti del 27, 28 e 29/12
+- Prossimo passo: gli stessi dati nei sidecar delle conversioni arrivate dopo (D145), e anno e luogo (D143)
+
 ## Consegna 2026-12-29 (thread «Provare vetro, luce e colore su Archivista»)
 - Stato: ramo `claude/vetro`, da `main` 2f2535d. PindotUI 2026.12.15 e aspetto «Vetro» in Cerca, Raccolta e Passata; i gesti non cambiano. Regole in docs/DESIGN.md
 - Checklist:
@@ -48,6 +59,7 @@
 - Griglia unica di Cerca e Passata, dopo il vetro (D166-D168, D171; SPEC §4.12, criteri 26-29): il clic seleziona, pulsanti e tasti S, D, N; gruppo «Uso»
 - Raccolta: `Serie|nome` nei sidecar (D103, criterio 16), zip (D144), nota (D146), «n foto nuove corrispondono»
 - Analisi: ore di lavoro (D154), finestra chiusa (D155), conto per pellicola, digitali e lavoro, parole tolte altrove senza rifare l'analisi (D151)
+- Dati del rullino: nei sidecar delle conversioni arrivate dopo (D145), anno e luogo (D143), cercabili in Cerca
 - HEIC con libheif (D158); importazione del database di FotoTag (SPEC §7); le altre funzioni D131-D160
 - Prova del gusto sulle foto dell'autore, poi leggere le tabelle `risposte` e `passate` (criterio 23; decide D128)
 - Prova senza Vision sulle 200 foto (criterio 13): le foto stanno sul disco esterno, oggi non collegabile
