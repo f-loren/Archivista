@@ -192,6 +192,29 @@ pub fn scrivi(foto: &Path, parole: &[&str], gerarchia: &[&str]) -> std::io::Resu
     Ok(Scrittura::Aggiornato)
 }
 
+/// Aggiunge rami di dati certi (non parole riconosciute) al sidecar accanto alla foto, ognuno anche come parola semplice (D145);
+/// ciò che c'è già resta. `Some`: il motivo per cui la foto si salta.
+/// Un RAW si scrive senza guardare dentro: `incorporati` non lo legge, e il suo sidecar è il posto previsto da SPEC §6.
+/// Non un DNG: Lightroom ci scrive dentro parole e stelle, e il sidecar potrebbe nasconderle (D163).
+pub fn scrivi_rami(foto: &Path, rami: &[String]) -> std::io::Result<Option<&'static str>> {
+    let motivo = if !crate::importa::e_raw(foto) || crate::importa::estensione(foto) == "dng" {
+        motivo_per_saltare(foto)?
+    } else {
+        (proprietario(&percorso(foto)) == Proprietario::DiAltri).then_some(DI_ALTRO_PROGRAMMA)
+    };
+    if motivo.is_some() {
+        return Ok(motivo);
+    }
+    let parole: Vec<String> = rami.iter().map(|r| foglia(r).to_string()).collect();
+    crate::xmp::aggiorna_con(foto, |t| {
+        Ok(vec![
+            Campo { ns: NS_DC, prefisso: "dc", nome: "subject", valore: Some(Valore::Bag(unisci(&leggi_lista(t, NS_DC, "subject")?, &[], &parole))) },
+            Campo { ns: NS_LR, prefisso: "lr", nome: "hierarchicalSubject", valore: Some(Valore::Bag(unisci(&leggi_lista(t, NS_LR, "hierarchicalSubject")?, &[], rami))) },
+        ])
+    })?;
+    Ok(None)
+}
+
 #[cfg(test)]
 mod test {
     use super::*;

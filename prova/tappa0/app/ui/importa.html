@@ -501,6 +501,7 @@ async function copia(r) {
     const fuori = scheda ? scheda.foto.filter((f) => esclusi.has(f.chiave)).length : 0;
     $('cStato').textContent = `${e.copiati} copie verificate` + (e.gia_presenti ? `, ${e.gia_presenti} già presenti e uguali` : '') +
       (fuori ? ` · ${fuori === 1 ? '1 foto non importata resta' : `${fuori} foto non importate restano`} solo sulla scheda` : '');
+    for (const [motivo, n] of Object.entries(e.senza_dati)) $('cStato').textContent += ` · dati del rullino non scritti per ${n} foto che ${n === 1 ? motivo.replace(/^hanno/, 'ha') : motivo}`;
     $('cCartelle').replaceChildren(...e.cartelle.map((c) => Object.assign(document.createElement('div'), { textContent: c })));
     $('cFine').hidden = !e.cartelle.length;
     comandi();

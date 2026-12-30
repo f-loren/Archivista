@@ -177,6 +177,19 @@ pub struct Dettagli {
     pub diluizione: String,
 }
 
+impl Dettagli {
+    /// I dati del rullino come rami del sidecar (D145); quelli lasciati vuoti non ci sono.
+    // shortcut: nomi dei rami in italiano; con il catalogo delle traduzioni seguono la lingua (D96).
+    fn rami(&self) -> Vec<String> {
+        let sviluppo = format!("{} {}", self.sviluppo, self.diluizione);
+        [("Pellicola", self.pellicola.as_str()), ("ISO", &self.iso), ("Sviluppo", sviluppo.trim())]
+            .iter()
+            .filter(|(_, v)| !v.is_empty())
+            .map(|(ramo, v)| format!("{ramo}|{v}"))
+            .collect()
+    }
+}
+
 /// Un nome scritto dall'utente che diventa parte di una cartella: niente separatori, niente nomi nascosti.
 pub fn nome_valido(s: &str) -> Result<String, String> {
     let s = s.trim();
@@ -204,6 +217,16 @@ impl Blocco {
     fn dove(&self) -> PathBuf {
         if self.dettagli.di_altri { self.cartella.clone() } else { self.cartella.join(self.tipo.sottocartelle().0) }
     }
+
+    /// Scrive i dati del rullino nel sidecar accanto a una scansione copiata (D145). `Some`: il motivo per cui non si è scritto.
+    fn scrivi_dati(&self, foto: &Path) -> std::io::Result<Option<&'static str>> {
+        // la finestra propone gli ultimi valori usati anche per le foto digitali: lì non valgono
+        let rami = if self.tipo == Tipo::Pellicola { self.dettagli.rami() } else { vec![] };
+        if rami.is_empty() || VIDEO.contains(&estensione(foto).as_str()) {
+            return Ok(None);
+        }
+        crate::sidecar::scrivi_rami(foto, &rami)
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -221,6 +244,9 @@ pub struct Registro {
     pub blocchi: Vec<Blocco>,
     /// L'importazione cominciata e non finita: riprende da qui (D93, criterio 9).
     pub in_corso: Vec<Blocco>,
+    /// `Esito::senza_dati` dei blocchi già finiti: se la copia si interrompe, l'avviso esce alla ripresa.
+    #[serde(default)]
+    pub senza_dati: BTreeMap<String, usize>,
 }
 
 /// Dove vanno le copie. `sicurezza` None: si salta e resta da completare. `altri`: la cartella Foto di altri.
@@ -235,6 +261,8 @@ pub struct Esito {
     pub copiati: usize,
     pub gia_presenti: usize,
     pub cartelle: Vec<PathBuf>,
+    /// Foto copiate ma senza i dati del rullino accanto, per motivo (si legge dopo «le foto…»).
+    pub senza_dati: BTreeMap<String, usize>,
 }
 
 pub fn sha256(f: &Path) -> std::io::Result<String> {
@@ -312,6 +340,12 @@ impl Registro {
             for campo in [&mut d.nome, &mut d.cliente] {
                 *campo = nome_valido(campo)?;
             }
+            for campo in [&mut d.pellicola, &mut d.iso, &mut d.sviluppo, &mut d.diluizione] {
+                *campo = campo.trim().to_string();
+                if tipo == Tipo::Pellicola && campo.contains(|c: char| c == '|' || c.is_control()) {
+                    return Err(format!("Nel blocco {} «{campo}» ha un segno che non si può scrivere nei dati del rullino: togli | e le tabulazioni", n + 1));
+                }
+            }
             if d.lavoro && d.cliente.is_empty() && !d.di_altri {
                 return Err(format!("Al blocco {} manca il cliente", n + 1));
             }
@@ -354,6 +388,7 @@ impl Registro {
             if esclusi.contains(&s.chiave()) { self.esclusi.insert(s.chiave()) } else { self.esclusi.remove(&s.chiave()) };
         }
         self.in_corso = nuovi;
+        self.senza_dati.clear();
         Ok(())
     }
 
@@ -370,6 +405,7 @@ impl Registro {
         while let Some(b) = self.in_corso.first().cloned() {
             let radice = if b.dettagli.di_altri { dest.altri.ok_or("Scegli la cartella delle foto di altri")? } else { dest.archivio };
             let sicurezza = dest.sicurezza.filter(|_| !b.dettagli.di_altri);
+            let mut motivi = vec![];
             let r = (|| {
                 for r in std::iter::once(radice).chain(sicurezza) {
                     std::fs::create_dir_all(r.join(&b.dove())).map_err(|x| format!("{}: {x}", r.display()))?;
@@ -381,9 +417,15 @@ impl Registro {
                     let non_risponde = |x: std::io::Error| format!("La scheda non risponde ({}): ricollegala e riprendi. {x}", s.nome);
                     stesso_scatto(s).map_err(non_risponde)?;
                     let sha = sha256(&s.percorso).map_err(non_risponde)?;
+                    let mut senza_dati = None;
                     for r in std::iter::once(radice).chain(sicurezza) {
-                        if copia_verificata(&s.percorso, &r.join(b.dove()).join(&s.nome), &sha)? { esito.gia_presenti += 1 } else { esito.copiati += 1 }
+                        let a = r.join(b.dove()).join(&s.nome);
+                        if copia_verificata(&s.percorso, &a, &sha)? { esito.gia_presenti += 1 } else { esito.copiati += 1 }
+                        // la foto è al sicuro: un sidecar che non riesce si dice alla fine, non ferma la copia
+                        let motivo = b.scrivi_dati(&a).unwrap_or(Some("hanno dato un errore in scrittura"));
+                        senza_dati = senza_dati.or(motivo);
                     }
+                    motivi.extend(senza_dati);
                     self.importati.insert(s.chiave(), Importato { cartella: b.cartella.clone(), sha256: sha });
                     fatti += 1;
                     avanzamento(fatti, totale);
@@ -394,12 +436,16 @@ impl Registro {
                 self.salva(file_registro)?;
                 return Err(x);
             }
+            for m in motivi {
+                *self.senza_dati.entry(m.into()).or_default() += 1;
+            }
             let mut b = self.in_corso.remove(0);
             b.sicurezza_completa = b.dettagli.di_altri || sicurezza.is_some();
             esito.cartelle.push(radice.join(&b.cartella));
             self.blocchi.push(b);
             self.salva(file_registro)?;
         }
+        esito.senza_dati = self.senza_dati.clone();
         Ok(esito)
     }
 
@@ -421,7 +467,7 @@ impl Registro {
 
     /// «Completa la copia»: dall'archivio alla copia di sicurezza, confrontando con gli sha256 presi dalla scheda.
     pub fn completa(&mut self, archivio: &Path, sicurezza: &Path, file_registro: &Path) -> Result<usize, String> {
-        let mut copiati = 0;
+        let (mut copiati, mut senza_dati) = (0, 0);
         for i in 0..self.blocchi.len() {
             let b = &self.blocchi[i];
             if b.sicurezza_completa {
@@ -432,9 +478,13 @@ impl Registro {
                 let sha = &self.importati.get(&s.chiave()).ok_or(format!("{} non è nel registro", s.nome))?.sha256;
                 let (da, a) = (archivio.join(b.dove()).join(&s.nome), sicurezza.join(b.dove()).join(&s.nome));
                 copiati += usize::from(!copia_verificata(&da, &a, sha)?);
+                senza_dati += usize::from(b.scrivi_dati(&a).is_err()); // un sidecar che non riesce non ferma le foto
             }
             self.blocchi[i].sicurezza_completa = true;
             self.salva(file_registro)?;
+        }
+        if senza_dati > 0 {
+            return Err(format!("Copia di sicurezza completa ({copiati} file copiati), ma senza i dati del rullino per {senza_dati} foto: errore in scrittura"));
         }
         Ok(copiati)
     }
@@ -587,6 +637,94 @@ pub(crate) mod test {
         }
         assert!(sic.join("Personale/Pellicola/2025/11/2025-11-16 Casentino (2)/scansione/SCAN_1.TIF").exists());
         assert_eq!(impronta_cartella(&scheda), prima);
+        std::fs::remove_dir_all(&d).ok();
+    }
+    /// D145: pellicola, ISO e sviluppo finiscono nel sidecar di ogni scansione, in tutte e due le copie; le foto restano identiche.
+    #[test]
+    fn i_dati_del_rullino_vanno_nei_sidecar() {
+        use crate::sidecar::{leggi_lista, percorso, NS_DC, NS_LR};
+        let d = cartella_vuota("rullino");
+        let (scheda, arch, sic, reg) = (d.join("scheda"), d.join("archivio"), d.join("sicurezza"), d.join("registro.json"));
+        std::fs::create_dir_all(&scheda).unwrap();
+        // un RAW, un JPG, un JPG con l'autore dentro (il sidecar lo nasconderebbe) e un video
+        std::fs::write(scheda.join("A_1.NEF"), &jpeg_con_data("2025:11:16 10:00:00")[12..]).unwrap();
+        std::fs::write(scheda.join("A_2.JPG"), jpeg_con_data("2025:11:16 10:01:00")).unwrap();
+        let mut con_autore = jpeg_con_data("2025:11:16 10:02:00");
+        con_autore.splice(2..2, *b"\xff\xed\x00\x22Photoshop 3.0\08BIM\x04\x04\0\0\0\0\0\x06\x1c\x02\x50\0\x01A");
+        std::fs::write(scheda.join("A_3.JPG"), con_autore).unwrap();
+        std::fs::write(scheda.join("A_4.MOV"), b"video").unwrap();
+        let prima = impronta_cartella(&scheda);
+        let s = leggi_scheda(&scheda).unwrap();
+        assert_eq!(s.scatti.len(), 4);
+        let dati = Dettagli { pellicola: " HP5 ".into(), iso: "1600".into(), sviluppo: "Rodinal".into(), diluizione: "1+50".into(), ..Default::default() };
+        let tutte = Destinazioni { archivio: &arch, sicurezza: Some(&sic), altri: None };
+        let mut r = Registro::default();
+        r.prepara(Tipo::Pellicola, &s.scatti, &[], &[dati.clone()], &BTreeSet::new(), &tutte).unwrap();
+        let e = r.copia(&tutte, &reg, |_, _| {}).unwrap();
+        assert_eq!((e.copiati, e.senza_dati.values().copied().collect::<Vec<_>>()), (8, vec![1]), "{:?}", e.senza_dati);
+        let blocco = "Personale/Pellicola/2025/11/2025-11-16/scansione";
+        for dove in [arch.join(blocco), sic.join(blocco)] {
+            for n in ["A_1.NEF", "A_2.JPG"] {
+                let t = std::fs::read_to_string(percorso(&dove.join(n))).unwrap();
+                assert_eq!(leggi_lista(&t, NS_LR, "hierarchicalSubject").unwrap(), ["Pellicola|HP5", "ISO|1600", "Sviluppo|Rodinal 1+50"]);
+                assert_eq!(leggi_lista(&t, NS_DC, "subject").unwrap(), ["HP5", "1600", "Rodinal 1+50"]);
+            }
+            let foto: Vec<_> = impronta_cartella(&dove).into_iter().filter(|(p, _)| estensione(p) != "xmp").collect();
+            assert_eq!(foto, prima, "foto identiche");
+            assert_eq!(std::fs::read_dir(&dove).unwrap().count(), 4 + 2, "due sidecar e nessun temporaneo");
+        }
+        assert_eq!(impronta_cartella(&scheda), prima, "la scheda non cambia");
+
+        // copia ripresa e copia di sicurezza completata dopo: gli stessi sidecar, senza parole doppie
+        let sidecar = arch.join(blocco).join("A_1.xmp");
+        let testo = std::fs::read_to_string(&sidecar).unwrap();
+        let mut b = r.blocchi.pop().unwrap();
+        b.sicurezza_completa = false;
+        r.in_corso.push(b);
+        std::fs::remove_dir_all(&sic).unwrap();
+        let solo_archivio = Destinazioni { sicurezza: None, ..tutte };
+        assert_eq!(r.copia(&solo_archivio, &reg, |_, _| {}).unwrap().gia_presenti, 4);
+        assert_eq!(std::fs::read_to_string(&sidecar).unwrap(), testo);
+        assert_eq!(r.completa(&arch, &sic, &reg).unwrap(), 4);
+        assert_eq!(std::fs::read_to_string(sic.join(blocco).join("A_1.xmp")).unwrap(), testo);
+
+        // un sidecar nostro ma troncato nella copia di sicurezza: le foto arrivano tutte, il blocco è completo e l'errore si dice
+        std::fs::remove_file(sic.join(blocco).join("A_4.MOV")).unwrap();
+        std::fs::write(sic.join(blocco).join("A_1.xmp"), "<x:xmpmeta x:xmptk=\"Archivista\"").unwrap();
+        r.blocchi[0].sicurezza_completa = false;
+        assert!(r.completa(&arch, &sic, &reg).unwrap_err().contains("per 1 foto"));
+        assert!(sic.join(blocco).join("A_4.MOV").exists() && r.da_completare() == 0);
+
+        // scheda tolta nel secondo blocco: l'avviso del primo arriva alla ripresa
+        let arch2 = d.join("archivio2");
+        let dest2 = Destinazioni { archivio: &arch2, sicurezza: None, altri: None };
+        let (mut r2, tolta) = (Registro::default(), d.join("tolta"));
+        r2.prepara(Tipo::Pellicola, &s.scatti, &[3], &[dati.clone(), dati.clone()], &BTreeSet::new(), &dest2).unwrap();
+        r2.copia(&dest2, &reg, |n, _| if n == 3 { std::fs::rename(&scheda, &tolta).unwrap() }).unwrap_err();
+        std::fs::rename(&tolta, &scheda).unwrap();
+        let e = Registro::leggi(&reg).unwrap().copia(&dest2, &reg, |_, _| {}).unwrap();
+        assert_eq!(e.senza_dati.values().sum::<usize>(), 1);
+
+        // un DNG può avere dentro parole e stelle: nel dubbio si salta
+        let dng = d.join("A_9.dng");
+        std::fs::write(&dng, b"II*\0").unwrap();
+        assert!(crate::sidecar::scrivi_rami(&dng, &["ISO|1600".into()]).unwrap().is_some() && !percorso(&dng).exists());
+
+        // un sidecar di un altro programma non si tocca
+        std::fs::write(&sidecar, "di un altro programma").unwrap();
+        r.senza_dati.clear();
+        r.in_corso.push(r.blocchi[0].clone());
+        let e = r.copia(&solo_archivio, &reg, |_, _| {}).unwrap();
+        assert_eq!(e.senza_dati.values().sum::<usize>(), 2);
+        assert_eq!(std::fs::read_to_string(&sidecar).unwrap(), "di un altro programma");
+
+        // nelle foto digitali i valori proposti non si scrivono; un «|» spezzerebbe il ramo
+        let mut r = Registro::default();
+        r.prepara(Tipo::Digitale, &s.scatti, &[], &[dati], &BTreeSet::new(), &solo_archivio).unwrap();
+        r.copia(&solo_archivio, &reg, |_, _| {}).unwrap();
+        assert_eq!(std::fs::read_dir(arch.join("Personale/Digitale/2025/11/2025-11-16/raw")).unwrap().count(), 4);
+        let storto = Dettagli { pellicola: "HP5|x".into(), ..Default::default() };
+        assert!(Registro::default().prepara(Tipo::Pellicola, &s.scatti, &[], &[storto], &BTreeSet::new(), &solo_archivio).unwrap_err().contains("HP5|x"));
         std::fs::remove_dir_all(&d).ok();
     }
 
