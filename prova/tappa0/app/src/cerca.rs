@@ -1,6 +1,6 @@
 //! Comandi di Cerca, Risultati e Raccolta (SPEC §4.6-4.8): il lavoro lo fanno `nucleo::cerca` e il dizionario,
 //! qui ci sono le miniature, i gruppi per blocco e i passaggi fra la finestra e il nucleo.
-use nucleo::cerca::{blocco_di, foto_del_blocco, Raccolta, Trovata};
+use nucleo::cerca::{blocco_di, foto_del_blocco, Domanda, Raccolta, Ramo, Trovata};
 use nucleo::dizionario::Dizionario;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -12,10 +12,10 @@ fn dizionario() -> Result<&'static Dizionario, String> {
 
 #[derive(serde::Serialize)]
 pub struct Foto {
-    impronta: String,
-    percorso: Option<String>,
+    pub impronta: String,
+    pub percorso: Option<String>,
     /// `None`: il file non si raggiunge (disco staccato) o non si apre; la finestra mostra il riquadro vuoto.
-    mini: Option<String>,
+    pub mini: Option<String>,
 }
 
 #[derive(serde::Serialize)]
@@ -31,9 +31,11 @@ pub struct Risultati {
     totale: usize,
     /// Parole fuori dal dizionario: si cercano solo fra le parole già scritte (le didascalie e SigLIP non ci sono ancora).
     libere: Vec<String>,
+    /// La parola mia, se si cerca solo quella: la finestra fa rispondere e mostra «Forse».
+    mia: Option<String>,
 }
 
-fn con_miniature(app: &tauri::AppHandle, t: Vec<Trovata>) -> Vec<Foto> {
+pub fn con_miniature(app: &tauri::AppHandle, t: Vec<Trovata>) -> Vec<Foto> {
     let c = crate::cache(app);
     let percorsi: Vec<PathBuf> = t.iter().map(|f| f.percorso.as_deref().map(PathBuf::from).unwrap_or_default()).collect();
     let mini = nucleo::miniature::tutte(&percorsi, &c);
@@ -56,8 +58,12 @@ fn nome_cartella(c: &Path) -> String {
 pub async fn cerca(app: tauri::AppHandle, testo: String) -> Result<Risultati, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let d = dizionario()?;
-        let r = d.cerca(&testo);
-        let trovate = crate::con_db(&app, |db| db.cerca(d, &r))?;
+        let (domanda, trovate) = crate::con_db(&app, |db| {
+            let mie: Vec<String> = db.parole_mie()?.into_iter().map(|p| p.parola).collect();
+            let domanda = Domanda::leggi(d, &testo, &mie);
+            let trovate = db.cerca(d, &domanda)?;
+            Ok((domanda, trovate))
+        })?;
         let totale = trovate.len();
         // un gruppo per blocco, anche se le sue foto non sono una dopo l'altra (una sottocartella di altro nome in mezzo)
         let mut gruppi: Vec<Gruppo> = vec![];
@@ -69,10 +75,16 @@ pub async fn cerca(app: tauri::AppHandle, testo: String) -> Result<Risultati, St
                 None => gruppi.push(Gruppo { nome: if f.percorso.is_some() { nome_cartella(&c) } else { "Foto non raggiungibili".into() }, cartella, foto: vec![f] }),
             }
         }
-        Ok(Risultati { gruppi, totale, libere: r.libere })
+        Ok(Risultati { gruppi, totale, mia: domanda.sola_mia().map(str::to_string), libere: domanda.ricerca.libere })
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Le famiglie del dizionario con le parole che hanno foto (D136): stanno sotto il campo di Cerca quando è vuoto.
+#[tauri::command]
+pub async fn albero(app: tauri::AppHandle) -> Result<Vec<Ramo>, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::con_db(&app, |db| db.albero(dizionario()?))).await.map_err(|e| e.to_string())?
 }
 
 #[derive(serde::Serialize)]
@@ -86,7 +98,7 @@ pub struct Sessione {
 /// Per sessione: i blocchi importati il cui nome o cartella contiene il testo (accenti e maiuscole non contano),
 /// dal più recente. Le foto di altri restano fuori (SPEC §4.5).
 // shortcut: solo i blocchi passati da Importa; quelli vecchi arrivano coi profili (SPEC §4.10, D54).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn sessioni(app: tauri::AppHandle, testo: String) -> Result<Vec<Sessione>, String> {
     let archivio = PathBuf::from(crate::importa::impostazioni(&app)?.archivio);
     let r = nucleo::importa::Registro::leggi(&crate::importa::dati(&app, "importa.json")?)?;
@@ -124,13 +136,13 @@ pub async fn foto_blocco(app: tauri::AppHandle, cartella: String) -> Result<Grup
     .map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn raccolte(app: tauri::AppHandle) -> Result<Vec<Raccolta>, String> {
     crate::con_db(&app, |db| db.raccolte())
 }
 
 /// Mette le foto in una raccolta: quella con `id`, o una nuova con `nome`. Restituisce l'id e quante foto sono entrate.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn aggiungi_a_raccolta(app: tauri::AppHandle, id: Option<i64>, nome: Option<String>, impronte: Vec<String>, ricerca: Option<String>) -> Result<(i64, usize), String> {
     crate::con_db(&app, |db| {
         let id = match (id, nome) {
@@ -158,22 +170,22 @@ pub async fn raccolta(app: tauri::AppHandle, id: i64) -> Result<RaccoltaAperta, 
     .map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ordina_raccolta(app: tauri::AppHandle, id: i64, impronte: Vec<String>) -> Result<(), String> {
     crate::con_db(&app, |db| db.ordina_raccolta(id, &impronte))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn togli_da_raccolta(app: tauri::AppHandle, id: i64, impronte: Vec<String>) -> Result<(), String> {
     crate::con_db(&app, |db| db.togli_da_raccolta(id, &impronte))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn rinomina_raccolta(app: tauri::AppHandle, id: i64, nome: String) -> Result<(), String> {
     crate::con_db(&app, |db| db.rinomina_raccolta(id, &nome))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn elimina_raccolta(app: tauri::AppHandle, id: i64) -> Result<(), String> {
     crate::con_db(&app, |db| db.elimina_raccolta(id))
 }

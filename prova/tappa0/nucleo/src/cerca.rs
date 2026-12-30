@@ -3,7 +3,8 @@
 //! anche per le foto accanto a cui non si scrive, tranne le parole che l'utente ha tolto.
 use crate::db::{sql, Db};
 use crate::dizionario::{normale, Dizionario, Ricerca};
-use std::collections::{BTreeMap, HashSet};
+use crate::gusto::Risposta;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -21,6 +22,63 @@ pub struct Raccolta {
     pub foto: i64,
     pub creata: i64,
     pub ricerca: Option<String>,
+}
+
+/// Una ricerca con dentro parole mie: ognuna trova le foto col suo sì (SPEC §4.12) e, se è anche una voce del dizionario,
+/// quelle che ce l'hanno.
+#[derive(Debug, PartialEq)]
+pub struct Domanda<'a> {
+    pub ricerca: Ricerca<'a>,
+    pub mie: Vec<(String, HashSet<&'a str>)>,
+}
+
+impl<'a> Domanda<'a> {
+    /// `testo` è «a, b, c»: le parole confermate e quella che si sta scrivendo. Una parola mia vale intera, da sola fra le
+    /// virgole («da stampare») o come unica parola fuori dal dizionario («mare calma»).
+    pub fn leggi(diz: &'a Dizionario, testo: &str, parole_mie: &[String]) -> Domanda<'a> {
+        let mia = |t: &str| parole_mie.iter().find(|p| normale(p) == normale(t)).cloned();
+        let voci = |t: &str| {
+            let mut r = diz.cerca(t);
+            if r.libere.is_empty() && r.termini.len() == 1 { r.termini.remove(0) } else { HashSet::new() }
+        };
+        let pezzi: Vec<&str> = if mia(testo).is_some() { vec![testo] } else { testo.split(',').collect() };
+        let (mut mie, mut resto): (Vec<(String, HashSet<&str>)>, Vec<&str>) = (vec![], vec![]);
+        for t in pezzi {
+            match mia(t) {
+                Some(p) => mie.push((p, voci(t))),
+                None => resto.push(t),
+            }
+        }
+        let mut ricerca = diz.cerca(&resto.join(" "));
+        ricerca.libere.retain(|l| mia(l).map(|p| mie.push((p, HashSet::new()))).is_none());
+        mie.sort_by(|a, b| a.0.cmp(&b.0));
+        mie.dedup_by(|a, b| a.0 == b.0);
+        Domanda { ricerca, mie }
+    }
+
+    /// La parola mia, se si cerca solo quella: è il momento in cui si può rispondere e mostrare «Forse».
+    pub fn sola_mia(&self) -> Option<&str> {
+        match (&self.mie[..], self.ricerca.termini.len() + self.ricerca.libere.len()) {
+            ([(p, _)], 0) => Some(p),
+            _ => None,
+        }
+    }
+}
+
+/// Le parole di ogni foto (impronta): il suo primo percorso e le parole normalizzate.
+type ParolePerFoto = BTreeMap<String, (Option<String>, Vec<String>)>;
+
+/// I nomi (italiano e inglese) delle voci, scritti come nel sidecar e normalizzati.
+fn nomi(diz: &Dizionario, voci: &HashSet<&str>) -> HashSet<String> {
+    voci.iter().filter_map(|id| diz.voce(id)).flat_map(|v| [normale(&v.it), normale(&v.en)]).collect()
+}
+
+/// Un ramo dell'albero delle parole (D136): una famiglia con le sue voci che hanno foto, da quella che ne ha di più.
+#[derive(serde::Serialize, Debug, PartialEq)]
+pub struct Ramo {
+    pub nome: String,
+    pub foto: usize,
+    pub voci: Vec<(String, usize)>,
 }
 
 /// Le sottocartelle di un blocco (SPEC §5): una foto lì dentro appartiene alla cartella sopra.
@@ -66,17 +124,78 @@ pub fn nome_raccolta(s: &str) -> Result<String, String> {
 impl Db {
     /// Le foto che hanno una voce di ogni termine (o una voce sotto) e ogni parola libera, in ordine di percorso.
     /// Una ricerca vuota non trova niente.
-    // shortcut: legge tutte le parole scritte a ogni ricerca; se sopra le 80.000 foto supera i 2 s del criterio 20, un indice per parola.
-    pub fn cerca(&self, diz: &Dizionario, r: &Ricerca) -> Result<Vec<Trovata>, String> {
-        if r.termini.is_empty() && r.libere.is_empty() {
+    pub fn cerca(&self, diz: &Dizionario, d: &Domanda) -> Result<Vec<Trovata>, String> {
+        let r = &d.ricerca;
+        if r.termini.is_empty() && r.libere.is_empty() && d.mie.is_empty() {
             return Ok(vec![]);
         }
-        // ogni termine diventa l'insieme dei nomi (italiano e inglese) delle sue voci, scritti come nel sidecar
-        let nomi: Vec<HashSet<String>> = r
-            .termini
-            .iter()
-            .map(|t| t.iter().filter_map(|id| diz.voce(id)).flat_map(|v| [normale(&v.it), normale(&v.en)]).collect())
+        let termini: Vec<HashSet<String>> = r.termini.iter().map(|t| nomi(diz, t)).collect();
+        let mut mie = vec![]; // per ogni parola mia: le foto col sì e i nomi della voce omonima
+        for (p, voci) in &d.mie {
+            let si: HashSet<String> = self.risposte_di(p)?.into_iter().filter(|(_, r)| *r == Risposta::Si).map(|(i, _)| i).collect();
+            mie.push((si, nomi(diz, voci)));
+        }
+        let mut per_foto = self.parole_per_foto(diz)?;
+        for imp in mie.iter().flat_map(|(si, _)| si) {
+            if !per_foto.contains_key(imp) {
+                per_foto.insert(imp.clone(), (self.percorsi_di(imp)?.into_iter().next(), vec![]));
+            }
+        }
+        let mut v: Vec<Trovata> = per_foto
+            .into_iter()
+            .filter(|(imp, (_, ha))| {
+                termini.iter().all(|t| ha.iter().any(|p| t.contains(p)))
+                    && r.libere.iter().all(|l| ha.iter().any(|p| p.split(' ').any(|w| w == l)))
+                    && mie.iter().all(|(si, voce)| si.contains(imp) || ha.iter().any(|p| voce.contains(p)))
+            })
+            .map(|(impronta, (percorso, _))| Trovata { impronta, percorso })
             .collect();
+        // una cartella spostata o rinominata lascia nel database anche i percorsi vecchi: si mostra il primo che esiste
+        for t in &mut v {
+            let percorsi = self.percorsi_di(&t.impronta)?;
+            if percorsi.len() > 1 {
+                t.percorso = percorsi.iter().find(|p| Path::new(p).exists()).or(percorsi.first()).cloned();
+            }
+        }
+        v.sort_by(|a, b| a.percorso.cmp(&b.percorso));
+        Ok(v)
+    }
+
+    /// L'albero delle parole (D136): solo i rami con foto. Il numero di una voce è quello che troverebbe cercandola.
+    pub fn albero(&self, diz: &Dizionario) -> Result<Vec<Ramo>, String> {
+        let mut foto_con: HashMap<String, HashSet<usize>> = HashMap::new(); // parola → quali foto
+        for (i, (_, ha)) in self.parole_per_foto(diz)?.into_values().enumerate() {
+            for p in ha {
+                foto_con.entry(p).or_default().insert(i);
+            }
+        }
+        let conta = |nome: &str| -> usize {
+            let r = diz.cerca(nome);
+            let nomi: HashSet<String> = r.termini.iter().flat_map(|t| nomi(diz, t)).collect();
+            nomi.iter().filter_map(|n| foto_con.get(n)).flatten().collect::<HashSet<_>>().len()
+        };
+        let mut rami = vec![];
+        for capo in diz.voci().iter().filter(|v| v.scrivi && v.padre.is_none()) {
+            // le voci che nessuna foto ha si saltano; una sopra («pianta») si trova cercando quelle sotto
+            let mut voci: Vec<(String, usize)> = diz
+                .voci()
+                .iter()
+                .filter(|v| v.scrivi && v.id != capo.id && diz.sotto(&v.id, &capo.id))
+                .filter(|v| [&v.it, &v.en].iter().any(|n| foto_con.contains_key(&normale(n))))
+                .map(|v| (v.it.clone(), conta(&v.it)))
+                .collect();
+            voci.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+            let foto = conta(&capo.it);
+            if foto > 0 {
+                rami.push(Ramo { nome: capo.it.clone(), foto, voci });
+            }
+        }
+        rami.sort_by(|a, b| b.foto.cmp(&a.foto).then(a.nome.cmp(&b.nome)));
+        Ok(rami)
+    }
+
+    // shortcut: legge tutte le parole scritte a ogni ricerca; se sopra le 80.000 foto supera i 2 s del criterio 20, un indice per parola.
+    fn parole_per_foto(&self, diz: &Dizionario) -> Result<ParolePerFoto, String> {
         let mut st = self
             .conn
             .prepare(
@@ -84,7 +203,7 @@ impl Db {
                  FROM scritte s WHERE s.campo = 'dc:subject'",
             )
             .map_err(sql)?;
-        let mut per_foto: BTreeMap<String, (Option<String>, Vec<String>)> = BTreeMap::new();
+        let mut per_foto = ParolePerFoto::new();
         for riga in st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<String>>(2)?))).map_err(sql)? {
             let (imp, valore, percorso) = riga.map_err(sql)?;
             let e = per_foto.entry(imp).or_insert((percorso, vec![]));
@@ -105,23 +224,7 @@ impl Db {
                 per_foto.entry(imp).or_insert((Some(percorso), vec![])).1.push(normale(&v.it));
             }
         }
-        let mut v: Vec<Trovata> = per_foto
-            .into_iter()
-            .filter(|(_, (_, ha))| {
-                nomi.iter().all(|t| ha.iter().any(|p| t.contains(p)))
-                    && r.libere.iter().all(|l| ha.iter().any(|p| p.split(' ').any(|w| w == l)))
-            })
-            .map(|(impronta, (percorso, _))| Trovata { impronta, percorso })
-            .collect();
-        // una cartella spostata o rinominata lascia nel database anche i percorsi vecchi: si mostra il primo che esiste
-        for t in &mut v {
-            let percorsi = self.percorsi_di(&t.impronta)?;
-            if percorsi.len() > 1 {
-                t.percorso = percorsi.iter().find(|p| Path::new(p).exists()).or(percorsi.first()).cloned();
-            }
-        }
-        v.sort_by(|a, b| a.percorso.cmp(&b.percorso));
-        Ok(v)
+        Ok(per_foto)
     }
 
     /// Le raccolte, dalla più recente.
@@ -267,7 +370,8 @@ mod test {
 
     fn trova(db: &Db, testo: &str) -> Vec<String> {
         let d = diz();
-        db.cerca(&d, &d.cerca(testo)).unwrap().into_iter().map(|t| t.impronta).collect()
+        let mie: Vec<String> = db.parole_mie().unwrap().into_iter().map(|p| p.parola).collect();
+        db.cerca(&d, &Domanda::leggi(&d, testo, &mie)).unwrap().into_iter().map(|t| t.impronta).collect()
     }
 
     #[test]
@@ -279,6 +383,41 @@ mod test {
         assert_eq!(trova(&db, "sea"), ["i2"]); // l'inglese della stessa voce
         assert_eq!(trova(&db, "mia"), ["i2"]); // parola fuori dal dizionario: cerca fra le parole scritte (parole mie)
         assert_eq!(trova(&db, ""), Vec::<String>::new());
+    }
+
+    #[test]
+    fn una_parola_mia_trova_le_foto_col_si() {
+        let (mut db, d) = (db(), diz());
+        db.conn.execute("INSERT INTO foto (percorso, impronta, dimensione, mtime_ns) VALUES ('/a/5.jpg', 'i5', 1, 1)", []).unwrap();
+        let si = |db: &mut Db, p: &str, i: &str, r| db.rispondi(p, &[(i.to_string(), Some(r))]).unwrap();
+        si(&mut db, "Da stampare", "i2", Risposta::Si);
+        si(&mut db, "Da stampare", "i1", Risposta::Dubbio);
+        si(&mut db, "Da stampare", "i5", Risposta::Si); // senza altre parole
+        si(&mut db, "calma", "i2", Risposta::Si);
+        si(&mut db, "mare", "i5", Risposta::Si); // anche nel dizionario: si sommano
+        assert_eq!(trova(&db, "da stampare"), ["i2", "i5"]);
+        assert_eq!(trova(&db, "calma, da stampare"), ["i2"]);
+        assert_eq!(trova(&db, "barca, da stampare"), ["i2"]);
+        assert_eq!(trova(&db, "barca calma"), ["i2"], "anche senza virgola");
+        assert_eq!(trova(&db, "mare"), ["i2", "i5"]);
+        assert_eq!(trova(&db, "quercia, calma"), Vec::<String>::new());
+        let mie = v(&["Da stampare", "calma", "mare"]);
+        let sola = |t: &str| Domanda::leggi(&d, t, &mie).sola_mia().map(str::to_string);
+        assert_eq!(sola("dà STAMPARE,").as_deref(), Some("Da stampare"));
+        assert_eq!(sola("calma").as_deref(), Some("calma"));
+        assert_eq!(sola("mare").as_deref(), Some("mare"));
+        assert_eq!((sola("calma, barca"), sola("calma, mare"), sola("barca"), sola("")), (None, None, None, None));
+    }
+
+    #[test]
+    fn l_albero_ha_solo_i_rami_con_foto_e_conta_come_la_ricerca() {
+        let db = db();
+        let rami = db.albero(&diz()).unwrap();
+        let natura = rami.iter().find(|r| r.nome == "natura").unwrap();
+        assert_eq!(natura.foto, trova(&db, "natura").len());
+        assert!(natura.voci.contains(&("quercia".into(), 2)), "{natura:?}");
+        assert!(natura.voci.iter().all(|(p, n)| *n == trova(&db, p).len()), "{natura:?}");
+        assert!(rami.iter().all(|r| r.nome != "cibo"), "{rami:?}");
     }
 
     #[test]
@@ -298,7 +437,7 @@ mod test {
     #[test]
     fn percorso_mancante_resta_none() {
         let d = diz();
-        let t = db().cerca(&d, &d.cerca("quercia")).unwrap();
+        let t = db().cerca(&d, &Domanda::leggi(&d, "quercia", &[])).unwrap();
         assert_eq!(t[0], Trovata { impronta: "i3".into(), percorso: None });
         assert_eq!(t[1].percorso.as_deref(), Some("/a/2025-01-02 Bosco/sviluppate/1.jpg"));
     }

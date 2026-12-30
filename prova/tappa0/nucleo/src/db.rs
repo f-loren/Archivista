@@ -72,6 +72,8 @@ const MIGRAZIONI: &[&str] = &[
         rifiutata INTEGER NOT NULL,
         PRIMARY KEY (impronta, voce)
     );",
+    // 5: il gruppo di ogni parola mia (D168, `crate::gusto`); chi non c'è è «Da assegnare».
+    "CREATE TABLE parole_mie (parola TEXT PRIMARY KEY, gruppo TEXT NOT NULL);",
 ];
 
 #[derive(Debug)]

@@ -370,7 +370,7 @@ mod test {
         let saltata = Sidecar::Saltata("hanno già un sidecar di un altro programma".into());
         assert_eq!(fatte(&m), [("1.jpg", vec!["quercia"], &Sidecar::Invariato), ("2.jpg", vec!["quercia"], &Sidecar::Creato), ("4.jpg", vec!["quercia"], &saltata)]);
         assert!(m.iter().any(|m| matches!(m, Messaggio::NonLetta { motivo, .. } if motivo == "illeggibile")));
-        assert_eq!(db.cerca(&d, &d.cerca("quercia")).unwrap().len(), 3, "anche la saltata si trova");
+        assert_eq!(db.cerca(&d, &crate::cerca::Domanda::leggi(&d, "quercia", &[])).unwrap().len(), 3, "anche la saltata si trova");
         let dopo = resoconto(&db);
         assert_eq!((dopo.da_analizzare, dopo.gia_analizzate, dopo.nuovi), (1, 3, 1), "resta quella non letta");
 
@@ -407,7 +407,7 @@ mod test {
         std::fs::write(&s, &senza).unwrap();
         let (_, m) = passa(&mut db, &r, "v", &ids, 99);
         assert_eq!(fatte(&m)[0].1, ["quercia"]);
-        assert!(db.cerca(&d, &d.cerca("mare")).unwrap().is_empty());
+        assert!(db.cerca(&d, &crate::cerca::Domanda::leggi(&d, "mare", &[])).unwrap().is_empty());
         // una copia della stessa foto non la fa tornare
         std::fs::create_dir_all(r.join("b")).unwrap();
         std::fs::copy(r.join("a/1.jpg"), r.join("b/1.jpg")).unwrap();
@@ -437,23 +437,23 @@ mod test {
         std::fs::write(&s, &x).unwrap();
         let (_, m) = passa(&mut db, &r, "v", &ids, 99);
         assert!(matches!(fatte(&m)[..], [(_, _, Sidecar::Saltata(_))]));
-        assert_eq!(db.cerca(&d, &d.cerca("mare")).unwrap().len(), 1, "riscritto senza togliere niente");
+        assert_eq!(db.cerca(&d, &crate::cerca::Domanda::leggi(&d, "mare", &[])).unwrap().len(), 1, "riscritto senza togliere niente");
         let soggetti = |v: &[&str]| sidecar::Campo { ns: sidecar::NS_DC, prefisso: "dc", nome: "subject", valore: Some(sidecar::Valore::Bag(v.iter().map(|s| s.to_string()).collect())) };
         std::fs::write(&s, sidecar::modifica(&x, &[soggetti(&["Mario"])]).unwrap()).unwrap();
         passa(&mut db, &r, "v", &ids, 99).0.unwrap();
-        assert_eq!(db.cerca(&d, &d.cerca("mare quercia")).unwrap().len(), 1, "riscritto dal catalogo di darktable: sparite tutte, non tolte");
+        assert_eq!(db.cerca(&d, &crate::cerca::Domanda::leggi(&d, "mare quercia", &[])).unwrap().len(), 1, "riscritto dal catalogo di darktable: sparite tutte, non tolte");
         let senza = sidecar::modifica(&x, &[soggetti(&["quercia"])]).unwrap();
         std::fs::write(&s, &senza).unwrap();
         passa(&mut db, &r, "v", &ids, 99).0.unwrap();
-        assert!(db.cerca(&d, &d.cerca("mare")).unwrap().is_empty());
-        assert_eq!(db.cerca(&d, &d.cerca("quercia")).unwrap().len(), 1);
+        assert!(db.cerca(&d, &crate::cerca::Domanda::leggi(&d, "mare", &[])).unwrap().is_empty());
+        assert_eq!(db.cerca(&d, &crate::cerca::Domanda::leggi(&d, "quercia", &[])).unwrap().len(), 1);
         assert_eq!(std::fs::read_to_string(&s).unwrap(), senza, "il file dell'altro programma non si tocca");
         // spostata: Cerca mostra il percorso di adesso, non quello vecchio
         std::fs::create_dir_all(r.join("z")).unwrap();
         std::fs::rename(r.join("1.jpg"), r.join("z/1.jpg")).unwrap();
         passa(&mut db, &r, "v", &ids, 99).0.unwrap();
         let nuovo = r.join("z/1.jpg").display().to_string();
-        assert_eq!(db.cerca(&d, &d.cerca("quercia")).unwrap()[0].percorso.as_deref(), Some(nuovo.as_str()));
+        assert_eq!(db.cerca(&d, &crate::cerca::Domanda::leggi(&d, "quercia", &[])).unwrap()[0].percorso.as_deref(), Some(nuovo.as_str()));
         std::fs::remove_dir_all(&r).unwrap();
     }
 

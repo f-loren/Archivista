@@ -217,7 +217,7 @@ Tutto nella cartella dati che Tauri dà all'app su ogni sistema (sul Mac `~/Libr
 
 In `importa.json`: gli scatti importati, quelli lasciati fuori con «Non importare» (D104), i blocchi (rullino o sessione, coi loro dati) e l'importazione da riprendere (D93).
 
-Ancora da creare: `correzioni` (foto, tema, tolta) e `parole_mie` (parola, sinonimi, data; §4.12).
+`parole_mie` tiene la parola e il suo gruppo (D168); i sinonimi mancano ancora. Da creare: `correzioni` (foto, tema, tolta).
 
 ## 8. Architettura
 
