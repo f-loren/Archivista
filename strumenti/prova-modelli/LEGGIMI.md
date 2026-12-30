@@ -31,7 +31,7 @@ Chi lancia la prova può ragionare con la sua testa: criticare il metodo, le fra
 
 ## Avvio
 
-Serve Linux x86-64 con istruzioni AVX2, Docker utilizzabile senza `sudo`, almeno 10 GB di RAM liberi e 25 GB di disco. Niente scheda grafica.
+Serve Linux x86-64 con istruzioni AVX2, Docker utilizzabile senza `sudo`, almeno 10 GB di RAM liberi e 25 GB di disco (con circa 40 EmObserver si scarica più in fretta). Niente scheda grafica.
 
 1. Copiare questa cartella fuori dal repository, per esempio in `~/archivista-prova-modelli`.
 2. Mettere le copie delle foto in `foto/` (JPEG, PNG o TIFF). L'autore dice dove sono.
@@ -61,12 +61,12 @@ Mac: lo script non è adatto e non è stato provato. `prova.py` da solo gira anc
 | `emozione` | [SigLIP 2 base](https://huggingface.co/onnx-community/siglip2-base-patch16-384-ONNX) | il metodo di oggi, per confronto | Apache 2.0 | 0,7 GB |
 | `presonance1`-`4` | [Presonance EmoSet](https://huggingface.co/saa938/presonance-emoset-ensemble), quattro reti di cui si fa la media | otto emozioni fisse: divertimento, stupore, appagamento, entusiasmo, rabbia, disgusto, paura, tristezza | solo ricerca, non commerciale | 4,2 GB |
 | `glm` | [GLM-4.6V-Flash 9B](https://huggingface.co/zai-org/GLM-4.6V-Flash), [compresso a 4 bit](https://huggingface.co/unsloth/GLM-4.6V-Flash-GGUF) | le otto emozioni scelte da noi | MIT | 8 GB |
-| `emobserver` | [EmObserver 8B](https://huggingface.co/wudq/EmObserver), compresso a 4 bit dallo script | le otto emozioni scelte da noi, risposta diretta | Apache 2.0 dichiarata | picco 14 GB, poi 6 |
+| `emobserver` | [EmObserver 8B](https://huggingface.co/wudq/EmObserver), compresso a 4 bit dallo script | le otto emozioni scelte da noi, risposta diretta | Apache 2.0 dichiarata | picco 14 GB, 27 se c'è posto per scaricarlo intero, poi 6 |
 | `emobserver_ragiona` | lo stesso | le stesse, dopo aver ragionato | come sopra | come sopra |
 
 Emozioni scelte da noi: quiete, malinconia, allegria, solitudine, tensione, inquietudine, tenerezza, stupore. Si cambiano in `EMO` (SigLIP) e `PROVA` (GLM, EmObserver) dentro `prova.py`.
 
-**Come si misura.** A GLM ed EmObserver si chiede, per ogni emozione, se è corretta la frase «chi guarda questa foto prova soprattutto…», nella forma inglese con cui EmObserver è stato allenato. Il valore è il logaritmo del rapporto fra la probabilità di «Correct» e quella di «Incorrect»: sopra zero è un sì, più è alto più il sì è netto. Serve a ordinare le foto, non è una percentuale. `emobserver_ragiona` salva anche il testo del ragionamento.
+**Come si misura.** A GLM ed EmObserver si chiede, per ogni emozione, se è corretta la frase «chi guarda questa foto prova soprattutto…», nella forma inglese con cui EmObserver è stato allenato. Il valore è il logaritmo del rapporto fra la probabilità di «Correct» e quella di «Incorrect»: sopra zero è un sì, più è alto più il sì è netto. Serve a ordinare le foto, non è una percentuale. `emobserver_ragiona` salva anche il testo del ragionamento. Dopo aver ragionato la risposta è un sì o un no quasi certo, senza sfumature: per questo la pagina mette prima le foto col sì, nell'ordine della risposta diretta.
 
 **Da sapere sui modelli.**
 - Nella [prova pubblicata dagli autori di EmObserver](https://arxiv.org/abs/2607.21061) (tabella V): EmObserver 86,2 su 100, GLM-4.6V-Flash 80,1, Qwen3-VL 8B 75,2, persone 91,6, a caso 50. Le frasi d'allenamento e quelle della prova vengono dalla stessa raccolta di foto, EmoSet: EmObserver può essere favorito. La compressione a 4 bit non è compresa in quei numeri.
@@ -99,7 +99,20 @@ Mancano ancora: una composizione che non sia gusto, una misura dello stile.
 
 ## Tempi e memoria
 
-Misure in corso: arrivano con la prossima modifica. EmObserver non è ancora stato provato con questo script.
+Misurati il 30/12/2026 su un computer nel cloud, 3 processori moderni, 6 immagini disegnate (non foto vere):
+
+| Passo | Secondi a foto | Memoria |
+|---|---|---|
+| `emozione` | 0,5 | 1,1 GB |
+| `presonance1`, `2`, `3` | 3,4 ciascuno (due misure a foto) | fino a 3,3 GB |
+| `presonance4` | 12 | 7,2 GB |
+| `glm` | 40 | 8,3 GB |
+| `emobserver` | 41 | 6,9 GB |
+| `emobserver_ragiona` | 390 | circa 7 GB |
+
+Con 59 foto: circa un'ora e tre quarti senza il ragionamento, altre sei ore e mezza col ragionamento, più scaricamenti e conversione. Su un server vecchio serve di più: quanto lo dirà il diario. Il ragionamento parte per ultimo, quando gli altri risultati ci sono già.
+
+Provato: ogni modello con immagini disegnate, `emobserver_ragiona` su 2 immagini soltanto. Non provato: foto vere, server vecchio, prova intera senza interruzioni.
 
 ## Che cosa consegnare
 
@@ -112,4 +125,4 @@ Alla fine `./avvia.sh pulisci` toglie ciò che lo script ha creato, tranne `out/
 
 ## File
 
-`avvia.sh` guida tutto · `scarica.py` modelli leggeri e GLM, a versioni fissate · `compila.py` llama.cpp e il codice di ScoreLens, a versioni fissate · `converti.py` conversione dei modelli grandi letti dalla rete · `prova.py` misure e pagine · `requisiti.txt` ambiente Python.
+`avvia.sh` guida tutto · `scarica.py` modelli leggeri e GLM, a versioni fissate · `compila.py` llama.cpp e il codice di ScoreLens, a versioni fissate · `converti.py` conversione dei modelli grandi · `prova.py` misure e pagine · `requisiti.txt` ambiente Python.

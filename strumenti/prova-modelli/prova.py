@@ -221,11 +221,16 @@ COPPIE = {'quiete': 'appagamento', 'malinconia': 'tristezza', 'allegria': 'diver
 def emozioni(d):
     """emozioni.html: per ogni emozione, una riga per modello con le 8 foto che la portano di più. Ritorna gli accordi fra i modelli."""
     M = {t: {n: x[0] for n, x in d[p]['foto'].items()} for p, t in [('emozione', 'SigLIP 2, il metodo di oggi'), ('emobserver', 'EmObserver 8B, risposta diretta'), ('emobserver_ragiona', 'EmObserver 8B, dopo aver ragionato'), ('glm', 'GLM-4.6V-Flash 9B')] if p in d}
+    # dopo il ragionamento la risposta e' un si' o un no quasi certo, senza sfumature: prima le foto col si', nell'ordine della risposta diretta
+    a, b = 'EmObserver 8B, risposta diretta', 'EmObserver 8B, dopo aver ragionato'
+    if b in M: M[b] = {n: {e: M[a][n][e] + 100 * (x[e] > 0) for e in EMO} for n, x in M[b].items() if n in M.get(a, {})}
     q = [d[p]['foto'] for p in PASSI if p.startswith('presonance') and p in d]
     if q: P = {n: {e: float(np.mean([x[n][0][e] for x in q])) for e in PRES} for n in q[0] if all(n in x for x in q)}
     if not M and not q: return {}
     fila, sez, scrivi = foglio(); acc = {}
-    def riga(t, v): return fila(t, [(n, str(i + 1)) for i, n in enumerate(sorted(v, key=v.get, reverse=True)[:8])])
+    def riga(t, v):
+        if t == b: t += f': sì a {sum(x > 50 for x in v.values())} foto su {len(v)}'
+        return fila(t, [(n, str(i + 1)) for i, n in enumerate(sorted(v, key=v.get, reverse=True)[:8])])
     for e in EMO:
         V = {t: {n: x[e] for n, x in F.items()} for t, F in M.items()}
         if q and e in COPPIE: V[f'Presonance, «{COPPIE[e]}»'] = {n: x[COPPIE[e]] for n, x in P.items()}
@@ -236,7 +241,7 @@ def emozioni(d):
                 if len(nn) > 2: acc.setdefault(e, {})[f'{a} / {b}'] = round(float(np.corrcoef(rango([V[a][n] for n in nn]), rango([V[b][n] for n in nn]))[0, 1]), 2)
     if q:
         for e in [x for x in PRES if x not in COPPIE.values()]: sez.append(f'<section><h2>{e.capitalize()}</h2>' + riga('Presonance', {n: x[e] for n, x in P.items()}) + '</section>')
-    scrivi('emozioni.html', 'Prova delle emozioni', 'Per ogni emozione, le 8 foto che secondo ciascun modello la portano di più, dalla prima all\'ottava.')
+    scrivi('emozioni.html', 'Prova delle emozioni', 'Per ogni emozione, le 8 foto che secondo ciascun modello la portano di più, dalla prima all\'ottava. Se un modello ne ha riconosciute meno, le ultime della fila contano poco.')
     return acc
 def pagina():
     d = {p: json.loads((OUT/f'{p}.json').read_text()) for p in PASSI if (OUT/f'{p}.json').exists()}

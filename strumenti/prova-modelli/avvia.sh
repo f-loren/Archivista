@@ -26,7 +26,7 @@ dentro(){ # dentro <none|bridge> <comando...>: un contenitore usa e getta, nessu
     --memory "$RAM" --memory-swap "$RAM" --cpus "$CPU" --cpu-shares 128 --pids-limit 512 --oom-score-adj 900 \
     --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:size=256m --user "$(id -u):$(id -g)" \
     -e HOME=/w/tmp -e TMPDIR=/w/tmp -e HF_HOME=/w/tmp/hf -e TORCH_HOME=/w/tmp -e HF_HUB_DISABLE_TELEMETRY=1 -e PYTHONUNBUFFERED=1 -e PYTHONDONTWRITEBYTECODE=1 \
-    -e FILI="$CPU" -e PAUSA=0.2 -e FINE="$FINE" -e LIMITE="${LIMITE:-120}" -e PENSIERO="${PENSIERO:-400}" -e MEGAPIXEL="${MEGAPIXEL:-0.5}" \
+    -e FILI="$CPU" -e PAUSA=0.2 -e FINE="$FINE" -e LIMITE="${LIMITE:-120}" -e LIBERI="$LIBERI" -e PENSIERO="${PENSIERO:-400}" -e MEGAPIXEL="${MEGAPIXEL:-0.5}" \
     -v "$Q:/w" -v "$Q/foto:/w/foto:ro" -w /w $IMG nice -n 19 "$@"
 }
 spazio(){ local l; l=$(df --output=avail -BG . | tail -1 | tr -dc 0-9); [ $((l - $1)) -ge "$LIBERI" ] || { dico "Spazio: servono $1 GB oltre ai $LIBERI da lasciare, liberi $l"; return 1; }; }
@@ -59,19 +59,20 @@ togli(){ rm -f "m/$1"*.gguf; }
 finale(){ # finale <nome>: prima 3 foto, poi tutte, poi libera il disco; se non riesce i pesi restano, per capire e riprovare
   passo foto3 out3 "$1" && passo foto out "$1" && togli "$1"
 }
-grande(){ # grande <nome> <deposito> <GB di picco sul disco>: converte leggendo dalla rete, comprime a 4 bit, prova, cancella
+grande(){ # grande <nome> <deposito> <GB di picco sul disco>: scarica e converte, comprime a 4 bit, prova, cancella
   [ -f "out/$1.json" ] && return 0
   local LIMITE=600
   memoria 9 || return 1
   if [ ! -f "m/$1.gguf" ]; then
-    spazio "$3" || return 1
+    [ -f "m/$1-q8.gguf" ] || spazio "$3" || return 1
     rm -f "m/$1"*.tmp
     if [ ! -f "m/$1-q8.gguf" ]; then
-      dico "$1: converto leggendo dalla rete"; dentro bridge v/bin/python converti.py "$2" "m/$1-q8.gguf.tmp" >> out/conversione.txt 2>&1 && mv "m/$1-q8.gguf.tmp" "m/$1-q8.gguf" || { dico "$1: conversione non riuscita, vedi out/conversione.txt"; rm -f "m/$1"*.tmp; return 1; }
+      dico "$1: scarico e converto"; dentro bridge v/bin/python converti.py "$2" "m/$1-q8.gguf.tmp" >> out/conversione.txt 2>&1 && mv "m/$1-q8.gguf.tmp" "m/$1-q8.gguf" || { dico "$1: conversione non riuscita, vedi out/conversione.txt"; rm -f "m/$1"*.tmp; return 1; }
     fi
     dico "$1: comprimo a 4 bit"; dentro none llama/llama-quantize --allow-requantize "m/$1-q8.gguf" "m/$1.gguf.tmp" Q4_K_M "$CPU" >> out/conversione.txt 2>&1 && mv "m/$1.gguf.tmp" "m/$1.gguf" && rm -f "m/$1-q8.gguf" || { dico "$1: compressione non riuscita"; return 1; }
   fi
   [ -f "m/$1-mmproj.gguf" ] || { dentro bridge v/bin/python converti.py "$2" "m/$1-mmproj.gguf.tmp" --mmproj >> out/conversione.txt 2>&1 && mv "m/$1-mmproj.gguf.tmp" "m/$1-mmproj.gguf"; } || { dico "$1: conversione non riuscita"; return 1; }
+  rm -rf tmp/pesi
   [ "$1" = emobserver ] || { finale "$1"; return; }
   passo foto3 out3 emobserver && passo foto out emobserver || return 1
 }
