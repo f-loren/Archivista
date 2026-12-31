@@ -31,7 +31,9 @@ Chi lancia la prova può ragionare con la sua testa: criticare il metodo, le fra
 
 ## Avvio
 
-Serve Linux x86-64 con istruzioni AVX2, Docker utilizzabile senza `sudo`, almeno 10 GB di RAM liberi e 25 GB di disco (con circa 40 EmObserver si scarica più in fretta). Niente scheda grafica.
+Serve Linux x86-64 con istruzioni AVX2, Docker utilizzabile senza `sudo`, almeno 10 GB di RAM liberi e 25 GB di disco liberi. Niente scheda grafica.
+
+I 25 GB comprendono già i 10 che restano sempre liberi: la prova ne usa al massimo circa 16, un modello grande alla volta, cancellato prima del successivo. Prima di ogni scaricamento lo script controlla, e se non basta salta quel modello e lo scrive nel diario.
 
 1. Copiare questa cartella fuori dal repository, per esempio in `~/archivista-prova-modelli`.
 2. Mettere le copie delle foto in `foto/` (JPEG, PNG o TIFF). L'autore dice dove sono.
@@ -39,13 +41,15 @@ Serve Linux x86-64 con istruzioni AVX2, Docker utilizzabile senza `sudo`, almeno
 4. `./avvia.sh emozione`: tutti i modelli per l'emozione su tutte le foto. Meglio in `tmux`.
 5. `./avvia.sh`, senza parole, prova anche gli otto modelli della prima prova.
 
-Se si ferma, lo stesso comando riprende. La foto in corso al momento dell'interruzione si salta.
+Se si ferma, lo stesso comando riprende da dove era. La foto in corso si rifà; si salta solo se la macchina si spegne di colpo.
+
+Per farla riprendere da sola ogni giorno, anche dopo uno spegnimento: `./avvia.sh ogni-giorno emozione`. Aggiunge una riga al `cron` dell'utente, che ogni mezz'ora riprova se è in orario e non sta già lavorando. La riga si toglie da sola alla fine, o con `./avvia.sh pulisci`. Cambia le impostazioni della macchina: serve il sì dell'autore.
 
 | Variabile | Di base | Che cosa cambia |
 |---|---|---|
-| `SENZA_ORARIO=1` | no | Senza, parte dalle 9:05, non comincia foto dopo le 22:40 e chiude entro le 22:55, ora italiana; il 1° gennaio si ferma prima delle 10. Il giorno dopo si rilancia a mano |
+| `SENZA_ORARIO=1` | no | Senza, lavora dalle 9:05, non comincia foto dopo le 22:30 e chiude tutto entro le 22:40, ora italiana; il 1° gennaio si ferma prima delle 10 |
 | `CPU` | 3 | processori usati |
-| `RAM` | 10g | tetto di memoria; sotto 9 GB i grandi non partono |
+| `RAM` | 10g | tetto di memoria, imposto dal sistema al contenitore, senza swap; sotto 9 GB i grandi non partono |
 | `LIBERI` | 10 | GB di disco da lasciare sempre liberi |
 | `MEGAPIXEL` | 0.5 | grandezza della foto data ai modelli grandi |
 | `PENSIERO` | 400 | lunghezza massima del ragionamento, in token, per ogni emozione |
@@ -61,7 +65,7 @@ Mac: lo script non è adatto e non è stato provato. `prova.py` da solo gira anc
 | `emozione` | [SigLIP 2 base](https://huggingface.co/onnx-community/siglip2-base-patch16-384-ONNX) | il metodo di oggi, per confronto | Apache 2.0 | 0,7 GB |
 | `presonance1`-`4` | [Presonance EmoSet](https://huggingface.co/saa938/presonance-emoset-ensemble), quattro reti di cui si fa la media | otto emozioni fisse: divertimento, stupore, appagamento, entusiasmo, rabbia, disgusto, paura, tristezza | solo ricerca, non commerciale | 4,2 GB |
 | `glm` | [GLM-4.6V-Flash 9B](https://huggingface.co/zai-org/GLM-4.6V-Flash), [compresso a 4 bit](https://huggingface.co/unsloth/GLM-4.6V-Flash-GGUF) | le otto emozioni scelte da noi | MIT | 8 GB |
-| `emobserver` | [EmObserver 8B](https://huggingface.co/wudq/EmObserver), compresso a 4 bit dallo script | le otto emozioni scelte da noi, risposta diretta | Apache 2.0 dichiarata | picco 14 GB, 27 se c'è posto per scaricarlo intero, poi 6 |
+| `emobserver` | [EmObserver 8B](https://huggingface.co/wudq/EmObserver), compresso a 4 bit dallo script | le otto emozioni scelte da noi, risposta diretta | Apache 2.0 dichiarata | picco 14 GB, poi 6 |
 | `emobserver_ragiona` | lo stesso | le stesse, dopo aver ragionato | come sopra | come sopra |
 
 Emozioni scelte da noi: quiete, malinconia, allegria, solitudine, tensione, inquietudine, tenerezza, stupore. Si cambiano in `EMO` (SigLIP) e `PROVA` (GLM, EmObserver) dentro `prova.py`.
