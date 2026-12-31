@@ -181,13 +181,15 @@ def esegui(nome):
         if p.name in r: continue
         if time.time() > FINE: print(nome, 'sospeso, fatte', len(r), 'foto su', len(FILE)); sys.exit(75)
         r[p.name] = None; salva()
+        def ferma(*_): r.pop(p.name, None); salva(); os._exit(75)  # fine orario o docker stop: la foto in corso si rifà, non conta come saltata
+        signal.signal(signal.SIGTERM, ferma)
         if LIMITE: signal.alarm(LIMITE)
         try:
             im = apri(p, 1600); t0 = time.time(); a = f(im); t.append(time.time() - t0)
             # seconda misura, a metà grandezza: il valore è stabile? Non per i modelli grandi, costa troppo
             r[p.name] = [a, a if nome in PESANTI else f(im.resize((max(1, im.width // 2), max(1, im.height // 2)), Image.LANCZOS))]
         except OSError as e: r.pop(p.name); print('saltata', p.name, e)
-        signal.alarm(0); salva(); time.sleep(PAUSA)
+        signal.alarm(0); signal.signal(signal.SIGTERM, signal.SIG_DFL); salva(); time.sleep(PAUSA)
     r = {k: v for k, v in r.items() if v}; import resource
     mem = (resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) / (1e9 if sys.platform == 'darwin' else 1e6)
     if hasattr(server, 'pid'):  # modelli grandi: conta la memoria del server
