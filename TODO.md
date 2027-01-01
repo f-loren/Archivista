@@ -1,3 +1,14 @@
+## Consegna 2027-01-01 (notte, ramo `notte/2027-01-01`)
+- Stato: ramo partito da `main` 4a9e2f3, non unito né inviato. Le consegne qui sotto restano aperte
+- Checklist:
+  - [x] Miniature in cache da 340 px invece di 256, per gli schermi fitti; il lato sta nel nome (`nome_miniatura` in `nucleo/src/miniature.rs`), così si rifanno solo le miniature e non le impronte `.vec`; rifatta una miniatura, la vecchia da 256 px si toglie
+  - [x] Sul Mac mini: nucleo 158 passati e 2 ignorati, app e server compilano; review in contesto pulito, zero rilievi. Su 12 immagini da 24 MP il tempo a foto non cambia, il file pesa circa 1,5 volte
+  - [ ] Nell'app vera sul Mac: nitidezza, scorrimento della griglia con 340 px (misurato fluido solo con 256)
+- Già verificato (non rileggere): la correzione della notte del 27/12 (conti delle proposte) non serve più: `chiudiParola` in `gusto.js` conta già il giudizio finale
+- Decisioni nuove: nessuna
+- Proposte aperte (in attesa del sì): unire le notti del 28, 29, 30/12 e questa; lasciare fuori quella del 27/12
+- Prossimo passo: la prova nell'app vera, insieme a quella della griglia unica
+
 ## Consegna 2026-12-29 (thread «Studiare la UX di ricerca e gusto»)
 - Stato: ramo `claude/griglia-codice`, da `main` 570e157 (vetro e icona uniti): griglia unica di Cerca e Passata (D166-D168, D171, D174; criteri 26-29). `index.html` non c'è più: la passata è una sezione di `cerca.html`, il suo codice in `gusto.js`
 - Checklist:
@@ -67,7 +78,7 @@
 - Quando torna il disco esterno: allineare la copia del Mac mini a `main` prima di lavorarci; togliere `Archivista-notte-2026-12-14` quando l'autore lo dice
 
 ## Difetti e limiti noti
-- Miniature in cache da 256 px: nel muro di foto (140 e 168 px) sugli schermi fitti sono un po' morbide (visto sul Mac mini): ne servono almeno 340
+- Miniature: la prima volta che si riapre una cartella già vista si rifanno a 340 px; quelle da 256 px delle foto mai più aperte restano in cache
 - Con 80.000 foto finte `albero` tiene il database 7 s e `cerca` 4-6 s (Linux, 29/12): la finestra non si ferma, ma una risposta data intanto si salva dopo. Da misurare sul Mac (criterio 20)
 - «Forse» guarda solo le foto già analizzate; a 80.000 foto la prima volta le rilegge tutte dal disco (`app/src/gusto.rs`, `vettori`)
 - Importa mostra le miniature con l'indirizzo `mini://`, che su Windows Tauri scrive in un altro modo: in Cerca è corretto, in Importa da provare
