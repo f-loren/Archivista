@@ -1,3 +1,9 @@
+## Consegna 2027-01-01 · Progettazione per livelli
+
+- Ramo `codex/decisioni-livello-2`, da `main` 4a9e2f3 (PR 23 integrata). Decisioni di esperienza e metodo in [INTENZIONI, D182–D199](docs/INTENZIONI.md#decisioni). Nessuna modifica al software o alla specifica.
+- Livello 1 concluso. Al livello 2, scelte fino a 2.18. Ritirata la domanda 2.19 sull'aspetto del provino. Riprendere dai percorsi del Patrimonio fotografico nel loro insieme, poi attraversare gli altri quattro ambiti alla stessa profondità prima di passare alle scelte di dettaglio.
+- Restano valide le consegne tecniche precedenti. La progettazione non attesta che i percorsi siano implementati o collaudati.
+
 ## Consegna 2026-12-29 (thread «Studiare la UX di ricerca e gusto»)
 - Stato: ramo `claude/griglia-codice`, da `main` 570e157 (vetro e icona uniti): griglia unica di Cerca e Passata (D166-D168, D171, D174; criteri 26-29). `index.html` non c'è più: la passata è una sezione di `cerca.html`, il suo codice in `gusto.js`
 - Checklist:
