@@ -4,7 +4,8 @@ use std::hash::{Hash, Hasher};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-pub const LATO: u32 = 256;
+/// Il doppio dei 168 px più grandi a cui si mostrano, per gli schermi fitti.
+pub const LATO: u32 = 340;
 /// Il lato lungo della foto grande in «Una alla volta».
 const LATO_GRANDE: u32 = 1600;
 /// Si alza quando cambia il modo di fare le miniature: quelle già in cache si rifanno.
@@ -22,9 +23,20 @@ pub fn nome_cache(foto: &Path) -> std::io::Result<String> {
     Ok(format!("{:016x}.jpg", h.finish()))
 }
 
+/// Il nome della miniatura ha il lato davanti: cambiando il lato si rifanno le miniature, non le impronte (`.vec`), che usano `nome_cache`.
+pub fn nome_miniatura(foto: &Path) -> std::io::Result<String> {
+    Ok(format!("{LATO}{}", nome_cache(foto)?))
+}
+
 /// Crea (se manca) la miniatura di una foto e ne restituisce il percorso in cache.
 pub fn miniatura(foto: &Path, cache: &Path) -> Result<PathBuf, String> {
-    riduci(foto, LATO, cache.join(nome_cache(foto).map_err(|e| e.to_string())?))
+    let dest = cache.join(nome_miniatura(foto).map_err(|e| e.to_string())?);
+    if !dest.exists() {
+        riduci(foto, LATO, dest.clone())?;
+        // quella da 256 px delle versioni fino alla 0.0.4, senza lato nel nome
+        std::fs::remove_file(cache.join(nome_cache(foto).map_err(|e| e.to_string())?)).ok();
+    }
+    Ok(dest)
 }
 
 /// Come `miniatura`, per la foto grande; in cache ha lo stesso nome col lato davanti.
@@ -190,7 +202,7 @@ pub(crate) mod test {
         std::fs::write(&f, raw(6, &[&giusta])).unwrap();
         assert!(apri(&f, 384).is_ok(), "serve anche all'impronta per le proposte");
         let m = image::open(miniatura(&f, &dir).unwrap()).unwrap();
-        assert_eq!((m.width(), m.height()), (128, 256), "verticale");
+        assert_eq!((m.width(), m.height()), (170, 340), "verticale");
 
         // l'anteprima buona oltre i primi 2 MB si trova lo stesso
         let mut lontana = raw(1, &[&piccola]);
@@ -198,7 +210,7 @@ pub(crate) mod test {
         lontana.extend_from_slice(&giusta);
         let f = dir.join("DSC_2.arw");
         std::fs::write(&f, lontana).unwrap();
-        assert_eq!(image::open(miniatura(&f, &dir).unwrap()).unwrap().width(), 256);
+        assert_eq!(image::open(miniatura(&f, &dir).unwrap()).unwrap().width(), 340);
 
         let f = dir.join("DSC_3.nef");
         std::fs::write(&f, raw(1, &[])).unwrap();
@@ -241,7 +253,26 @@ pub(crate) mod test {
         let lato = |p: PathBuf| image::image_dimensions(p).unwrap();
         assert_eq!(lato(grande(&a, &d).unwrap()), (1600, 800));
         assert_eq!(lato(grande(&b, &d).unwrap()), (700, 500));
-        assert_eq!(lato(miniatura(&a, &d).unwrap()), (256, 128), "non prende il posto della miniatura");
+        assert_eq!(lato(miniatura(&a, &d).unwrap()), (340, 170), "non prende il posto della miniatura");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn la_miniatura_vecchia_si_rifa_e_l_impronta_resta() {
+        let d = std::env::temp_dir().join(format!("archivista-mini-vecchia-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let foto = d.join("a.png");
+        image::RgbImage::new(1200, 800).save(&foto).unwrap();
+        // come le lasciava la 0.0.4
+        let vecchia = d.join(nome_cache(&foto).unwrap());
+        image::RgbImage::new(256, 171).save(&vecchia).unwrap();
+        crate::siglip::salva_impronta(&foto, &d, &[0.5, 1.0]).unwrap();
+
+        let m = miniatura(&foto, &d).unwrap();
+        assert_eq!(image::image_dimensions(&m).unwrap().0, LATO);
+        assert!(!vecchia.exists(), "non resta a occupare posto");
+        assert_eq!(crate::siglip::dalla_cache(&foto, &d), Some(vec![0.5, 1.0]), "rifarla costa molto");
+        assert_eq!(miniatura(&foto, &d).unwrap(), m);
         std::fs::remove_dir_all(&d).ok();
     }
 }

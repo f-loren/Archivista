@@ -64,7 +64,7 @@ async fn apri(app: tauri::AppHandle, cartella: String) -> Result<Esito, String> 
         // scritta come nel database, così i percorsi delle foto coincidono con quelli dei giudizi
         let cartella = chiave(Path::new(&cartella))?;
         let percorsi = nucleo::foto_in(Path::new(&cartella)).map_err(|e| format!("{cartella}: {e}"))?;
-        let pronte = |p: &PathBuf| nucleo::miniature::nome_cache(p).is_ok_and(|n| c.join(n).exists());
+        let pronte = |p: &PathBuf| nucleo::miniature::nome_miniatura(p).is_ok_and(|n| c.join(n).exists());
         let nuove: Vec<PathBuf> = percorsi.iter().filter(|p| !pronte(p)).cloned().collect();
         let prima = std::time::Instant::now();
         let fatte = nucleo::miniature::tutte(&nuove, &c).iter().filter(|m| m.is_ok()).count();
@@ -172,7 +172,7 @@ fn main() {
         .manage(modelli::Scaricamento::default())
         .manage(analisi::StatoAnalisi::default())
         .register_uri_scheme_protocol("mini", |ctx, req| {
-            // solo i nomi che fa nome_cache (esadecimale + .jpg): niente «..», sottocartelle o altri file
+            // solo i nomi che fa il nucleo (esadecimale + .jpg): niente «..», sottocartelle o altri file
             let nome = req.uri().path().trim_start_matches('/').to_string();
             let ok = nome.strip_suffix(".jpg").is_some_and(|h| !h.is_empty() && h.chars().all(|c| c.is_ascii_hexdigit()));
             match ok.then(|| std::fs::read(cache(ctx.app_handle()).join(&nome)).ok()).flatten() {
