@@ -1,3 +1,23 @@
+## Consegna 2027-01-02 · Audit e rifiniture `/ui-verify` su `frontend/`
+
+- **Stato Git.** Base remota `fe96b95` su `origin/codex/decisioni-livello-2`. Rifiniture `/ui-verify` pronte nel commit locale (**nessun `git push` eseguito**; `prova/tappa0/` intatto).
+- **Rifiniture applicate (`frontend/index.html`, `frontend/style.css`, `frontend/app.js`):**
+  - Stato live e accessibile raccolta/flag D279 (`aria-pressed`, `aria-label`, `title` e icona SVG `+` ↔ `✓` aggiornati subito in `syncExploreTileBadges()`).
+  - Sostituito `window.prompt()` con `<dialog id="dlg-new-collection">` nativo (`#new-collection-name` con `required` e `autofocus`, invio via `Invio`).
+  - Conferma esplicita su azione distruttiva «Svuota» Carrello (`<dialog id="dlg-clear-cart">` con `Mantieni Carrello` e `Svuota Carrello` `.btn-danger`).
+  - Helper `withBusy()` (`disabled`, `aria-busy`, etichetta in corso) su scansione disco, nuovo giro, svuotamento Carrello, ripristino/scarto recovery, salvataggio Carrello, risoluzione conflitti, nuova Raccolta, nuova Bozza e Ricerca.
+  - Stati `loading` e `error` con pulsante `Riprova` (`renderLoading()` / `renderError()`) su Archivio (gruppi e dettaglio), Ricerca, Raccolte e Bozze (`try/catch`).
+  - Pulizia semantica e tastiera: rimosso `#ctx-anchor` inutilizzato, titoli dialoghi convertiti da `<h1>` a `<h2>`, `aria-pressed` su `#btn-particles-pause`, rimosso `autofocus` da `Annulla` in `#dlg-conflict`, aggiunto `autofocus` a `#draft-name-input`.
+- **Verifiche riprodotte localmente (`CGO_ENABLED=0 GOPROXY=off`, Go 1.27.4):**
+  - `ui_check.py frontend` → `0 error(s), 0 warning(s), 0 info`; `go vet ./...` (`rc=0`), `go test -count=1 ./...` passati (`internal/core`, `internal/httpapi`, `internal/media`), zero `_ =` in produzione, privacy pulita.
+  - Browser reale su `cmd/server -demo` (`1280×800` e `900×640`): `0` errori console, `0` HTTP fallite su 50, zero overflow orizzontale, `:focus-visible` leggibile, `EAD 0°`, toggle live D279, `#dlg-clear-cart`, `#dlg-new-collection`, `aria-pressed` particelle, margini verticali sopra `#cart-dock` (`34px–87px`).
+- **Dettagli minori annotati (da affrontare in un giro successivo):**
+  - Singolare/plurale in italiano: `"1 aggiornamenti"` in Raccolte e `"1 scatti"` in Archivio.
+  - Dettaglio Raccolta vuota (`0 foto`): mostra griglia vuota senza messaggio di stato vuoto dedicato.
+  - Ricerca: premere `Cerca` con testo digitato ma non ancora confermato tramite `Traduci` cerca sui soli criteri attivi (mostrando tutto se vuoti).
+  - `Esplora` non espone un `<h1>` visibile (vista solo spaziale/canvas).
+  - Da ricontrollare l'apertura EAD su tile parzialmente tagliata al bordo sinistro (osservato un fotogramma con `x: -127.20`, da distinguere fra animazione intermedia e clipping effettivo).
+
 ## Consegna 2027-01-02 · Tappa C (`internal/media` + Docker Linux) + Redesign `frontend/` vetro darkroom
 
 - **Stato Git.** Base remota `07722ec` su `origin/codex/decisioni-livello-2` (Tappa A + B). Tappa C e redesign `frontend/` pronti nel commit locale (**nessun `git push` eseguito**; `prova/tappa0/` intatto).

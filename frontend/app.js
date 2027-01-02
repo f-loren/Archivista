@@ -71,6 +71,45 @@
     }, 3200);
   }
 
+  async function withBusy(btn, busyLabel, fn) {
+    if (!btn) return fn();
+    if (btn.dataset.busy === "1") return;
+    const prevDisabled = btn.disabled;
+    const prevText = btn.textContent;
+    btn.dataset.busy = "1";
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    if (busyLabel) btn.textContent = busyLabel;
+    try {
+      return await fn();
+    } finally {
+      delete btn.dataset.busy;
+      btn.disabled = prevDisabled;
+      btn.removeAttribute("aria-busy");
+      if (busyLabel) btn.textContent = prevText;
+    }
+  }
+
+  function renderLoading(host, msg) {
+    host.innerHTML = "";
+    host.append(
+      el("div", { class: "empty-state is-loading", role: "status", "aria-live": "polite" }, [
+        el("p", { text: msg || "Caricamento..." }),
+      ])
+    );
+  }
+
+  function renderError(host, msg, onRetry) {
+    host.innerHTML = "";
+    const children = [el("p", { text: msg || "Si è verificato un errore." })];
+    if (typeof onRetry === "function") {
+      children.push(
+        el("button", { type: "button", class: "btn btn-primary", text: "Riprova", onclick: onRetry })
+      );
+    }
+    host.append(el("div", { class: "empty-state", role: "alert" }, children));
+  }
+
   function setProgress(ratio) {
     const fil = $("progress-filament");
     if (!fil) return;
@@ -288,9 +327,11 @@
       }
     });
 
-    $("btn-confirm-new-tour").addEventListener("click", async () => {
-      closeDialog("dlg-new-tour");
-      await confirmNewTour();
+    $("btn-confirm-new-tour").addEventListener("click", (e) => {
+      withBusy(e.currentTarget, "Avvio...", async () => {
+        await confirmNewTour();
+        closeDialog("dlg-new-tour");
+      });
     });
 
     $("btn-back-origin").addEventListener("click", returnToOrigin);
@@ -658,6 +699,7 @@
       {
         type: "button",
         class: `tile-act-btn${collected ? " is-active" : ""}`,
+        "aria-pressed": String(collected),
         "aria-label": collected ? `Nel Carrello: ${label}` : `Raccogli ${label}`,
         title: collected ? "Già nel Carrello" : "Raccogli nel Carrello (C)",
         onclick: (e) => {
@@ -673,6 +715,7 @@
       {
         type: "button",
         class: `tile-act-btn${flag ? " is-active" : ""}`,
+        "aria-pressed": String(!!flag),
         "aria-label": flag ? `Rimuovi Flag da ${label}` : `Segna Flag su ${label}`,
         title: flag ? "Rimuovi Flag" : "Segna Flag (F)",
         onclick: (e) => {
@@ -707,10 +750,18 @@
     for (const entry of state.tileEls) {
       const col = isShotCollected(entry.tile.shot_id);
       const flg = !!isShotFlagged(entry.tile.shot_id);
+      const label = entry.tile.file_name || `Scatto ${entry.tile.shot_id}`;
       entry.node.classList.toggle("is-collected", col);
       entry.node.classList.toggle("is-flagged", flg);
       entry.collectBtn.classList.toggle("is-active", col);
+      entry.collectBtn.setAttribute("aria-pressed", String(col));
+      entry.collectBtn.setAttribute("aria-label", col ? `Nel Carrello: ${label}` : `Raccogli ${label}`);
+      entry.collectBtn.setAttribute("title", col ? "Già nel Carrello" : "Raccogli nel Carrello (C)");
+      entry.collectBtn.replaceChildren(svgIcon(col ? ["M5 13l4 4L19 7"] : ["M12 5v14M5 12h14"]));
       entry.flagBtn.classList.toggle("is-active", flg);
+      entry.flagBtn.setAttribute("aria-pressed", String(flg));
+      entry.flagBtn.setAttribute("aria-label", flg ? `Rimuovi Flag da ${label}` : `Segna Flag su ${label}`);
+      entry.flagBtn.setAttribute("title", flg ? "Rimuovi Flag" : "Segna Flag (F)");
     }
   }
 
@@ -1137,28 +1188,31 @@
       $("btn-archive-grid").setAttribute("aria-pressed", "true");
       renderActiveArchiveGroup();
     });
-    $("btn-rescan").addEventListener("click", async () => {
-      setProgress(0.45);
-      try {
-        const rep = await api.scan();
-        setProgress(1);
-        showToast(`Scansione completata: ${rep.presences} file, ${rep.shots_created} nuovi scatti`);
-      } catch (err) {
-        setProgress(0);
-        showToast(err.message);
-      }
+    $("btn-rescan").addEventListener("click", (e) => {
+      withBusy(e.currentTarget, "Scansione...", async () => {
+        setProgress(0.45);
+        try {
+          const rep = await api.scan();
+          setProgress(1);
+          showToast(`Scansione completata: ${rep.presences} file, ${rep.shots_created} nuovi scatti`);
+        } catch (err) {
+          setProgress(0);
+          showToast(err.message);
+        }
+      });
     });
   }
 
   async function loadArchiveGroups() {
     const content = $("archive-content");
-    content.innerHTML = "";
     $("btn-archive-back-groups").hidden = true;
     $("archive-mode-toggle").hidden = true;
     state.archiveActive = null;
+    renderLoading(content, "Caricamento gruppi Archivio...");
     try {
       const res = await api.archiveGroups();
       state.archiveGroups = res.groups || [];
+      content.innerHTML = "";
       if (!state.archiveGroups.length) {
         content.append(el("div", { class: "empty-state" }, [el("p", { text: "Nessun Rullino o Raccolta di origine nel catalogo." })]));
         return;
@@ -1197,24 +1251,24 @@
       });
       content.append(grid);
     } catch (err) {
-      content.append(el("div", { class: "empty-state" }, [el("p", { text: err.message })]));
+      renderError(content, err.message, loadArchiveGroups);
     }
   }
 
   async function openArchiveGroup(kind, label) {
+    const content = $("archive-content");
     $("btn-archive-back-groups").hidden = false;
     $("archive-mode-toggle").hidden = false;
     $("btn-archive-ribbon").setAttribute("aria-pressed", String(state.archiveMode === "ribbon"));
     $("btn-archive-grid").setAttribute("aria-pressed", String(state.archiveMode === "grid"));
+    renderLoading(content, "Caricamento scatti del gruppo...");
     try {
       const res = await api.archiveGroup(kind, label);
       state.archiveActive = { kind, label, shots: res.shots || [] };
       state.archiveFocusIdx = 0;
       renderActiveArchiveGroup();
     } catch (err) {
-      const content = $("archive-content");
-      content.innerHTML = "";
-      content.append(el("div", { class: "empty-state" }, [el("p", { text: err.message })]));
+      renderError(content, err.message, () => openArchiveGroup(kind, label));
     }
   }
 
@@ -1395,9 +1449,11 @@
     }
     const pauseBtn = $("btn-particles-pause");
     if (pauseBtn) {
+      pauseBtn.setAttribute("aria-pressed", String(state.particlesPaused));
       pauseBtn.textContent = state.particlesPaused ? "Riprendi animazione" : "Pausa animazione";
       pauseBtn.addEventListener("click", () => {
         state.particlesPaused = !state.particlesPaused;
+        pauseBtn.setAttribute("aria-pressed", String(state.particlesPaused));
         pauseBtn.textContent = state.particlesPaused ? "Riprendi animazione" : "Pausa animazione";
         syncParticleLoop();
       });
@@ -1449,19 +1505,24 @@
   }
 
   function bindSearch() {
-    $("search-form").addEventListener("submit", async (e) => {
+    $("search-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const phrase = $("search-input").value.trim();
       if (!phrase) return;
-      try {
-        const tr = await api.searchTranslate(phrase);
-        state.searchProposal = tr;
-        renderSearchProposal();
-      } catch (err) {
-        showToast(err.message);
-      }
+      const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+      withBusy(submitBtn, "Traduzione...", async () => {
+        try {
+          const tr = await api.searchTranslate(phrase);
+          state.searchProposal = tr;
+          renderSearchProposal();
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
     });
-    $("btn-search-run").addEventListener("click", runSearch);
+    $("btn-search-run").addEventListener("click", (e) => {
+      withBusy(e.currentTarget, "Ricerca...", runSearch);
+    });
   }
 
   function renderSearchProposal() {
@@ -1563,10 +1624,11 @@
 
   async function runSearch() {
     const host = $("search-results");
-    host.innerHTML = "";
+    renderLoading(host, "Ricerca nel catalogo...");
     try {
       const res = await api.search(state.searchCriteria);
       state.searchResults = res;
+      host.innerHTML = "";
       if (!res.results.length) {
         const blockers = el("div", { class: "blocker-list" });
         for (const b of res.blocking_criteria || []) {
@@ -1628,7 +1690,7 @@
       });
       host.append(grid);
     } catch (err) {
-      host.append(el("div", { class: "empty-state" }, [el("p", { text: err.message })]));
+      renderError(host, err.message, runSearch);
     }
   }
 
@@ -1640,11 +1702,22 @@
       body.hidden = !open;
       $("btn-cart-toggle").setAttribute("aria-expanded", String(open));
     });
-    $("btn-cart-clear").addEventListener("click", async () => {
-      state.session = await api.cartClear();
-      renderCartDock();
-      syncExploreTileBadges();
-      showToast("Carrello svuotato");
+    $("btn-cart-clear").addEventListener("click", () => {
+      if (!state.session || !state.session.cart.length) return;
+      openDialog("dlg-clear-cart");
+    });
+    $("btn-confirm-clear-cart").addEventListener("click", (e) => {
+      withBusy(e.currentTarget, "Svuotamento...", async () => {
+        try {
+          state.session = await api.cartClear();
+          closeDialog("dlg-clear-cart");
+          renderCartDock();
+          syncExploreTileBadges();
+          showToast("Carrello svuotato");
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
     });
     $("btn-cart-save").addEventListener("click", openSaveCartDialog);
     $("btn-cart-prep").addEventListener("click", async () => {
@@ -1783,6 +1856,8 @@
       renderCollectionsView();
       return;
     }
+    const host = $("collections-content");
+    renderLoading(host, "Caricamento Raccolte...");
     try {
       state.collections = (await api.collections()).collections || [];
       if (state.activeCollection) {
@@ -1790,7 +1865,7 @@
       }
       renderCollectionsView();
     } catch (err) {
-      showToast(err.message);
+      renderError(host, err.message, loadCollectionsView);
     }
   }
 
@@ -1850,15 +1925,9 @@
           type: "button",
           class: "btn btn-primary",
           text: "Nuova Raccolta",
-          onclick: async () => {
-            const name = prompt("Nome della nuova Raccolta:");
-            if (!name) return;
-            try {
-              await api.createCollection(name);
-              await loadCollectionsView();
-            } catch (err) {
-              showToast(err.message);
-            }
+          onclick: () => {
+            $("new-collection-name").value = "";
+            openDialog("dlg-new-collection");
           },
         })
       );
@@ -2111,11 +2180,17 @@
 
   // --- Bozze indipendenti · Sequenza con ventaglio + Preparazione 2D (D197, D226, D260) ---
   async function loadDraftsView() {
-    state.drafts = (await api.drafts()).drafts || [];
-    if (state.activeDraft) {
-      state.activeDraft = await api.draft(state.activeDraft.id);
+    const host = $("drafts-content");
+    renderLoading(host, "Caricamento Bozze...");
+    try {
+      state.drafts = (await api.drafts()).drafts || [];
+      if (state.activeDraft) {
+        state.activeDraft = await api.draft(state.activeDraft.id);
+      }
+      renderDraftsView();
+    } catch (err) {
+      renderError(host, err.message, loadDraftsView);
     }
-    renderDraftsView();
   }
 
   function renderDraftsView() {
@@ -2413,7 +2488,24 @@
   }
 
   function bindForms() {
-    $("form-save-cart").addEventListener("submit", async (e) => {
+    $("form-new-collection").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = $("new-collection-name").value.trim();
+      if (!name) return;
+      const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+      withBusy(submitBtn, "Creazione...", async () => {
+        try {
+          await api.createCollection(name);
+          closeDialog("dlg-new-collection");
+          await loadCollectionsView();
+          showToast("Raccolta creata");
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    });
+
+    $("form-save-cart").addEventListener("submit", (e) => {
       e.preventDefault();
       const colId = Number($("save-col-select").value) || 0;
       const newName = $("save-col-new").value.trim();
@@ -2429,24 +2521,27 @@
         selected_shot_ids: selected,
         preserve_layout: colId === 0 && keepLayout,
       };
-      try {
-        const res = await api.cartSave(payload);
-        state.session = res.state;
-        closeDialog("dlg-save");
-        renderCartDock();
-        syncExploreTileBadges();
-        showToast("Salvataggio riuscito: Carrello svuotato");
-      } catch (err) {
-        if (err.status === 409 && err.code === "version_conflict") {
+      const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+      withBusy(submitBtn, "Salvataggio...", async () => {
+        try {
+          const res = await api.cartSave(payload);
+          state.session = res.state;
           closeDialog("dlg-save");
-          showConflictDialog(payload, err.body.conflicts || []);
-        } else {
-          showToast(err.message);
+          renderCartDock();
+          syncExploreTileBadges();
+          showToast("Salvataggio riuscito: Carrello svuotato");
+        } catch (err) {
+          if (err.status === 409 && err.code === "version_conflict") {
+            closeDialog("dlg-save");
+            showConflictDialog(payload, err.body.conflicts || []);
+          } else {
+            showToast(err.message);
+          }
         }
-      }
+      });
     });
 
-    $("form-conflict").addEventListener("submit", async (e) => {
+    $("form-conflict").addEventListener("submit", (e) => {
       e.preventDefault();
       if (!state.pendingConflict) return;
       const resolutions = {};
@@ -2454,17 +2549,20 @@
         const chosen = document.querySelector(`input[name="res-${c.shot_id}"]:checked`);
         resolutions[c.shot_id] = chosen ? chosen.value : "keep";
       }
-      try {
-        const res = await api.cartSave({ ...state.pendingConflict.payload, resolutions });
-        state.session = res.state;
-        state.pendingConflict = null;
-        closeDialog("dlg-conflict");
-        renderCartDock();
-        syncExploreTileBadges();
-        showToast("Scelta applicata e Carrello svuotato");
-      } catch (err) {
-        showToast(err.message);
-      }
+      const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+      withBusy(submitBtn, "Applicazione...", async () => {
+        try {
+          const res = await api.cartSave({ ...state.pendingConflict.payload, resolutions });
+          state.session = res.state;
+          state.pendingConflict = null;
+          closeDialog("dlg-conflict");
+          renderCartDock();
+          syncExploreTileBadges();
+          showToast("Scelta applicata e Carrello svuotato");
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
     });
 
     $("form-compass").addEventListener("submit", async (e) => {
@@ -2485,7 +2583,7 @@
       scheduleNavPersist();
     });
 
-    $("form-draft").addEventListener("submit", async (e) => {
+    $("form-draft").addEventListener("submit", (e) => {
       e.preventDefault();
       const name = $("draft-name-input").value.trim();
       const keep = $("draft-keep-layout").checked;
@@ -2503,33 +2601,48 @@
           scale: it.scale || 1,
         }));
       }
-      try {
-        const draft = await api.createDraft(payload);
-        state.activeDraft = draft;
-        state.draftMode = "sequence";
-        state.draftFocusIdx = 0;
-        closeDialog("dlg-draft");
-        await switchView("drafts");
-        showToast("Bozza indipendente creata");
-      } catch (err) {
-        showToast(err.message);
-      }
+      const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+      withBusy(submitBtn, "Creazione...", async () => {
+        try {
+          const draft = await api.createDraft(payload);
+          state.activeDraft = draft;
+          state.draftMode = "sequence";
+          state.draftFocusIdx = 0;
+          closeDialog("dlg-draft");
+          await switchView("drafts");
+          showToast("Bozza indipendente creata");
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
     });
 
-    $("btn-recovery-restore").addEventListener("click", async () => {
-      const res = await api.recoveryRestore();
-      state.session = res.state;
-      state.planeCache.clear();
-      closeDialog("dlg-recovery");
-      renderCartDock();
-      await loadActiveBranch();
-      showToast("Sessione ripristinata");
+    $("btn-recovery-restore").addEventListener("click", (e) => {
+      withBusy(e.currentTarget, "Ripristino...", async () => {
+        try {
+          const res = await api.recoveryRestore();
+          state.session = res.state;
+          state.planeCache.clear();
+          closeDialog("dlg-recovery");
+          renderCartDock();
+          await loadActiveBranch();
+          showToast("Sessione ripristinata");
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
     });
 
-    $("btn-recovery-dismiss").addEventListener("click", async () => {
-      await api.recoveryDismiss();
-      closeDialog("dlg-recovery");
-      showToast("Stato precedente scartato");
+    $("btn-recovery-dismiss").addEventListener("click", (e) => {
+      withBusy(e.currentTarget, null, async () => {
+        try {
+          await api.recoveryDismiss();
+          closeDialog("dlg-recovery");
+          showToast("Stato precedente scartato");
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
     });
   }
 

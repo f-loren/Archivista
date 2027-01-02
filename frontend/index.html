@@ -217,7 +217,6 @@
   </div>
 
   <!-- Menu contestuale nativo (Popover) -->
-  <span id="ctx-anchor" aria-hidden="true"></span>
   <div id="ctx-menu" class="ctx-menu" popover>
     <button type="button" class="ctx-menu-item" data-action="archive">Apri in Archivio</button>
     <button type="button" class="ctx-menu-item" data-action="layer">Esplora da qui</button>
@@ -230,7 +229,7 @@
   <!-- Dialoghi nativi (<dialog>) -->
   <dialog id="dlg-save" class="app-dialog" aria-labelledby="dlg-save-title">
     <div class="dialog-head">
-      <h1 id="dlg-save-title">Salva dal Carrello</h1>
+      <h2 id="dlg-save-title">Salva dal Carrello</h2>
       <button type="button" class="btn btn-icon" data-close="dlg-save" aria-label="Chiudi">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
       </button>
@@ -259,7 +258,7 @@
 
   <dialog id="dlg-conflict" class="app-dialog" aria-labelledby="dlg-conflict-title">
     <div class="dialog-head">
-      <h1 id="dlg-conflict-title">Conflitto di versione</h1>
+      <h2 id="dlg-conflict-title">Conflitto di versione</h2>
       <button type="button" class="btn btn-icon" data-close="dlg-conflict" aria-label="Chiudi">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
       </button>
@@ -268,7 +267,7 @@
       <p class="panel-subtitle">Ogni Raccolta può contenere al massimo una versione per ciascuno scatto. Scegli per ogni conflitto.</p>
       <div id="conflict-list" class="list-stack"></div>
       <div class="dialog-foot">
-        <button type="button" class="btn" data-close="dlg-conflict" autofocus>Annulla</button>
+        <button type="button" class="btn" data-close="dlg-conflict">Annulla</button>
         <button type="submit" class="btn btn-primary">Applica scelta</button>
       </div>
     </form>
@@ -276,7 +275,7 @@
 
   <dialog id="dlg-compass" class="app-dialog" aria-labelledby="dlg-compass-title">
     <div class="dialog-head">
-      <h1 id="dlg-compass-title">Personalizza bussola</h1>
+      <h2 id="dlg-compass-title">Personalizza bussola</h2>
       <button type="button" class="btn btn-icon" data-close="dlg-compass" aria-label="Chiudi">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
       </button>
@@ -301,7 +300,7 @@
 
   <dialog id="dlg-info" class="app-dialog" aria-labelledby="dlg-info-title">
     <div class="dialog-head">
-      <h1 id="dlg-info-title">Dettaglio</h1>
+      <h2 id="dlg-info-title">Dettaglio</h2>
       <button type="button" class="btn btn-icon" data-close="dlg-info" aria-label="Chiudi">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
       </button>
@@ -314,7 +313,7 @@
 
   <dialog id="dlg-recovery" class="app-dialog" aria-labelledby="dlg-recovery-title">
     <div class="dialog-head">
-      <h1 id="dlg-recovery-title">Ripristino dopo interruzione</h1>
+      <h2 id="dlg-recovery-title">Ripristino dopo interruzione</h2>
     </div>
     <div id="dlg-recovery-body" class="dialog-body"></div>
     <div class="dialog-foot">
@@ -325,7 +324,7 @@
 
   <dialog id="dlg-new-tour" class="app-dialog" aria-labelledby="dlg-new-tour-title">
     <div class="dialog-head">
-      <h1 id="dlg-new-tour-title">Inizia un nuovo giro</h1>
+      <h2 id="dlg-new-tour-title">Inizia un nuovo giro</h2>
     </div>
     <div class="dialog-body">
       <p class="panel-subtitle">Avviare un nuovo giro casuale sostituisce rami, Carrello e flag correnti.</p>
@@ -336,9 +335,41 @@
     </div>
   </dialog>
 
+  <dialog id="dlg-clear-cart" class="app-dialog" aria-labelledby="dlg-clear-cart-title">
+    <div class="dialog-head">
+      <h2 id="dlg-clear-cart-title">Svuota Carrello</h2>
+    </div>
+    <div class="dialog-body">
+      <p class="panel-subtitle">Rimuove tutte le fotografie dal Carrello del giro corrente. Le Raccolte già salvate restano intatte.</p>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" data-close="dlg-clear-cart" autofocus>Mantieni Carrello</button>
+      <button type="button" id="btn-confirm-clear-cart" class="btn btn-danger">Svuota Carrello</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-new-collection" class="app-dialog" aria-labelledby="dlg-new-collection-title">
+    <div class="dialog-head">
+      <h2 id="dlg-new-collection-title">Nuova Raccolta</h2>
+      <button type="button" class="btn btn-icon" data-close="dlg-new-collection" aria-label="Chiudi">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <form id="form-new-collection" class="dialog-body">
+      <label class="field-label">
+        <span>Nome della Raccolta</span>
+        <input id="new-collection-name" class="text-input" type="text" required autofocus placeholder="Es. Costa 2024">
+      </label>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-close="dlg-new-collection">Annulla</button>
+        <button type="submit" class="btn btn-primary">Crea Raccolta</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="dlg-draft" class="app-dialog" aria-labelledby="dlg-draft-title">
     <div class="dialog-head">
-      <h1 id="dlg-draft-title">Crea Bozza di Progetto</h1>
+      <h2 id="dlg-draft-title">Crea Bozza di Progetto</h2>
       <button type="button" class="btn btn-icon" data-close="dlg-draft" aria-label="Chiudi">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
       </button>
@@ -346,7 +377,7 @@
     <form id="form-draft" class="dialog-body">
       <label class="field-label">
         <span>Nome della bozza</span>
-        <input id="draft-name-input" class="text-input" type="text" required placeholder="Es. Sequenza mostra">
+        <input id="draft-name-input" class="text-input" type="text" required autofocus placeholder="Es. Sequenza mostra">
       </label>
       <label class="radio-row">
         <input id="draft-keep-layout" type="checkbox" checked>

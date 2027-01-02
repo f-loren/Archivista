@@ -1440,6 +1440,12 @@ svg.icon {
   gap: var(--space-3);
 }
 
+.empty-state.is-loading {
+  border-style: solid;
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+}
+
 .blocker-list {
   display: flex;
   flex-wrap: wrap;
@@ -1708,7 +1714,7 @@ dialog.app-dialog::backdrop {
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.dialog-head h1 {
+.dialog-head h2 {
   margin: 0;
   font-family: var(--font-serif);
   font-size: var(--text-xl);
