@@ -1,3 +1,23 @@
+## Consegna 2027-01-02 · Tappa A (D277–D278, Prove 4.2, 4.3 e P1)
+
+- **Stato Git.** Commit precedente `41377ec1ffd0e5a3e8316f90386e4fed426cf089` pubblicato e verificato su `origin/codex/decisioni-livello-2`. Commit locale della Tappa A sul ramo (**nessun push eseguito**); `prova/tappa0/` è intatto.
+- **Decisioni registrate in [docs/INTENZIONI.md](docs/INTENZIONI.md#decisioni):**
+  - **D277** (chiude la parte sulle due versioni in Aperta 28): al massimo una versione per scatto in ciascuna Raccolta; aggiungendo una versione diversa (es. v.2 su v.1) si segnala `version_conflict` chiedendo esplicitamente se sostituire o mantenere v.1.
+  - **D278** (riduce Aperta 25): conservazione separata da EXIF di `raw_rel_dir`, date `AAAA-MM-GG`/`AAAA-MM`, anni `1900..2099` e token; `JPG`/`JPEG` sempre sviluppi, `TIFF`/`PNG`/`HEIC` sviluppi fuori da `scansione/` e originali analogici dentro `scansione/`.
+- **Implementazione Tappa A (`internal/core`, puro Go, zero CGo):**
+  - `meta.go` e `inventory.go`: estrazione `FolderClue.Dates` e classificazione `raw`/`scan`/`developed` secondo D278 (riconoscendo anche cartelle sorelle `raw/`↔`sviluppate/` e `scansione/`↔`conversione/`).
+  - `store.go`: aggiunta migrazione `schemaV2` (`PRAGMA user_version = 2`, `schemaV1` invariato) con tabelle `shots`, `versions`, `lineage_links`, `notes_and_corrections`, `collections`, `collection_items`, `ingest_journal`, `recovery_journal` e indici verificati; metodi atomici per scatti/versioni, note incerte/correzioni protette (D236), Raccolte con versione fissata e conflitto esplicito (D205, D256, D277), disposizione Preparazione separata da `sort_order` (D196).
+  - `lineage.go`: `SyncInventoryToCatalog`, `ConfirmLineage`, `RejectLineage` senza fusioni automatiche (esclusione esplicita delle collisioni omonime, persistenza dei rifiuti ai re-scan).
+  - `ingest.go`: `RunVerifiedIngest` atomico (`.part` → `Sync()` → SHA-256 → `Rename`) riprendibile via `ingest_journal` senza doppioni né sovrascritture, più `ImportExternalDevelopment` (D234).
+  - `backup.go`: `ExportCreativeBackup` / `RestoreCreativeBackup` JSON versionato con checksum SHA-256, ricollegamento foto spostate per SHA-256 (D156) e segnalazione trasparente dei `MissingContents`.
+  - `prova42_43_test.go`: suite automatica per Prove 4.2, 4.3, P1, importazione sviluppo esterno, migrazione `v1→v2` e parsing date D278.
+- **Verifiche riprodotte localmente (`CGO_ENABLED=0 GOPROXY=off`, Go 1.27.4):**
+  - `go vet ./...` → ok (`rc=0`).
+  - `go test -v -count=1 ./internal/core/...` → **9/9 passati** (`0.463 s`): `TestProva41_InventarioSolaLettura`, `TestProva41_ControprovaCartellaDataIncerta`, `TestJPEGExifBeyond256KB`, `TestProva42_IdentitaVersioniParentele`, `TestProva43_RicostruzioneDaBackup`, `TestProvaP1_InterruzioneRipresaCopia`, `TestImportExternalDevelopment`, `TestMigrazioneV1toV2`, `TestFolderClueDatesD278`.
+  - `EXPLAIN QUERY PLAN` con `SEARCH ... USING INDEX` verificato anche sulle nuove query calde (`explore`, `collection`, `lineage`); sorgenti `0444` intatte prima/dopo; zero `_ =` nei file di produzione `internal/core/*.go`; controllo privacy pulito sui file toccati.
+- **Non eseguito / mancante:** nessun collaudo su foto reali, nessun `cmd/server` o `frontend/` ancora implementati (Tappa B), nessun `MediaProcessor` Linux/Docker (Tappa C), nessun worker AI ONNX (Tappa D), nessuna shell desktop Wails v3 (Tappa E).
+- **Prossimo passo:** revisione della Tappa A (eventuale commit/push), chiusura delle 2 scelte aperte prima di **Tappa B** (gesto raccolta rapida in Esplora D263 e sorte di Carrello/flag su nuovo giro casuale D238), poi avvio di `cmd/server` + `frontend/` EAD navigabile (Prove 4.4–4.6, 4.10–4.12).
+
 ## Consegna 2027-01-02 · Scelta Go (D276) e Prova 4.1
 
 - **Incarico.** Autore e responsabile della scelta: autore del progetto; esecuzione locale su ramo `codex/decisioni-livello-2` a partire da `99f50840949a3c1d179f4d804b0f5f73bf6823c5` (allineato in fast-forward da `62c3c1e`; base `main` a `4a9e2f3`, PR 23 integrata). Commit locale sul ramo; **nessun push eseguito**.

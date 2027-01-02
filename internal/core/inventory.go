@@ -33,7 +33,7 @@ type PhotoRecord struct {
 	RelPath   string      `json:"rel_path"`
 	Name      string      `json:"name"`
 	Ext       string      `json:"ext"`
-	Kind      string      `json:"kind"` // "raw" or "developed"
+	Kind      string      `json:"kind"` // "raw", "scan", or "developed"
 	SizeBytes int64       `json:"size_bytes"`
 	MtimeNS   int64       `json:"mtime_ns"`
 	SHA256    string      `json:"sha256"`
@@ -89,11 +89,66 @@ func SHA256File(path string) (digest string, size int64, err error) {
 	return hex.EncodeToString(h.Sum(nil)), n, nil
 }
 
+// classifyPhotoKind applies D278: RAW stays "raw", JPG/JPEG is always "developed",
+// TIFF/PNG/HEIC/HEIF inside scansione/ (or scansioni/) is "scan", otherwise "developed".
+func classifyPhotoKind(ext, relDir string) string {
+	if _, ok := rawExtensions[ext]; ok {
+		return "raw"
+	}
+	if _, ok := developedExtensions[ext]; !ok {
+		return ""
+	}
+	if ext == ".jpg" || ext == ".jpeg" {
+		return "developed"
+	}
+	if isInsideScanDir(relDir) {
+		return "scan"
+	}
+	return "developed"
+}
+
+func isInsideScanDir(relDir string) bool {
+	if relDir == "" {
+		return false
+	}
+	for _, seg := range strings.Split(filepath.ToSlash(relDir), "/") {
+		low := strings.ToLower(seg)
+		if low == "scansione" || low == "scansioni" {
+			return true
+		}
+	}
+	return false
+}
+
+// blockRootDir returns the parent directory when relDir is one of the standard role subfolders.
+func blockRootDir(relDir string) string {
+	if relDir == "" {
+		return ""
+	}
+	base := strings.ToLower(filepath.Base(relDir))
+	switch base {
+	case "raw", "sviluppate", "scansione", "scansioni", "conversione":
+		parent := filepath.ToSlash(filepath.Dir(relDir))
+		if parent == "." {
+			return ""
+		}
+		return parent
+	default:
+		return relDir
+	}
+}
+
 // ScanInventory performs a strictly read-only inventory of rootDir.
 func ScanInventory(rootDir string) (*InventoryReport, error) {
 	var records []PhotoRecord
-	dirRawStems := make(map[string]map[string]struct{})
+	dirOrigStems := make(map[string]map[string]struct{})
 	dirDevStems := make(map[string]map[string]struct{})
+	addStem := func(m map[string]map[string]struct{}, scope, stem string) {
+		if m[scope] == nil {
+			m[scope] = make(map[string]struct{})
+		}
+		m[scope][stem] = struct{}{}
+	}
 
 	err := filepath.WalkDir(rootDir, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
@@ -109,20 +164,6 @@ func ScanInventory(rootDir string) (*InventoryReport, error) {
 		if d.IsDir() {
 			return nil
 		}
-		ext := strings.ToLower(filepath.Ext(name))
-		kind := ""
-		if _, ok := rawExtensions[ext]; ok {
-			kind = "raw"
-		} else if _, ok := developedExtensions[ext]; ok {
-			kind = "developed"
-		} else {
-			return nil
-		}
-
-		info, err := d.Info()
-		if err != nil {
-			return err
-		}
 		rel, err := filepath.Rel(rootDir, path)
 		if err != nil {
 			return err
@@ -131,6 +172,16 @@ func ScanInventory(rootDir string) (*InventoryReport, error) {
 		relDir := filepath.ToSlash(filepath.Dir(rel))
 		if relDir == "." {
 			relDir = ""
+		}
+		ext := strings.ToLower(filepath.Ext(name))
+		kind := classifyPhotoKind(ext, relDir)
+		if kind == "" {
+			return nil
+		}
+
+		info, err := d.Info()
+		if err != nil {
+			return err
 		}
 
 		sum, size, err := SHA256File(path)
@@ -160,16 +211,11 @@ func ScanInventory(rootDir string) (*InventoryReport, error) {
 		}
 
 		stem := strings.ToLower(strings.TrimSuffix(name, filepath.Ext(name)))
-		if kind == "raw" {
-			if dirRawStems[relDir] == nil {
-				dirRawStems[relDir] = make(map[string]struct{})
-			}
-			dirRawStems[relDir][stem] = struct{}{}
+		scope := blockRootDir(relDir)
+		if kind == "raw" || kind == "scan" {
+			addStem(dirOrigStems, scope, stem)
 		} else {
-			if dirDevStems[relDir] == nil {
-				dirDevStems[relDir] = make(map[string]struct{})
-			}
-			dirDevStems[relDir][stem] = struct{}{}
+			addStem(dirDevStems, scope, stem)
 		}
 
 		records = append(records, PhotoRecord{
@@ -277,18 +323,23 @@ func ScanInventory(rootDir string) (*InventoryReport, error) {
 	for i := range records {
 		r := &records[i]
 		stem := strings.ToLower(strings.TrimSuffix(r.Name, filepath.Ext(r.Name)))
-		dir := r.Folder.RawRelDir
+		scope := blockRootDir(r.Folder.RawRelDir)
 		var flags []string
 
-		if r.Kind == "raw" {
-			if _, ok := dirDevStems[dir][stem]; !ok {
+		switch r.Kind {
+		case "raw":
+			if _, ok := dirDevStems[scope][stem]; !ok {
 				flags = append(flags, "raw_no_development")
 			}
 			if !r.Exif.HasPreview {
 				flags = append(flags, "raw_no_preview")
 			}
-		} else {
-			if _, ok := dirRawStems[dir][stem]; !ok {
+		case "scan":
+			if _, ok := dirDevStems[scope][stem]; !ok {
+				flags = append(flags, "scan_no_development")
+			}
+		default:
+			if _, ok := dirOrigStems[scope][stem]; !ok {
 				flags = append(flags, "jpg_without_raw")
 			}
 		}

@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
@@ -50,10 +51,16 @@ type XmpSidecar struct {
 // FolderClue preserves historical folder hints separately from verified EXIF metadata.
 type FolderClue struct {
 	RawRelDir   string   `json:"raw_rel_dir"`
+	Dates       []string `json:"dates"`
 	Years       []int    `json:"years"`
 	Tokens      []string `json:"tokens"`
 	HasDateClue bool     `json:"has_date_clue"`
 }
+
+var (
+	folderDateFullRe  = regexp.MustCompile(`(?:^|[^0-9])((?:19|20)\d{2})[-_.](0[1-9]|1[0-2])[-_.](0[1-9]|[12]\d|3[01])(?:$|[^0-9])`)
+	folderDateMonthRe = regexp.MustCompile(`(?:^|[^0-9])((?:19|20)\d{2})[-_.](0[1-9]|1[0-2])(?:$|[^0-9])`)
+)
 
 // ReadJPEGExif scans JPEG markers sequentially (without a fixed header cap) up to SOS/EOI.
 func ReadJPEGExif(path string) (meta ExifMeta, err error) {
@@ -456,8 +463,8 @@ func ReadXMP(path, relPath string) (info *XmpSidecar, err error) {
 	return out, nil
 }
 
-// ExtractFolderClue keeps raw directory names, candidate 4-digit years, and tokens
-// strictly separate from verified EXIF fields.
+// ExtractFolderClue keeps raw directory names, candidate dates, 4-digit years, and tokens
+// strictly separate from verified EXIF fields (D278).
 func ExtractFolderClue(relDir string) FolderClue {
 	norm := filepath.ToSlash(relDir)
 	if norm == "." {
@@ -468,12 +475,46 @@ func ExtractFolderClue(relDir string) FolderClue {
 		return clue
 	}
 
+	dateSeen := make(map[string]struct{})
 	yearSeen := make(map[int]struct{})
 	tokSeen := make(map[string]struct{})
+	addDate := func(d string, y int) {
+		if _, ok := dateSeen[d]; !ok {
+			dateSeen[d] = struct{}{}
+			clue.Dates = append(clue.Dates, d)
+		}
+		if y >= 1900 && y <= 2099 {
+			if _, ok := yearSeen[y]; !ok {
+				yearSeen[y] = struct{}{}
+				clue.Years = append(clue.Years, y)
+			}
+		}
+	}
 	splitFn := func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 	}
 	for _, seg := range strings.Split(norm, "/") {
+		fullPrefixes := make(map[string]struct{})
+		for _, m := range folderDateFullRe.FindAllStringSubmatch(seg, -1) {
+			y, err := strconv.Atoi(m[1])
+			if err != nil {
+				continue
+			}
+			full := m[1] + "-" + m[2] + "-" + m[3]
+			fullPrefixes[m[1]+"-"+m[2]] = struct{}{}
+			addDate(full, y)
+		}
+		for _, m := range folderDateMonthRe.FindAllStringSubmatch(seg, -1) {
+			ym := m[1] + "-" + m[2]
+			if _, covered := fullPrefixes[ym]; covered {
+				continue
+			}
+			y, err := strconv.Atoi(m[1])
+			if err != nil {
+				continue
+			}
+			addDate(ym, y)
+		}
 		for _, tok := range strings.FieldsFunc(seg, splitFn) {
 			if len(tok) == 4 {
 				if y, err := strconv.Atoi(tok); err == nil && y >= 1900 && y <= 2099 {
@@ -492,6 +533,6 @@ func ExtractFolderClue(relDir string) FolderClue {
 			}
 		}
 	}
-	clue.HasDateClue = len(clue.Years) > 0
+	clue.HasDateClue = len(clue.Years) > 0 || len(clue.Dates) > 0
 	return clue
 }
