@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Archivista</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-group">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M5 32V8l14-4v32z" opacity="0.52"></path>
+          <path d="M12 33V7l15-3v32z" opacity="0.8"></path>
+          <path d="M19 35V5l16-2v34z"></path>
+        </svg>
+        <span class="brand-name">Archivista</span>
+      </div>
+      <span class="bar-divider" aria-hidden="true"></span>
+      <nav class="nav-tabs" aria-label="Ambienti">
+        <button type="button" class="nav-tab" data-view="explore" aria-current="page">Esplora</button>
+        <button type="button" class="nav-tab" data-view="archive">Archivio</button>
+        <button type="button" class="nav-tab" data-view="search">Ricerca</button>
+        <button type="button" class="nav-tab" data-view="collections">Raccolte</button>
+        <button type="button" class="nav-tab" data-view="drafts">Bozze</button>
+      </nav>
+      <div class="top-bar-spacer"></div>
+      <span id="status-pill" class="status-pill" aria-live="polite">Avvio...</span>
+      <div class="top-actions">
+        <button type="button" id="btn-back-origin" class="btn" hidden>Torna</button>
+        <button type="button" id="btn-new-tour" class="btn" title="Nuovo giro casuale (azzera Carrello e flag)">Nuovo giro</button>
+      </div>
+    </header>
+
+    <div id="offline-banner" class="banner-strip" role="status" hidden>
+      <span>Disco originali scollegato — consultazione attiva tramite anteprime locali</span>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <main>
+      <!-- ESPLORA (piano continuo toroidale + EAD + layer associativi + bussola ai bordi) -->
+      <section id="view-explore" class="view-panel" aria-label="Esplora">
+        <div id="explore-stage" class="explore-stage">
+          <div class="explore-hud-top">
+            <div id="branch-bar" class="branch-bar" role="tablist" aria-label="Rami di esplorazione"></div>
+            <div class="explore-hud-spacer"></div>
+            <div class="explore-hud-actions">
+              <button type="button" id="btn-compass" class="btn" hidden>Bussola</button>
+              <button type="button" id="btn-reset-view" class="btn">Centra</button>
+            </div>
+          </div>
+
+          <div id="explore-wall" class="explore-wall" aria-label="Collage fotografico"></div>
+          <div class="explore-vignette" aria-hidden="true"></div>
+          <div id="explore-veil" class="explore-veil" aria-hidden="true"></div>
+          <div id="explore-light" class="explore-light" aria-hidden="true"></div>
+
+          <div class="explore-scene">
+            <button type="button" id="ead-hero" class="ead-hero" aria-label="Torna al collage">
+              <img id="ead-hero-img" alt="">
+              <span class="tile-etched" aria-hidden="true"></span>
+              <span id="ead-hero-shine" class="ead-hero-shine" aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <div id="ead-return-wrap" class="ead-return-wrap">
+            <button type="button" id="ead-return-btn" class="ead-return-btn" tabindex="-1">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              </svg>
+              <span>Torna al collage</span>
+            </button>
+          </div>
+
+          <span id="compass-n" class="compass-label compass-north" aria-hidden="true"></span>
+          <span id="compass-s" class="compass-label compass-south" aria-hidden="true"></span>
+          <span id="compass-w" class="compass-label compass-west" aria-hidden="true"></span>
+          <span id="compass-e" class="compass-label compass-east" aria-hidden="true"></span>
+
+          <div class="zoom-readout" aria-label="Zoom">
+            <button type="button" id="btn-zoom-out" class="btn btn-icon" aria-label="Riduci zoom" title="Riduci zoom">-</button>
+            <span id="zoom-value">100%</span>
+            <button type="button" id="btn-zoom-in" class="btn btn-icon" aria-label="Aumenta zoom" title="Aumenta zoom">+</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ARCHIVIO (D191, D206, D210) -->
+      <section id="view-archive" class="view-panel" aria-label="Archivio" hidden>
+        <div class="view-scroll">
+          <div class="panel-header">
+            <div>
+              <h1 class="panel-title">Archivio</h1>
+              <p class="panel-subtitle">Rullini analogici e Raccolte di origine in ordine cronologico, inclusi originali non sviluppati.</p>
+            </div>
+            <div class="top-actions">
+              <button type="button" id="btn-archive-back-groups" class="btn" hidden>Tutti i gruppi</button>
+              <button type="button" id="btn-rescan" class="btn">Scansiona disco</button>
+            </div>
+          </div>
+          <div id="archive-content"></div>
+        </div>
+      </section>
+
+      <!-- RICERCA (D211-D213, D235, D244) -->
+      <section id="view-search" class="view-panel" aria-label="Ricerca" hidden>
+        <div class="view-scroll">
+          <div class="panel-header">
+            <div>
+              <h1 class="panel-title">Ricerca dai ricordi</h1>
+              <p class="panel-subtitle">Descrivi un luogo, un anno o un soggetto. Ogni criterio parte come vincolo e può essere allentato a indizio.</p>
+            </div>
+          </div>
+          <form id="search-form" class="search-bar-form">
+            <label for="search-input" class="sr-only">Frase di ricerca</label>
+            <input id="search-input" class="text-input" type="search" placeholder="Es. mare 2024 nebbia">
+            <button type="submit" class="btn btn-primary">Traduci</button>
+            <button type="button" id="btn-search-run" class="btn">Esegui ricerca</button>
+          </form>
+          <div id="search-proposal"></div>
+          <div id="search-criteria" class="criteria-row" aria-label="Criteri attivi"></div>
+          <div id="search-results"></div>
+        </div>
+      </section>
+
+      <!-- RACCOLTE (D196, D205, D225, D257, D277) -->
+      <section id="view-collections" class="view-panel" aria-label="Raccolte" hidden>
+        <div class="view-scroll">
+          <div class="panel-header">
+            <div>
+              <h1 id="collections-title" class="panel-title">Raccolte</h1>
+              <p id="collections-subtitle" class="panel-subtitle">Ogni Raccolta fissa la propria versione di ciascuno scatto.</p>
+            </div>
+            <div class="top-actions" id="collections-actions"></div>
+          </div>
+          <div id="collections-content"></div>
+        </div>
+      </section>
+
+      <!-- BOZZE (D197, D226, D260) -->
+      <section id="view-drafts" class="view-panel" aria-label="Bozze" hidden>
+        <div class="view-scroll">
+          <div class="panel-header">
+            <div>
+              <h1 id="drafts-title" class="panel-title">Bozze di Progetto</h1>
+              <p id="drafts-subtitle" class="panel-subtitle">Copie indipendenti dalle Raccolte di origine.</p>
+            </div>
+            <div class="top-actions" id="drafts-actions"></div>
+          </div>
+          <div id="drafts-content"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Fascia Carrello inferiore richiudibile -->
+    <aside id="cart-dock" class="cart-dock" aria-label="Carrello del giro">
+      <div class="cart-dock-bar">
+        <button type="button" id="btn-cart-toggle" class="btn" aria-expanded="false" aria-controls="cart-dock-body">
+          <span>Carrello</span>
+          <span id="cart-count" class="badge">0</span>
+        </button>
+        <span id="flag-summary" class="status-pill">0 flag</span>
+        <div class="top-bar-spacer"></div>
+        <button type="button" id="btn-cart-prep" class="btn" disabled>Preparazione</button>
+        <button type="button" id="btn-cart-save" class="btn btn-primary" disabled>Salva</button>
+        <button type="button" id="btn-cart-clear" class="btn" disabled>Svuota</button>
+      </div>
+      <div id="cart-dock-body" class="cart-dock-body" hidden>
+        <div id="cart-strip" class="cart-strip"></div>
+        <div id="flag-strip" class="flag-strip" hidden></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Menu contestuale nativo (Popover) -->
+  <span id="ctx-anchor" aria-hidden="true"></span>
+  <div id="ctx-menu" class="ctx-menu" popover>
+    <button type="button" class="ctx-menu-item" data-action="archive">Apri in Archivio</button>
+    <button type="button" class="ctx-menu-item" data-action="layer">Esplora da qui</button>
+    <button type="button" class="ctx-menu-item" data-action="collect">Raccogli nel Carrello</button>
+    <button type="button" class="ctx-menu-item" data-action="flag">Segna con Flag</button>
+    <button type="button" class="ctx-menu-item" data-action="versions">Versioni e originale</button>
+    <button type="button" class="ctx-menu-item" data-action="biography">Biografia fotografica</button>
+  </div>
+
+  <!-- Dialoghi nativi (<dialog>) -->
+  <dialog id="dlg-save" class="app-dialog" aria-labelledby="dlg-save-title">
+    <div class="dialog-head">
+      <h1 id="dlg-save-title">Salva dal Carrello</h1>
+      <button type="button" class="btn btn-icon" data-close="dlg-save" aria-label="Chiudi">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <form id="form-save-cart" class="dialog-body">
+      <p class="panel-subtitle">Scegli se salvare tutto o solo una parte: a salvataggio riuscito l'intero Carrello si svuota.</p>
+      <label class="field-label">
+        <span>Raccolta esistente</span>
+        <select id="save-col-select" class="text-input"></select>
+      </label>
+      <label class="field-label">
+        <span>Oppure nuova Raccolta</span>
+        <input id="save-col-new" class="text-input" type="text" placeholder="Nome nuova Raccolta">
+      </label>
+      <label class="radio-row">
+        <input id="save-keep-layout" type="checkbox">
+        <span>Conserva la disposizione di Preparazione (se nuova Raccolta)</span>
+      </label>
+      <div id="save-items-grid" class="check-grid"></div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-close="dlg-save">Annulla</button>
+        <button type="submit" class="btn btn-primary">Conferma salvataggio</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-conflict" class="app-dialog" aria-labelledby="dlg-conflict-title">
+    <div class="dialog-head">
+      <h1 id="dlg-conflict-title">Conflitto di versione</h1>
+      <button type="button" class="btn btn-icon" data-close="dlg-conflict" aria-label="Chiudi">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <form id="form-conflict" class="dialog-body">
+      <p class="panel-subtitle">Ogni Raccolta può contenere al massimo una versione per ciascuno scatto. Scegli per ogni conflitto.</p>
+      <div id="conflict-list" class="list-stack"></div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-close="dlg-conflict" autofocus>Annulla</button>
+        <button type="submit" class="btn btn-primary">Applica scelta</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-compass" class="app-dialog" aria-labelledby="dlg-compass-title">
+    <div class="dialog-head">
+      <h1 id="dlg-compass-title">Personalizza bussola</h1>
+      <button type="button" class="btn btn-icon" data-close="dlg-compass" aria-label="Chiudi">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <form id="form-compass" class="dialog-body">
+      <div class="field-grid">
+        <label class="field-label"><span>Nord</span><input id="cmp-north" class="text-input" type="text"></label>
+        <label class="field-label"><span>Sud</span><input id="cmp-south" class="text-input" type="text"></label>
+        <label class="field-label"><span>Ovest</span><input id="cmp-west" class="text-input" type="text"></label>
+        <label class="field-label"><span>Est</span><input id="cmp-east" class="text-input" type="text"></label>
+      </div>
+      <label class="radio-row">
+        <input id="cmp-global" type="checkbox">
+        <span>Applica come configurazione predefinita per tutti i nuovi layer</span>
+      </label>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-close="dlg-compass">Annulla</button>
+        <button type="submit" class="btn btn-primary">Applica</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-info" class="app-dialog" aria-labelledby="dlg-info-title">
+    <div class="dialog-head">
+      <h1 id="dlg-info-title">Dettaglio</h1>
+      <button type="button" class="btn btn-icon" data-close="dlg-info" aria-label="Chiudi">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <div id="dlg-info-body" class="dialog-body"></div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-primary" data-close="dlg-info" autofocus>Chiudi</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-recovery" class="app-dialog" aria-labelledby="dlg-recovery-title">
+    <div class="dialog-head">
+      <h1 id="dlg-recovery-title">Ripristino dopo interruzione</h1>
+    </div>
+    <div id="dlg-recovery-body" class="dialog-body"></div>
+    <div class="dialog-foot">
+      <button type="button" id="btn-recovery-dismiss" class="btn">Scarta stato</button>
+      <button type="button" id="btn-recovery-restore" class="btn btn-primary" autofocus>Ripristina sessione</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-new-tour" class="app-dialog" aria-labelledby="dlg-new-tour-title">
+    <div class="dialog-head">
+      <h1 id="dlg-new-tour-title">Inizia un nuovo giro</h1>
+    </div>
+    <div class="dialog-body">
+      <p class="panel-subtitle">Avviare un nuovo giro casuale sostituisce rami, Carrello e flag correnti.</p>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" data-close="dlg-new-tour" autofocus>Mantieni giro attuale</button>
+      <button type="button" id="btn-confirm-new-tour" class="btn btn-danger">Azzera e inizia</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-draft" class="app-dialog" aria-labelledby="dlg-draft-title">
+    <div class="dialog-head">
+      <h1 id="dlg-draft-title">Crea Bozza di Progetto</h1>
+      <button type="button" class="btn btn-icon" data-close="dlg-draft" aria-label="Chiudi">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <form id="form-draft" class="dialog-body">
+      <label class="field-label">
+        <span>Nome della bozza</span>
+        <input id="draft-name-input" class="text-input" type="text" required placeholder="Es. Sequenza mostra">
+      </label>
+      <label class="radio-row">
+        <input id="draft-keep-layout" type="checkbox" checked>
+        <span>Mantieni posizioni e dimensioni di Preparazione</span>
+      </label>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-close="dlg-draft">Annulla</button>
+        <button type="submit" class="btn btn-primary">Crea bozza indipendente</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="bridge.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -149,7 +149,34 @@ CREATE TABLE recovery_journal (
 );
 `
 
-var migrations = []string{schemaV1, schemaV2}
+const schemaV3 = `
+CREATE TABLE drafts (
+	id INTEGER PRIMARY KEY,
+	name TEXT NOT NULL,
+	source_collection_id INTEGER,
+	keep_layout INTEGER NOT NULL DEFAULT 0,
+	created_at_ns INTEGER NOT NULL
+);
+
+CREATE TABLE draft_items (
+	draft_id INTEGER NOT NULL REFERENCES drafts(id) ON DELETE CASCADE,
+	shot_id INTEGER NOT NULL,
+	version_id INTEGER NOT NULL,
+	content_sha256 TEXT NOT NULL,
+	sort_order INTEGER NOT NULL,
+	pos_x REAL NOT NULL DEFAULT 0,
+	pos_y REAL NOT NULL DEFAULT 0,
+	scale REAL NOT NULL DEFAULT 1,
+	PRIMARY KEY (draft_id, shot_id)
+);
+
+CREATE INDEX idx_draft_items_order ON draft_items(draft_id, sort_order);
+CREATE INDEX idx_recovery_journal_kind ON recovery_journal(kind, id);
+CREATE INDEX idx_shots_origin ON shots(origin_kind, origin_label, capture_date_exif);
+CREATE INDEX idx_presences_folder ON presences(folder_rel_dir);
+`
+
+var migrations = []string{schemaV1, schemaV2, schemaV3}
 
 // Store persists inventory records in a pure-Go SQLite database outside the photo root.
 type Store struct {

@@ -1,0 +1,148 @@
+/* ==========================================================================
+   Archivista Design Tokens — Unica fonte di verità (D270–D275)
+   Strato 1: primitivi (--p-*) · Strato 2: semantici (API per i componenti)
+   ========================================================================== */
+
+:root {
+  /* --- Strato 1: Primitivi --- */
+  --p-black: #000000;
+  --p-neutral-950: #08080a;
+  --p-neutral-900: #111115;
+  --p-neutral-850: #1a1a20;
+  --p-neutral-800: #26262e;
+  --p-neutral-700: #3a3a44;
+  --p-neutral-500: #787886;
+  --p-neutral-400: #a1a1aa;
+  --p-neutral-200: #d8d8de;
+  --p-white: #ffffff;
+
+  --p-glass-bg: rgba(18, 18, 22, 0.72);
+  --p-glass-bg-strong: rgba(20, 20, 24, 0.86);
+  --p-glass-bg-hover: rgba(48, 48, 56, 0.78);
+  --p-glass-border: rgba(255, 255, 255, 0.16);
+  --p-glass-border-strong: rgba(255, 255, 255, 0.34);
+  --p-glass-highlight: rgba(255, 255, 255, 0.08);
+  --p-veil-bg: #000000;
+  --p-shadow-deep: rgba(0, 0, 0, 0.78);
+  --p-shadow-soft: rgba(0, 0, 0, 0.48);
+  --p-scrim-photo: rgba(6, 6, 8, 0.76);
+  --p-etched: rgba(255, 255, 255, 0.13);
+  --p-etched-hover: rgba(255, 255, 255, 0.62);
+  --p-sheen: rgba(255, 255, 255, 0.14);
+  --p-glow: rgba(255, 255, 255, 0.24);
+  --p-transparent: rgba(0, 0, 0, 0);
+
+  --p-status-ok: #86efac;
+  --p-status-warn: #fcd34d;
+  --p-status-err: #fca5a5;
+  --p-status-ok-bg: rgba(134, 239, 172, 0.14);
+  --p-status-warn-bg: rgba(252, 211, 77, 0.14);
+  --p-status-err-bg: rgba(252, 165, 165, 0.14);
+
+  --p-font-sans: "Helvetica Neue", Helvetica, system-ui, -apple-system, sans-serif;
+  --p-font-serif: Baskerville, "Baskerville Old Face", Georgia, "Times New Roman", serif;
+  --p-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --p-space-1: 4px;
+  --p-space-2: 8px;
+  --p-space-3: 12px;
+  --p-space-4: 16px;
+  --p-space-5: 20px;
+  --p-space-6: 24px;
+  --p-space-8: 32px;
+  --p-space-12: 48px;
+  --p-space-16: 64px;
+
+  --p-radius-xs: 4px;
+  --p-radius-sm: 8px;
+  --p-radius-md: 12px;
+  --p-radius-lg: 16px;
+  --p-radius-pill: 9999px;
+
+  /* --- Strato 2: Semantici --- */
+  --bg-canvas: var(--p-black);
+  --bg-surface: var(--p-neutral-950);
+  --bg-elevated: var(--p-neutral-900);
+  --bg-glass: var(--p-glass-bg);
+  --bg-glass-strong: var(--p-glass-bg-strong);
+  --bg-glass-hover: var(--p-glass-bg-hover);
+  --bg-highlight: var(--p-glass-highlight);
+  --bg-scrim: var(--p-scrim-photo);
+  --bg-veil: var(--p-veil-bg);
+  --bg-transparent: var(--p-transparent);
+
+  --text-primary: var(--p-white);
+  --text-secondary: var(--p-neutral-200);
+  --text-muted: var(--p-neutral-400);
+  --text-on-accent: var(--p-black);
+
+  --border-subtle: var(--p-glass-border);
+  --border-strong: var(--p-glass-border-strong);
+  --border-solid: var(--p-neutral-800);
+  --border-etched: var(--p-etched);
+  --border-etched-hover: var(--p-etched-hover);
+
+  --accent: var(--p-white);
+  --accent-hover: var(--p-neutral-200);
+  --focus-ring: var(--p-white);
+
+  --status-success: var(--p-status-ok);
+  --status-warning: var(--p-status-warn);
+  --status-danger: var(--p-status-err);
+  --status-success-bg: var(--p-status-ok-bg);
+  --status-warning-bg: var(--p-status-warn-bg);
+  --status-danger-bg: var(--p-status-err-bg);
+
+  --light-sheen: var(--p-sheen);
+  --light-glow: var(--p-glow);
+  --shadow-deep: var(--p-shadow-deep);
+  --shadow-soft: var(--p-shadow-soft);
+
+  --font-sans: var(--p-font-sans);
+  --font-serif: var(--p-font-serif);
+  --font-mono: var(--p-font-mono);
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-brand: 1.5rem;
+  --leading-tight: 1.25;
+  --leading-base: 1.45;
+  --measure: 65ch;
+
+  --space-1: var(--p-space-1);
+  --space-2: var(--p-space-2);
+  --space-3: var(--p-space-3);
+  --space-4: var(--p-space-4);
+  --space-5: var(--p-space-5);
+  --space-6: var(--p-space-6);
+  --space-8: var(--p-space-8);
+  --space-12: var(--p-space-12);
+  --space-16: var(--p-space-16);
+  --collage-gap: 3px; /* ui-ok: D186 specifica 2-4 px di spazio fra le fotografie nel collage */
+
+  --radius-xs: var(--p-radius-xs);
+  --radius-sm: var(--p-radius-sm);
+  --radius-md: var(--p-radius-md);
+  --radius-lg: var(--p-radius-lg);
+  --radius-pill: var(--p-radius-pill);
+
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-ead-open: 460ms;
+  --dur-ead-close: 320ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --z-wall: 1;
+  --z-vignette: 2;
+  --z-veil: 3;
+  --z-light: 4;
+  --z-scene: 5;
+  --z-compass: 8;
+  --z-header: 20;
+  --z-dock: 25;
+  --z-toast: 40;
+  --z-popover: 60;
+}

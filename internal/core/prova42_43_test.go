@@ -595,8 +595,8 @@ func TestMigrazioneV1toV2(t *testing.T) {
 	if err := store.db.QueryRow("PRAGMA user_version").Scan(&ver); err != nil {
 		t.Fatalf("read user_version: %v", err)
 	}
-	if ver != 2 {
-		t.Fatalf("expected user_version=2, got %d", ver)
+	if ver != len(migrations) {
+		t.Fatalf("expected user_version=%d, got %d", len(migrations), ver)
 	}
 }
 
