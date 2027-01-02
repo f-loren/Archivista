@@ -17,10 +17,14 @@ body {
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: var(--text-base);
   line-height: var(--leading-base);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Solo su body: su html rimpicciolirebbe ogni misura in rem. */
+body {
+  font-size: var(--text-base);
 }
 
 button,
@@ -544,7 +548,6 @@ svg.icon {
 }
 
 .explore-wall,
-.explore-vignette,
 .explore-veil,
 .explore-light,
 .explore-scene {
@@ -559,25 +562,6 @@ svg.icon {
   perspective-origin: 50% 50%;
   transform-style: preserve-3d;
   will-change: transform, filter;
-}
-
-.explore-vignette {
-  z-index: var(--z-vignette);
-  background:
-    linear-gradient(
-      to bottom,
-      var(--bg-canvas) 0%,
-      var(--bg-transparent) 14%,
-      var(--bg-transparent) 86%,
-      var(--bg-canvas) 100%
-    ),
-    linear-gradient(
-      to right,
-      var(--bg-canvas) 0%,
-      var(--bg-transparent) 8%,
-      var(--bg-transparent) 92%,
-      var(--bg-canvas) 100%
-    );
 }
 
 .explore-veil {
@@ -1035,7 +1019,7 @@ svg.icon {
   display: block;
   width: 100%;
   height: 84px;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .cart-card-meta {
@@ -1164,7 +1148,7 @@ svg.icon {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   pointer-events: none;
 }
 
@@ -1252,7 +1236,7 @@ svg.icon {
 .card-media img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
@@ -1271,6 +1255,17 @@ svg.icon {
   gap: var(--space-2);
   font-size: var(--text-sm);
   color: var(--text-primary);
+}
+
+/* Il nome va a capo, anche senza spazi; l'etichetta resta intera su una riga. */
+.card-title-row strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.card-title-row .badge {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .card-meta {
@@ -1619,7 +1614,7 @@ svg.icon {
 .seq-thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
@@ -1778,7 +1773,7 @@ dialog.app-dialog::backdrop {
 .conflict-thumbs img {
   width: 100%;
   aspect-ratio: 3 / 2;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: var(--radius-xs);
   background: var(--bg-canvas);
 }
@@ -1815,7 +1810,7 @@ dialog.app-dialog::backdrop {
 .check-thumb img {
   width: 100%;
   aspect-ratio: 3 / 2;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: var(--radius-xs);
 }
 

@@ -1358,7 +1358,7 @@
     const track = el("div", { class: "ribbon-track", id: "archive-ribbon-track" });
     active.shots.forEach((s, idx) => {
       const refVer = s.versions.find((v) => v.role === "developed" && v.is_latest) || s.versions[0];
-      const aspect = refVer && refVer.width > 0 && refVer.height > 0 ? clamp(refVer.width / refVer.height, 0.62, 1.9) : 1.5;
+      const aspect = refVer && refVer.width > 0 && refVer.height > 0 ? clamp(refVer.width / refVer.height, 0.34, 3) : 1.5;
       const itemBtn = el(
         "button",
         {
