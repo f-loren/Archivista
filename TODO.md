@@ -1,9 +1,9 @@
-## Consegna 2027-01-02 (thread «Unire il lavoro nuovo di Archivista») · IN CORSO
+## Consegna 2027-01-02 (thread «Unire il lavoro nuovo di Archivista»)
 - Stato: `codex/decisioni-livello-2` unito in `main`. Il codice in Go (`cmd/`, `internal/`, `frontend/`) apre le cinque sezioni con fotografie finte; non è mai stato provato su fotografie o RAW veri. Il codice Rust in `prova/tappa0/` è fermo (D276).
 - Checklist:
   - [x] D281 nel registro e tappe riordinate qui sotto
   - [x] `CLAUDE.md` e `TODO.md` corretti; riga «superato» in cima a SPEC, DESIGN, PERCORSO
-  - [~] Rami `notte/2026-12-29`, `notte/2026-12-30`, `notte/2027-01-01` su GitHub, senza unirli
+  - [x] Rami `notte/2026-12-29` (9dc1ffe), `notte/2026-12-30` (48b1d02), `notte/2027-01-01` (5a383d8) su GitHub, non uniti: partono da un `main` più vecchio
 - Già verificato (non rileggere): le consegne in `docs/log-consegne.md` che dicono «nessun push eseguito» erano vere quando scritte; poi tutto è stato inviato.
 - Decisioni nuove: D281.
 - Proposte aperte (in attesa del sì): ordine delle tappe qui sotto.
