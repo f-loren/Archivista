@@ -1,0 +1,32 @@
+services:
+  archivista:
+    build: .
+    image: archivista:local
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      ARCHIVISTA_ADDR: "0.0.0.0:8090"
+      ARCHIVISTA_PHOTOS: "/photos"
+      ARCHIVISTA_DB: "/data/db/archivista.db"
+      ARCHIVISTA_CACHE: "/data/previews"
+      ARCHIVISTA_FRONTEND: "/app/frontend"
+      ARCHIVISTA_MEDIA_WORKERS: "0"
+    volumes:
+      - "${ARCHIVISTA_PHOTOS_DIR:-./sample-photos}:/photos:ro"
+      - archivista_db:/data/db
+      - archivista_previews:/data/previews
+    read_only: true
+    tmpfs:
+      - /tmp
+    stop_grace_period: 15s
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8090/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  archivista_db:
+  archivista_previews:

@@ -377,6 +377,22 @@ func (s *Store) ContentRelPath(sha string) (relPath, ext, kind string, found boo
 	return relPath, ext, kind, true, nil
 }
 
+// ContentOrientation returns the stored EXIF orientation (1..8) for a content SHA-256.
+func (s *Store) ContentOrientation(sha string) (int, error) {
+	var ori int
+	err := s.db.QueryRow(`SELECT exif_orientation FROM contents WHERE sha256 = ?1`, sha).Scan(&ori)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 1, nil
+	}
+	if err != nil {
+		return 1, err
+	}
+	if ori < 1 || ori > 8 {
+		return 1, nil
+	}
+	return ori, nil
+}
+
 // ShotVersions returns all versions (RAW, scan, developed) belonging to shotID.
 func (s *Store) ShotVersions(shotID int64) (out []ShotVersionDetail, err error) {
 	rows, err := s.db.Query(QueryShotVersionsSQL, shotID)

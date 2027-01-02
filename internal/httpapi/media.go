@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"image/jpeg"
+	_ "image/jpeg"
 	_ "image/png"
 	"io"
 	"log"
@@ -20,6 +20,7 @@ import (
 	"sync"
 
 	"github.com/f-loren/Archivista/internal/core"
+	"github.com/f-loren/Archivista/internal/media"
 )
 
 var sha256HexRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
@@ -33,11 +34,12 @@ type VisualFeature struct {
 	Aspect     float64 `json:"aspect"`     // w/h
 }
 
-// MediaStore serves originals and cached previews safely via os.Root (D265).
+// MediaStore serves originals and cached previews safely via os.Root (D265) backed by internal/media.
 type MediaStore struct {
 	store           *core.Store
 	photoRootDir    string
 	previewCacheDir string
+	proc            *media.Processor
 
 	mu            sync.RWMutex
 	forcedOffline bool
@@ -45,7 +47,7 @@ type MediaStore struct {
 }
 
 // NewMediaStore initializes a MediaStore using previewCacheDir for offline-ready previews.
-func NewMediaStore(store *core.Store, photoRootDir, previewCacheDir string) (*MediaStore, error) {
+func NewMediaStore(store *core.Store, photoRootDir, previewCacheDir string, maxWorkers int) (*MediaStore, error) {
 	if err := os.MkdirAll(previewCacheDir, 0o755); err != nil {
 		return nil, err
 	}
@@ -53,12 +55,82 @@ func NewMediaStore(store *core.Store, photoRootDir, previewCacheDir string) (*Me
 		store:           store,
 		photoRootDir:    photoRootDir,
 		previewCacheDir: previewCacheDir,
+		proc:            media.NewProcessor(media.Options{MaxWorkers: maxWorkers}),
 		features:        make(map[string]VisualFeature),
 	}
 	if err := m.loadFeatures(); err != nil {
 		return nil, err
 	}
 	return m, nil
+}
+
+// Capabilities returns the detected external/internal media backends.
+func (m *MediaStore) Capabilities() media.Capabilities {
+	return m.proc.Capabilities()
+}
+
+// EnrichMetadata populates EXIF fields for formats outside pure-Go JPEG/TIFF parsing (e.g. HEIC, CR3).
+func (m *MediaStore) EnrichMetadata(ctx context.Context, rep *core.InventoryReport) {
+	if !m.IsDiskOnline() || !m.proc.Capabilities().ExifTool || rep == nil {
+		return
+	}
+	for i := range rep.Files {
+		r := &rep.Files[i]
+		if !media.NeedsExternalMetadata(r.Ext) {
+			continue
+		}
+		if r.Exif.DateOriginal != "" && r.Exif.Width > 0 && r.Exif.Height > 0 {
+			continue
+		}
+		fullPath, err := m.safePhotoFullPath(r.RelPath)
+		if err != nil {
+			continue
+		}
+		meta, ok, err := m.proc.ExtractMetadata(ctx, fullPath)
+		if err != nil || !ok {
+			continue
+		}
+		if r.Exif.Make == "" {
+			r.Exif.Make = meta.Make
+		}
+		if r.Exif.Model == "" {
+			r.Exif.Model = meta.Model
+		}
+		if r.Exif.DateOriginal == "" {
+			r.Exif.DateOriginal = meta.DateOriginal
+		}
+		if r.Exif.ImageUniqueID == "" {
+			r.Exif.ImageUniqueID = meta.ImageUniqueID
+		}
+		if r.Exif.Width == 0 {
+			r.Exif.Width = meta.Width
+		}
+		if r.Exif.Height == 0 {
+			r.Exif.Height = meta.Height
+		}
+		if r.Exif.Orientation == 1 && meta.Orientation >= 1 && meta.Orientation <= 8 {
+			r.Exif.Orientation = meta.Orientation
+		}
+	}
+}
+
+func (m *MediaStore) safePhotoFullPath(relPath string) (string, error) {
+	if relPath == "" {
+		return "", os.ErrNotExist
+	}
+	cleanRel := filepath.FromSlash(relPath)
+	root, err := os.OpenRoot(m.photoRootDir)
+	if err != nil {
+		return "", err
+	}
+	f, err := root.Open(cleanRel)
+	if err != nil {
+		return "", errors.Join(err, root.Close())
+	}
+	if cerr := errors.Join(f.Close(), root.Close()); cerr != nil {
+		return "", cerr
+	}
+	return filepath.Join(m.photoRootDir, cleanRel), nil
 }
 
 // SetForcedOffline simulates a disconnected photo disk for testing and offline UI checks (D265).
@@ -134,7 +206,7 @@ func (m *MediaStore) saveFeatures() error {
 	return os.Rename(tmp, m.featuresPath())
 }
 
-// PrewarmPreviews generates local JPEG previews (max 720px) and visual signatures for developed photos.
+// PrewarmPreviews generates local JPEG previews (max 720px) and visual signatures in parallel.
 func (m *MediaStore) PrewarmPreviews(ctx context.Context) error {
 	if !m.IsDiskOnline() {
 		return nil
@@ -143,31 +215,42 @@ func (m *MediaStore) PrewarmPreviews(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	updated := false
+	workers := max(1, m.proc.MaxWorkers())
+	jobs := make(chan core.ExplorePhotoRow, len(photos))
 	for _, p := range photos {
-		select {
-		case <-ctx.Done():
-			if updated {
-				return errors.Join(ctx.Err(), m.saveFeatures())
-			}
-			return ctx.Err()
-		default:
+		if p.RelPath != "" {
+			jobs <- p
 		}
-		if p.RelPath == "" {
-			continue
-		}
-		if _, err := m.EnsurePreview(p.ContentSHA256); err != nil {
-			continue
-		}
-		if _, ok := m.Feature(p.ContentSHA256); !ok {
-			updated = true
-		}
-		updated = true
 	}
+	close(jobs)
+
+	var (
+		wg      sync.WaitGroup
+		mu      sync.Mutex
+		updated bool
+	)
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for p := range jobs {
+				if ctx.Err() != nil {
+					return
+				}
+				if _, err := m.EnsurePreview(p.ContentSHA256); err != nil {
+					continue
+				}
+				mu.Lock()
+				updated = true
+				mu.Unlock()
+			}
+		}()
+	}
+	wg.Wait()
 	if updated {
 		return m.saveFeatures()
 	}
-	return nil
+	return ctx.Err()
 }
 
 // EnsurePreview ensures a cached JPEG preview exists under previewCacheDir/<sha256>.jpg.
@@ -193,58 +276,49 @@ func (m *MediaStore) EnsurePreview(sha string) (string, error) {
 	if !m.IsDiskOnline() {
 		return "", errors.New("disk offline and preview missing")
 	}
-	relPath, ext, _, found, err := m.store.ContentRelPath(sha)
+	relPath, _, _, found, err := m.store.ContentRelPath(sha)
 	if err != nil {
 		return "", err
 	}
 	if !found || relPath == "" {
 		return "", os.ErrNotExist
 	}
-	lowExt := strings.ToLower(ext)
-	if lowExt != ".jpg" && lowExt != ".jpeg" && lowExt != ".png" {
-		return "", errors.New("unsupported preview format")
-	}
-
-	photoRoot, err := os.OpenRoot(m.photoRootDir)
+	fullSrc, err := m.safePhotoFullPath(relPath)
 	if err != nil {
 		return "", err
 	}
-	srcFile, err := photoRoot.Open(filepath.FromSlash(relPath))
+	ori, err := m.store.ContentOrientation(sha)
 	if err != nil {
-		return "", errors.Join(err, photoRoot.Close())
-	}
-	img, _, err := image.Decode(srcFile)
-	if cerr := errors.Join(srcFile.Close(), photoRoot.Close()); err != nil || cerr != nil {
-		return "", errors.Join(err, cerr)
+		ori = 1
 	}
 
-	resized := resizeMaxSide(img, 720)
-	feat := computeVisualFeature(resized)
-	m.mu.Lock()
-	m.features[sha] = feat
-	m.mu.Unlock()
-	if err := m.saveFeatures(); err != nil {
+	dstPath := filepath.Join(m.previewCacheDir, cacheName)
+	if _, err := m.proc.GeneratePreview(context.Background(), fullSrc, dstPath, 720, ori); err != nil {
 		return "", err
 	}
 
-	tmpPath := filepath.Join(m.previewCacheDir, cacheName+".tmp")
-	out, err := os.OpenFile(tmpPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
-	if err != nil {
-		return "", err
-	}
-	if err := jpeg.Encode(out, resized, &jpeg.Options{Quality: 84}); err != nil {
-		return "", errors.Join(err, out.Close(), os.Remove(tmpPath))
-	}
-	if err := out.Sync(); err != nil {
-		return "", errors.Join(err, out.Close(), os.Remove(tmpPath))
-	}
-	if err := out.Close(); err != nil {
-		return "", errors.Join(err, os.Remove(tmpPath))
-	}
-	if err := os.Rename(tmpPath, filepath.Join(m.previewCacheDir, cacheName)); err != nil {
-		return "", errors.Join(err, os.Remove(tmpPath))
+	// Compute visual signature from the generated sRGB preview (works for RAW/HEIC/TIFF too).
+	if feat, ferr := computeFeatureFromFile(dstPath); ferr == nil {
+		m.mu.Lock()
+		m.features[sha] = feat
+		m.mu.Unlock()
+		if serr := m.saveFeatures(); serr != nil {
+			return "", serr
+		}
 	}
 	return cacheName, nil
+}
+
+func computeFeatureFromFile(path string) (VisualFeature, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return VisualFeature{}, err
+	}
+	img, _, err := image.Decode(f)
+	if cerr := f.Close(); err != nil || cerr != nil {
+		return VisualFeature{}, errors.Join(err, cerr)
+	}
+	return computeVisualFeature(img), nil
 }
 
 func (m *MediaStore) hasPreviewFile(sha string) bool {
@@ -427,34 +501,6 @@ func matchETag(header, etag string) bool {
 		}
 	}
 	return false
-}
-
-func resizeMaxSide(src image.Image, maxSide int) image.Image {
-	b := src.Bounds()
-	sw, sh := b.Dx(), b.Dy()
-	if sw <= 0 || sh <= 0 {
-		return image.NewRGBA(image.Rect(0, 0, 1, 1))
-	}
-	if sw <= maxSide && sh <= maxSide {
-		return src
-	}
-	var dw, dh int
-	if sw >= sh {
-		dw = maxSide
-		dh = max(1, int(math.Round(float64(sh)*float64(maxSide)/float64(sw))))
-	} else {
-		dh = maxSide
-		dw = max(1, int(math.Round(float64(sw)*float64(maxSide)/float64(sh))))
-	}
-	dst := image.NewRGBA(image.Rect(0, 0, dw, dh))
-	for y := 0; y < dh; y++ {
-		sy := b.Min.Y + y*sh/dh
-		for x := 0; x < dw; x++ {
-			sx := b.Min.X + x*sw/dw
-			dst.Set(x, y, src.At(sx, sy))
-		}
-	}
-	return dst
 }
 
 func computeVisualFeature(img image.Image) VisualFeature {

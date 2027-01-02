@@ -1,4 +1,4 @@
-/* Archivista — Interfaccia navigabile Tappa B (D270–D280) */
+/* Archivista — Interfaccia vetro darkroom rifinita (D270–D280) */
 (() => {
   const api = window.ArchivistaAPI;
   const $ = (id) => document.getElementById(id);
@@ -8,9 +8,9 @@
     view: "explore",
     diskOnline: true,
     session: null,
-    planeCache: new Map(), // branchId -> PlaneResponse | LayerResponse
-    activeLayer: null,     // { id, kind, anchor_shot_id, compass, world_width, world_height, tiles }
-    tileEls: [],           // active DOM tile entries for EAD
+    planeCache: new Map(),
+    activeLayer: null,
+    tileEls: [],
     panX: 0,
     panY: 0,
     zoom: 1,
@@ -20,28 +20,35 @@
     dragStartY: 0,
     panStartX: 0,
     panStartY: 0,
-    // EAD state (D274: hero MUST remain 0° frontal always)
-    eadFocus: null,        // tile data
+    // EAD state (D274: hero MUST remain 0 deg frontal always)
+    eadFocus: null,
     eadOpened: 0,
     eadWant: 0,
     eadRaf: 0,
     ctxTile: null,
-    // Archive state
+    // Archive state (Memory Lane ribbon default)
     archiveGroups: [],
-    archiveActive: null,   // { kind, label, shots }
-    // Search state
+    archiveActive: null,
+    archiveMode: "ribbon", // "ribbon" | "grid"
+    archiveFocusIdx: 0,
+    // Search state & particle aperture
     searchCriteria: [],
     searchProposal: null,
     searchResults: null,
+    particlesPaused: reducedMotion,
+    particlesRaf: 0,
     // Collections & Drafts
     collections: [],
     activeCollection: null,
-    collectionsMode: "grid", // "grid" | "prep"
+    collectionsMode: "grid",
     drafts: [],
     activeDraft: null,
+    draftMode: "sequence", // "sequence" | "prep"
+    draftFocusIdx: 0,
     cartPrepMode: false,
     pendingConflict: null,
-    draftSource: null, // { type: "collection" | "cart", id?: number }
+    draftSource: null,
+    lastCartCount: -1,
   };
 
   const F_PERSPECTIVE = 1570;
@@ -51,16 +58,29 @@
     const c = clamp(t, 0, 1);
     return c * c * (3 - 2 * c);
   };
+  const pad2 = (n) => String(n).padStart(2, "0");
 
   let toastTimer = 0;
   function showToast(msg) {
-    const el = $("toast");
-    el.textContent = msg;
-    el.hidden = false;
+    const elNode = $("toast");
+    elNode.textContent = msg;
+    elNode.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
-      el.hidden = true;
+      elNode.hidden = true;
     }, 3200);
+  }
+
+  function setProgress(ratio) {
+    const fil = $("progress-filament");
+    if (!fil) return;
+    if (ratio === null || ratio <= 0 || ratio >= 1) {
+      fil.classList.remove("is-active");
+      fil.style.transform = "scaleX(0)";
+      return;
+    }
+    fil.classList.add("is-active");
+    fil.style.transform = `scaleX(${clamp(ratio, 0.04, 1).toFixed(3)})`;
   }
 
   function el(tag, attrs = {}, children = []) {
@@ -96,8 +116,7 @@
 
   function openDialog(id) {
     const dlg = $(id);
-    if (!dlg) return;
-    if (!dlg.open) dlg.showModal();
+    if (dlg && !dlg.open) dlg.showModal();
   }
 
   function closeDialog(id) {
@@ -134,6 +153,18 @@
     }
   }
 
+  // --- Indicatore attivo scorrevole nella pillola di navigazione ---
+  function updateNavIndicator() {
+    const pill = $("nav-pill");
+    const ind = $("nav-indicator");
+    const active = pill && pill.querySelector('.nav-tab[aria-current="page"]');
+    if (!pill || !ind || !active) return;
+    const x = active.offsetLeft;
+    const w = active.offsetWidth;
+    if (w <= 0) return;
+    ind.style.transform = `translateX(${x.toFixed(1)}px) scaleX(${(w / 100).toFixed(4)})`;
+  }
+
   // --- Bootstrap ---
   async function init() {
     setupDialogs();
@@ -141,10 +172,13 @@
     bindExploreInteractions();
     bindCartDock();
     bindContextMenu();
+    bindArchiveControls();
     bindSearch();
     bindForms();
     bindKeyboard();
+    initParticleAperture();
 
+    setProgress(0.35);
     try {
       const [health, sess, rec] = await Promise.all([
         api.health(),
@@ -156,15 +190,19 @@
       updateOfflineUI();
       updateStatusPill(health.explore_count);
       renderCartDock();
+      updateNavIndicator();
 
       if (rec && rec.has_recovery) {
         showRecoveryDialog(rec);
       }
 
+      setProgress(0.75);
       await loadActiveBranch();
+      setProgress(1);
       subscribeSSE();
       window.__archivistaReady = true;
     } catch (err) {
+      setProgress(0);
       $("status-pill").textContent = "Errore di connessione";
       showToast(err.message || "Impossibile contattare il server");
     }
@@ -195,16 +233,21 @@
   }
 
   function updateOfflineUI() {
-    const banner = $("offline-banner");
-    banner.hidden = state.diskOnline;
-    const pill = $("status-pill");
-    pill.classList.toggle("is-offline", !state.diskOnline);
+    $("offline-banner").hidden = state.diskOnline;
+    $("status-pill").classList.toggle("is-offline", !state.diskOnline);
+    $("status-dot").classList.toggle("is-offline", !state.diskOnline);
+    const diskBadge = $("status-detail-disk");
+    diskBadge.textContent = state.diskOnline ? "Online" : "Offline";
+    diskBadge.classList.toggle("is-ok", state.diskOnline);
+    diskBadge.classList.toggle("is-warn", !state.diskOnline);
     const rescan = $("btn-rescan");
     if (rescan) rescan.disabled = !state.diskOnline;
   }
 
   function updateStatusPill(count) {
     const pill = $("status-pill");
+    const n = count !== undefined ? count : state.activeLayer ? state.activeLayer.tiles.length : 0;
+    $("status-detail-count").textContent = `${n} foto`;
     if (!state.diskOnline) {
       pill.textContent = "Offline · anteprime";
       return;
@@ -213,14 +256,28 @@
       pill.textContent = state.eadFocus.file_name || `Scatto ${state.eadFocus.shot_id}`;
       return;
     }
-    const n = count !== undefined ? count : state.activeLayer ? state.activeLayer.tiles.length : 0;
-    pill.textContent = `${n} fotografie`;
+    pill.textContent = `${n} foto`;
   }
 
   // --- Navigation ---
   function bindTopNav() {
     document.querySelectorAll(".nav-tab").forEach((btn) => {
       btn.addEventListener("click", () => switchView(btn.getAttribute("data-view")));
+    });
+
+    $("status-capsule").addEventListener("click", () => {
+      const card = $("status-popover-detail");
+      const open = card.hidden;
+      card.hidden = !open;
+      $("status-capsule").setAttribute("aria-expanded", String(open));
+    });
+
+    document.addEventListener("click", (e) => {
+      const card = $("status-popover-detail");
+      if (!card.hidden && !e.target.closest("#status-capsule, #status-popover-detail")) {
+        card.hidden = true;
+        $("status-capsule").setAttribute("aria-expanded", "false");
+      }
     });
 
     $("btn-new-tour").addEventListener("click", () => {
@@ -237,6 +294,22 @@
     });
 
     $("btn-back-origin").addEventListener("click", returnToOrigin);
+    if (typeof ResizeObserver === "function" && $("nav-pill")) {
+      const ro = new ResizeObserver(() => requestAnimationFrame(updateNavIndicator));
+      ro.observe($("nav-pill"));
+    }
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(updateNavIndicator).catch(() => {});
+    }
+    window.addEventListener("resize", () => {
+      updateNavIndicator();
+      requestAnimationFrame(updateNavIndicator);
+      setTimeout(updateNavIndicator, 120);
+      if (state.view === "explore") renderExploreWall();
+      if (state.view === "archive" && state.archiveActive && state.archiveMode === "ribbon") {
+        positionRibbonTrack();
+      }
+    });
   }
 
   async function confirmNewTour() {
@@ -304,8 +377,6 @@
       });
       await switchView("archive");
       await openArchiveGroup(snap.origin_kind, snap.origin_label);
-      const scroll = $("view-archive").querySelector(".view-scroll");
-      if (scroll && snap.scroll_top) scroll.scrollTop = snap.scroll_top;
       updateBackOriginButton();
     }
   }
@@ -322,7 +393,9 @@
     ["explore", "archive", "search", "collections", "drafts"].forEach((v) => {
       $(`view-${v}`).hidden = v !== view;
     });
+    updateNavIndicator();
     updateBackOriginButton();
+    syncParticleLoop();
 
     if (view === "archive" && !state.archiveActive) {
       await loadArchiveGroups();
@@ -374,12 +447,14 @@
     if (!br) return;
     let data = state.planeCache.get(br.id);
     if (!data) {
+      setProgress(0.4);
       if (br.kind === "associative" && br.anchor_shot_id) {
         data = await api.exploreLayer(br.anchor_shot_id, br.compass || {});
       } else {
         data = await api.explorePlane(state.session.seed);
       }
       state.planeCache.set(br.id, data);
+      setProgress(1);
     }
     state.activeLayer = { ...data, id: br.id };
     state.panX = br.pan_x || 0;
@@ -396,22 +471,23 @@
     bar.innerHTML = "";
     if (!state.session) return;
     for (const br of state.session.branches) {
-      const chip = el("button", {
-        type: "button",
-        class: "branch-chip",
-        role: "tab",
-        "aria-current": br.id === state.session.active_layer_id ? "true" : null,
-        text: br.label || (br.kind === "random" ? "Piano libero" : `Layer ${br.anchor_shot_id}`),
-        onclick: async () => {
-          if (br.id === state.session.active_layer_id) return;
-          saveCurrentBranchViewport();
-          state.session.active_layer_id = br.id;
-          closeEAD(true);
-          await loadActiveBranch();
-          scheduleNavPersist();
-        },
-      });
-      bar.append(chip);
+      bar.append(
+        el("button", {
+          type: "button",
+          class: "branch-chip",
+          role: "tab",
+          "aria-current": br.id === state.session.active_layer_id ? "true" : null,
+          text: br.label || (br.kind === "random" ? "Piano libero" : `Layer ${br.anchor_shot_id}`),
+          onclick: async () => {
+            if (br.id === state.session.active_layer_id) return;
+            saveCurrentBranchViewport();
+            state.session.active_layer_id = br.id;
+            closeEAD(true);
+            await loadActiveBranch();
+            scheduleNavPersist();
+          },
+        })
+      );
     }
     $("btn-compass").hidden = !currentBranch() || currentBranch().kind !== "associative";
   }
@@ -428,9 +504,7 @@
     $("compass-s").textContent = c.south;
     $("compass-w").textContent = c.west;
     $("compass-e").textContent = c.east;
-    if (!isAssoc) {
-      $("explore-stage").classList.remove("show-compass");
-    }
+    if (!isAssoc) $("explore-stage").classList.remove("show-compass");
   }
 
   async function openAssociativeLayer(tile, fromArchive = false) {
@@ -455,12 +529,11 @@
     state.session.branches.push(branch);
     state.session.active_layer_id = id;
     if (fromArchive) {
-      const scroll = $("view-archive").querySelector(".view-scroll");
       state.session.explore_return = {
         origin_kind: state.archiveActive ? state.archiveActive.kind : "",
         origin_label: state.archiveActive ? state.archiveActive.label : "",
         shot_id: tile.shot_id,
-        scroll_top: scroll ? scroll.scrollTop : 0,
+        scroll_top: 0,
       };
     }
     closeEAD(true);
@@ -513,10 +586,8 @@
 
     for (const tile of layer.tiles) {
       for (const [ox, oy] of wrapOffsets) {
-        const wx = tile.x + ox;
-        const wy = tile.y + oy;
-        const sx = cx + (wx + state.panX) * z;
-        const sy = cy + (wy + state.panY) * z;
+        const sx = cx + (tile.x + ox + state.panX) * z;
+        const sy = cy + (tile.y + oy + state.panY) * z;
         const sw = tile.w * z;
         const sh = tile.h * z;
         if (sx + sw / 2 < -margin || sx - sw / 2 > vw + margin || sy + sh / 2 < -margin || sy - sh / 2 > vh + margin) {
@@ -581,7 +652,7 @@
     const badge = el("span", { class: "tile-badge", text: badgeText });
     const etched = el("span", { class: "tile-etched", "aria-hidden": "true" });
 
-    // D279: hover/focus quick-collect + flag buttons on the top-right corner.
+    // D279: hover/focus quick-collect + flag icons in top-right corner of the photo.
     const collectBtn = el(
       "button",
       {
@@ -697,7 +768,7 @@
     }
   }
 
-  // --- Animazione EAD (460ms open / 320ms close, foto attiva SEMPRE 0° D274) ---
+  // --- Animazione EAD (460ms open / 320ms close, hero SEMPRE 0° D274) ---
   let eadOrigin = { sx: 640, sy: 400, sw: 300, sh: 200 };
   let eadInvoker = null;
 
@@ -779,7 +850,6 @@
       const z = -depth * (112 + dist * 0.105);
       const dx = (14 + 28 * side) * arc;
       const dy = 8 * arc;
-      // Background tiles ONLY tilt gently in perspective (D274).
       entry.node.style.transform =
         reducedMotion || !moving
           ? "none"
@@ -816,7 +886,7 @@
       const ty = (y - cy) * d;
       const tz = F_PERSPECTIVE * (1 - d);
 
-      // D274 INVARIANT: NEVER rotate or skew #hero (always 0 deg frontal).
+      // D274 INVARIANT: NEVER rotate or skew #ead-hero (exact 0 deg frontal).
       hero.style.setProperty("--hero-tx", `${tx.toFixed(2)}px`);
       hero.style.setProperty("--hero-ty", `${ty.toFixed(2)}px`);
       hero.style.setProperty("--hero-tz", `${tz.toFixed(2)}px`);
@@ -861,7 +931,6 @@
     });
     $("ead-return-btn").addEventListener("click", () => closeEAD(false));
 
-    // Keep contextmenu anchored on #explore-stage too so right-click works even on nested elements.
     stage.addEventListener("contextmenu", (e) => {
       const tileNode = e.target.closest(".tile[data-shot-id]");
       if (!tileNode || !state.activeLayer) return;
@@ -871,7 +940,6 @@
       if (tile) openContextMenu(e.clientX, e.clientY, tile);
     });
 
-    // Pan by dragging empty space or photos (threshold distinguishes click from drag).
     stage.addEventListener("pointerdown", (e) => {
       if (state.eadOpened > 0 || e.button !== 0) return;
       if (e.target.closest(".tile-act-btn, .explore-hud-top, .zoom-readout, .ead-return-wrap")) return;
@@ -884,7 +952,6 @@
     });
 
     window.addEventListener("pointermove", (e) => {
-      // Compass edge reveal (D190): only on associative layers, never on random root plane.
       const br = currentBranch();
       if (state.view === "explore" && br && br.kind === "associative" && state.eadOpened === 0) {
         const edge = 76;
@@ -985,10 +1052,6 @@
       $("cmp-global").checked = false;
       openDialog("dlg-compass");
     });
-
-    window.addEventListener("resize", () => {
-      if (state.view === "explore") renderExploreWall();
-    });
   }
 
   // --- Menu contestuale ([popover]) ---
@@ -1029,10 +1092,8 @@
   function openContextMenu(x, y, tile) {
     state.ctxTile = tile;
     const menu = $("ctx-menu");
-    const clampedX = clamp(x, 8, window.innerWidth - 236);
-    const clampedY = clamp(y, 8, window.innerHeight - 256);
-    menu.style.left = `${clampedX}px`;
-    menu.style.top = `${clampedY}px`;
+    menu.style.left = `${clamp(x, 8, window.innerWidth - 236)}px`;
+    menu.style.top = `${clamp(y, 8, window.innerHeight - 256)}px`;
     if (typeof menu.showPopover === "function") {
       menu.showPopover();
     } else {
@@ -1061,32 +1122,59 @@
     updateBackOriginButton();
   }
 
-  // --- Archivio (D191, D206, D207, D210) ---
+  // --- Archivio · Nastro cronologico Memory Lane + Griglia (D191, D206, D210) ---
+  function bindArchiveControls() {
+    $("btn-archive-back-groups").addEventListener("click", loadArchiveGroups);
+    $("btn-archive-ribbon").addEventListener("click", () => {
+      state.archiveMode = "ribbon";
+      $("btn-archive-ribbon").setAttribute("aria-pressed", "true");
+      $("btn-archive-grid").setAttribute("aria-pressed", "false");
+      renderActiveArchiveGroup();
+    });
+    $("btn-archive-grid").addEventListener("click", () => {
+      state.archiveMode = "grid";
+      $("btn-archive-ribbon").setAttribute("aria-pressed", "false");
+      $("btn-archive-grid").setAttribute("aria-pressed", "true");
+      renderActiveArchiveGroup();
+    });
+    $("btn-rescan").addEventListener("click", async () => {
+      setProgress(0.45);
+      try {
+        const rep = await api.scan();
+        setProgress(1);
+        showToast(`Scansione completata: ${rep.presences} file, ${rep.shots_created} nuovi scatti`);
+      } catch (err) {
+        setProgress(0);
+        showToast(err.message);
+      }
+    });
+  }
+
   async function loadArchiveGroups() {
     const content = $("archive-content");
     content.innerHTML = "";
     $("btn-archive-back-groups").hidden = true;
+    $("archive-mode-toggle").hidden = true;
     state.archiveActive = null;
     try {
       const res = await api.archiveGroups();
       state.archiveGroups = res.groups || [];
       if (!state.archiveGroups.length) {
-        content.append(
-          el("div", { class: "empty-state" }, [
-            el("p", { text: "Nessun Rullino o Raccolta di origine nel catalogo." }),
-          ])
-        );
+        content.append(el("div", { class: "empty-state" }, [el("p", { text: "Nessun Rullino o Raccolta di origine nel catalogo." })]));
         return;
       }
       const grid = el("div", { class: "group-grid" });
-      for (const g of state.archiveGroups) {
+      state.archiveGroups.forEach((g, idx) => {
         const kindLabel = g.origin_kind === "roll" ? "Rullino" : g.origin_kind === "origin_collection" ? "Origine digitale" : "Origine da definire";
-        grid.append(
-          el("article", { class: "card" }, [
+        const card = el(
+          "article",
+          {
+            class: "card stagger-item",
+            style: `animation-delay:${Math.min(idx, 8) * 32}ms`,
+          },
+          [
             el("div", { class: "card-media" }, [
-              g.cover_sha256
-                ? el("img", { src: api.previewUrl(g.cover_sha256), alt: g.origin_label || kindLabel, loading: "lazy" })
-                : null,
+              g.cover_sha256 ? el("img", { src: api.previewUrl(g.cover_sha256), alt: g.origin_label || kindLabel, loading: "lazy" }) : null,
             ]),
             el("div", { class: "card-body" }, [
               el("div", { class: "card-title-row" }, [
@@ -1103,9 +1191,10 @@
                 }),
               ]),
             ]),
-          ])
+          ]
         );
-      }
+        grid.append(card);
+      });
       content.append(grid);
     } catch (err) {
       content.append(el("div", { class: "empty-state" }, [el("p", { text: err.message })]));
@@ -1113,21 +1202,62 @@
   }
 
   async function openArchiveGroup(kind, label) {
-    const content = $("archive-content");
-    content.innerHTML = "";
     $("btn-archive-back-groups").hidden = false;
+    $("archive-mode-toggle").hidden = false;
+    $("btn-archive-ribbon").setAttribute("aria-pressed", String(state.archiveMode === "ribbon"));
+    $("btn-archive-grid").setAttribute("aria-pressed", String(state.archiveMode === "grid"));
     try {
       const res = await api.archiveGroup(kind, label);
       state.archiveActive = { kind, label, shots: res.shots || [] };
+      state.archiveFocusIdx = 0;
+      renderActiveArchiveGroup();
+    } catch (err) {
+      const content = $("archive-content");
+      content.innerHTML = "";
+      content.append(el("div", { class: "empty-state" }, [el("p", { text: err.message })]));
+    }
+  }
+
+  function formatGroupLabel(kind, label) {
+    if (!label) return kind === "roll" ? "Rullino" : "Origine";
+    return label.replace(/_/g, " · ");
+  }
+
+  function positionRibbonTrack() {
+    const track = $("archive-ribbon-track");
+    if (!track) return;
+    const items = Array.from(track.querySelectorAll(".ribbon-item"));
+    if (!items.length) return;
+    const active = items[state.archiveFocusIdx];
+    if (!active) return;
+    const centerOffset = active.offsetLeft + active.offsetWidth / 2;
+    track.style.transform = `translateX(${(-centerOffset).toFixed(1)}px)`;
+
+    items.forEach((node, idx) => {
+      const dist = Math.abs(idx - state.archiveFocusIdx);
+      const op = dist === 0 ? 1 : dist === 1 ? 0.68 : dist === 2 ? 0.4 : 0.22;
+      node.style.opacity = String(op);
+      node.classList.toggle("is-active", dist === 0);
+    });
+  }
+
+  function renderActiveArchiveGroup() {
+    const content = $("archive-content");
+    content.innerHTML = "";
+    const active = state.archiveActive;
+    if (!active || !active.shots.length) {
+      content.append(el("div", { class: "empty-state" }, [el("p", { text: "Nessuno scatto in questo gruppo." })]));
+      return;
+    }
+
+    if (state.archiveMode === "grid") {
       const grid = el("div", { class: "photo-grid" });
-      for (const s of state.archiveActive.shots) {
+      active.shots.forEach((s, idx) => {
         const latestDev = s.versions.find((v) => v.role === "developed" && v.is_latest);
         const noteText = s.notes.map((n) => `${n.field}: ${n.value}${n.certainty === "uncertain" ? " (?)" : ""}`).join(" · ");
         grid.append(
-          el("article", { class: "card" }, [
-            el("div", { class: "card-media" }, [
-              el("img", { src: api.previewUrl(s.preview_sha256), alt: `Scatto ${s.shot_id}`, loading: "lazy" }),
-            ]),
+          el("article", { class: "card stagger-item", style: `animation-delay:${Math.min(idx, 8) * 28}ms` }, [
+            el("div", { class: "card-media" }, [el("img", { src: api.previewUrl(s.preview_sha256), alt: `Scatto ${s.shot_id}`, loading: "lazy" })]),
             el("div", { class: "card-body" }, [
               el("div", { class: "card-title-row" }, [
                 el("strong", { text: `Scatto #${s.shot_id}` }),
@@ -1144,53 +1274,180 @@
                       type: "button",
                       class: "btn btn-primary",
                       text: "Esplora da qui",
-                      onclick: () =>
-                        openAssociativeLayer(
-                          {
-                            shot_id: s.shot_id,
-                            version_id: latestDev.id,
-                            version_num: latestDev.version_num,
-                            content_sha256: latestDev.content_sha256,
-                            file_name: `Scatto ${s.shot_id}`,
-                          },
-                          true
-                        ),
+                      onclick: () => openAssociativeLayer({ shot_id: s.shot_id, version_id: latestDev.id, version_num: latestDev.version_num, content_sha256: latestDev.content_sha256, file_name: `Scatto ${s.shot_id}` }, true),
                     })
                   : null,
-                el("button", {
-                  type: "button",
-                  class: "btn",
-                  text: "Versioni",
-                  onclick: () => showVersionsDialog(s.shot_id),
-                }),
-                el("button", {
-                  type: "button",
-                  class: "btn",
-                  text: "Appunto",
-                  onclick: () => showAddNoteDialog(s.shot_id),
-                }),
+                el("button", { type: "button", class: "btn", text: "Versioni", onclick: () => showVersionsDialog(s.shot_id) }),
+                el("button", { type: "button", class: "btn", text: "Appunto", onclick: () => showAddNoteDialog(s.shot_id) }),
               ]),
             ]),
           ])
         );
-      }
+      });
       content.append(grid);
-    } catch (err) {
-      content.append(el("div", { class: "empty-state" }, [el("p", { text: err.message })]));
+      return;
+    }
+
+    // Memory Lane Ribbon Mode
+    const current = active.shots[state.archiveFocusIdx] || active.shots[0];
+    const latestDev = current.versions.find((v) => v.role === "developed" && v.is_latest);
+    const kindWord = active.kind === "roll" ? "Rullino" : "Origine";
+
+    const header = el("div", { class: "ribbon-header", id: "archive-ribbon-header" }, [
+      el("h2", { class: "ribbon-title", text: formatGroupLabel(active.kind, active.label) }),
+      el("p", {
+        class: "ribbon-subtitle",
+        text: `${kindWord} · Scatto #${current.shot_id}${current.capture_date_exif ? " · " + current.capture_date_exif : ""}`,
+      }),
+    ]);
+
+    const track = el("div", { class: "ribbon-track", id: "archive-ribbon-track" });
+    active.shots.forEach((s, idx) => {
+      const refVer = s.versions.find((v) => v.role === "developed" && v.is_latest) || s.versions[0];
+      const aspect = refVer && refVer.width > 0 && refVer.height > 0 ? clamp(refVer.width / refVer.height, 0.62, 1.9) : 1.5;
+      const itemBtn = el(
+        "button",
+        {
+          type: "button",
+          class: `ribbon-item${idx === state.archiveFocusIdx ? " is-active" : ""}`,
+          style: `aspect-ratio:${aspect.toFixed(3)}`,
+          "aria-label": `Seleziona scatto ${s.shot_id}`,
+          onclick: () => {
+            if (idx === state.archiveFocusIdx) return;
+            setArchiveRibbonIndex(idx);
+          },
+        },
+        [el("img", { src: api.previewUrl(s.preview_sha256), alt: `Scatto ${s.shot_id}` })]
+      );
+      track.append(itemBtn);
+    });
+
+    const stage = el("div", { class: "ribbon-stage" }, [
+      el("span", { class: "ribbon-tick", "aria-hidden": "true" }),
+      el("div", { class: "ribbon-viewport" }, [track]),
+    ]);
+
+    const controls = el("div", { class: "ribbon-controls" }, [
+      el("button", {
+        type: "button",
+        class: "btn btn-icon",
+        "aria-label": "Scatto precedente",
+        disabled: state.archiveFocusIdx <= 0,
+        onclick: () => setArchiveRibbonIndex(state.archiveFocusIdx - 1),
+      }, [svgIcon(["M15 18l-6-6 6-6"])]),
+      el("span", {
+        class: "counter-glass",
+        text: `${pad2(state.archiveFocusIdx + 1)} / ${pad2(active.shots.length)}`,
+      }),
+      el("button", {
+        type: "button",
+        class: "btn btn-icon",
+        "aria-label": "Scatto successivo",
+        disabled: state.archiveFocusIdx >= active.shots.length - 1,
+        onclick: () => setArchiveRibbonIndex(state.archiveFocusIdx + 1),
+      }, [svgIcon(["M9 18l6-6-6-6"])]),
+      el("span", { class: "bar-divider", "aria-hidden": "true" }),
+      el("span", {
+        class: `badge${current.is_developed ? " is-ok" : " is-warn"}`,
+        text: current.is_developed ? `v.${latestDev ? latestDev.version_num : 1}` : "Solo originale",
+      }),
+      latestDev
+        ? el("button", {
+            type: "button",
+            class: "btn btn-primary",
+            text: "Esplora da qui",
+            onclick: () => openAssociativeLayer({ shot_id: current.shot_id, version_id: latestDev.id, version_num: latestDev.version_num, content_sha256: latestDev.content_sha256, file_name: `Scatto ${current.shot_id}` }, true),
+          })
+        : null,
+      el("button", { type: "button", class: "btn", text: "Versioni", onclick: () => showVersionsDialog(current.shot_id) }),
+      el("button", { type: "button", class: "btn", text: "Appunto", onclick: () => showAddNoteDialog(current.shot_id) }),
+      el("button", { type: "button", class: "btn", text: "Biografia", onclick: () => showBiographyDialog(current.shot_id) }),
+    ]);
+
+    content.append(el("div", { class: "ribbon-view" }, [header, stage, controls]));
+    requestAnimationFrame(positionRibbonTrack);
+  }
+
+  function setArchiveRibbonIndex(nextIdx) {
+    if (!state.archiveActive) return;
+    const maxIdx = state.archiveActive.shots.length - 1;
+    const clamped = clamp(nextIdx, 0, maxIdx);
+    if (clamped === state.archiveFocusIdx) return;
+    const header = $("archive-ribbon-header");
+    if (header && !reducedMotion) header.classList.add("is-fading");
+    state.archiveFocusIdx = clamped;
+    setTimeout(() => renderActiveArchiveGroup(), reducedMotion ? 0 : 90);
+  }
+
+  // --- Ricerca dai ricordi + diaframma particellare monocromatico ---
+  let particleDots = [];
+  function initParticleAperture() {
+    const canvas = $("search-particles");
+    if (!canvas) return;
+    particleDots = [];
+    const total = 380;
+    for (let i = 0; i < total; i++) {
+      const angle = (i / total) * Math.PI * 2 * 3 + (i % 7) * 0.19;
+      const ring = 0.56 + ((i * 73) % 100) / 100 * 0.34;
+      const z = ((i * 37) % 100) / 100 * 2 - 1;
+      const size = 0.7 + ((i * 19) % 10) / 10 * 1.1;
+      particleDots.push({ angle, ring, z, size, phase: i * 0.08 });
+    }
+    const pauseBtn = $("btn-particles-pause");
+    if (pauseBtn) {
+      pauseBtn.textContent = state.particlesPaused ? "Riprendi animazione" : "Pausa animazione";
+      pauseBtn.addEventListener("click", () => {
+        state.particlesPaused = !state.particlesPaused;
+        pauseBtn.textContent = state.particlesPaused ? "Riprendi animazione" : "Pausa animazione";
+        syncParticleLoop();
+      });
+    }
+    document.addEventListener("visibilitychange", syncParticleLoop);
+    drawParticleFrame(0);
+  }
+
+  function drawParticleFrame(timeSec) {
+    const canvas = $("search-particles");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    ctx.clearRect(0, 0, w, h);
+
+    const rot = timeSec * 0.09;
+    const maxR = Math.min(w, h) * 0.44;
+    for (const d of particleDots) {
+      const a = d.angle + rot;
+      const wave = 1 + 0.08 * Math.sin(d.phase + timeSec * 0.6);
+      const x = cx + Math.cos(a) * maxR * d.ring * wave;
+      const y = cy + Math.sin(a) * maxR * d.ring * (0.72 + 0.18 * Math.cos(d.phase * 0.5 + timeSec * 0.35));
+      const alpha = clamp(0.18 + (d.z + 1) * 0.34, 0.14, 0.85);
+      ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, d.size, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
-  $("btn-archive-back-groups").addEventListener("click", loadArchiveGroups);
-  $("btn-rescan").addEventListener("click", async () => {
-    try {
-      const rep = await api.scan();
-      showToast(`Scansione completata: ${rep.presences} file, ${rep.shots_created} nuovi scatti`);
-    } catch (err) {
-      showToast(err.message);
+  function syncParticleLoop() {
+    cancelAnimationFrame(state.particlesRaf);
+    const shouldAnimate = state.view === "search" && !state.particlesPaused && !reducedMotion && !document.hidden;
+    if (!shouldAnimate) {
+      if (state.view === "search") drawParticleFrame(0);
+      return;
     }
-  });
+    const start = performance.now();
+    const tick = (now) => {
+      if (state.view !== "search" || state.particlesPaused || document.hidden) return;
+      drawParticleFrame((now - start) / 1000);
+      state.particlesRaf = requestAnimationFrame(tick);
+    };
+    state.particlesRaf = requestAnimationFrame(tick);
+  }
 
-  // --- Ricerca (D211-D213, D235, D244) ---
   function bindSearch() {
     $("search-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1217,47 +1474,53 @@
     card.append(el("strong", { text: `Proposta per «${tr.phrase}»` }));
     const chips = el("div", { class: "criteria-row" });
     for (const c of tr.proposed_criteria) {
-      chips.append(el("span", { class: "badge", text: `${c.field}: ${c.value} (Vincolo)` }));
+      chips.append(el("span", { class: "criterion-chip is-legend", text: `${c.field}: ${c.value}` }));
+    }
+    if (!tr.proposed_criteria.length) {
+      chips.append(el("span", { class: "card-meta", text: "Nessun criterio corrispondente trovato nel catalogo." }));
     }
     card.append(chips);
     if (tr.unmatched_terms && tr.unmatched_terms.length) {
       for (const u of tr.unmatched_terms) {
-        const row = el("div", { class: "card-meta" }, [
-          el("span", { text: `Termine non presente nel catalogo: «${u.term}» ` }),
-          ...u.suggestions.map((sug) =>
-            el("button", {
-              type: "button",
-              class: "btn",
-              text: `Usa «${sug}»`,
-              onclick: () => {
-                state.searchCriteria.push({ id: `u-${Date.now()}`, field: "text", value: sug, mode: "strict" });
-                renderSearchCriteria();
-                runSearch();
-              },
-            })
-          ),
-        ]);
-        card.append(row);
+        card.append(
+          el("div", { class: "card-meta" }, [
+            el("span", { text: `Termine non presente nel catalogo: «${u.term}» ` }),
+            ...u.suggestions.map((sug) =>
+              el("button", {
+                type: "button",
+                class: "btn",
+                text: `Usa «${sug}»`,
+                onclick: () => {
+                  state.searchCriteria.push({ id: `u-${Date.now()}`, field: "text", value: sug, mode: "strict" });
+                  renderSearchCriteria();
+                  runSearch();
+                },
+              })
+            ),
+          ])
+        );
       }
     }
     card.append(
       el("div", { class: "card-actions" }, [
-        el("button", {
-          type: "button",
-          class: "btn btn-primary",
-          text: "Conferma e cerca",
-          onclick: () => {
-            state.searchCriteria = tr.proposed_criteria.map((c) => ({ ...c }));
-            state.searchProposal = null;
-            renderSearchProposal();
-            renderSearchCriteria();
-            runSearch();
-          },
-        }),
+        tr.proposed_criteria.length
+          ? el("button", {
+              type: "button",
+              class: "btn btn-primary",
+              text: "Conferma e cerca",
+              onclick: () => {
+                state.searchCriteria = tr.proposed_criteria.map((c) => ({ ...c }));
+                state.searchProposal = null;
+                renderSearchProposal();
+                renderSearchCriteria();
+                runSearch();
+              },
+            })
+          : null,
         el("button", {
           type: "button",
           class: "btn",
-          text: "Annulla",
+          text: "Chiudi",
           onclick: () => {
             state.searchProposal = null;
             renderSearchProposal();
@@ -1336,12 +1599,10 @@
         return;
       }
       const grid = el("div", { class: "photo-grid" });
-      for (const r of res.results) {
+      res.results.forEach((r, idx) => {
         grid.append(
-          el("article", { class: "card" }, [
-            el("div", { class: "card-media" }, [
-              el("img", { src: api.previewUrl(r.content_sha256), alt: `Scatto ${r.shot_id}`, loading: "lazy" }),
-            ]),
+          el("article", { class: "card stagger-item", style: `animation-delay:${Math.min(idx, 8) * 28}ms` }, [
+            el("div", { class: "card-media" }, [el("img", { src: api.previewUrl(r.content_sha256), alt: `Scatto ${r.shot_id}`, loading: "lazy" })]),
             el("div", { class: "card-body" }, [
               el("div", { class: "card-title-row" }, [
                 el("strong", { text: `Scatto #${r.shot_id}` }),
@@ -1352,8 +1613,7 @@
                   type: "button",
                   class: "btn",
                   text: "Esplora da qui",
-                  onclick: () =>
-                    openAssociativeLayer({ shot_id: r.shot_id, version_id: r.version_id, content_sha256: r.content_sha256 }),
+                  onclick: () => openAssociativeLayer({ shot_id: r.shot_id, version_id: r.version_id, content_sha256: r.content_sha256 }),
                 }),
                 el("button", {
                   type: "button",
@@ -1365,14 +1625,14 @@
             ]),
           ])
         );
-      }
+      });
       host.append(grid);
     } catch (err) {
       host.append(el("div", { class: "empty-state" }, [el("p", { text: err.message })]));
     }
   }
 
-  // --- Carrello dock + Flag (D194, D195, D214, D223, D245) ---
+  // --- Pillola Carrello flottante + Flag (D194, D195, D214, D223, D245) ---
   function bindCartDock() {
     $("btn-cart-toggle").addEventListener("click", () => {
       const body = $("cart-dock-body");
@@ -1398,7 +1658,14 @@
   function renderCartDock() {
     const cart = state.session ? state.session.cart || [] : [];
     const flags = state.session ? state.session.flags || [] : [];
-    $("cart-count").textContent = String(cart.length);
+    const badge = $("cart-count");
+    badge.textContent = pad2(cart.length);
+    if (state.lastCartCount !== -1 && state.lastCartCount !== cart.length && !reducedMotion) {
+      badge.classList.add("is-tick");
+      setTimeout(() => badge.classList.remove("is-tick"), 180);
+    }
+    state.lastCartCount = cart.length;
+
     $("flag-summary").textContent = `${flags.length} flag`;
     $("btn-cart-prep").disabled = cart.length === 0;
     $("btn-cart-save").disabled = cart.length === 0;
@@ -1510,7 +1777,7 @@
     openDialog("dlg-save");
   }
 
-  // --- Raccolte & Preparazione (D196, D205, D225, D257, D277) ---
+  // --- Raccolte & Preparazione 2D (D196, D205, D225, D257, D277) ---
   async function loadCollectionsView() {
     if (state.cartPrepMode) {
       renderCollectionsView();
@@ -1535,26 +1802,21 @@
 
     if (state.cartPrepMode) {
       $("collections-title").textContent = "Preparazione — Carrello";
-      $("collections-subtitle").textContent = "Sposta e ridimensiona le fotografie liberamente; lo zoom del piano è indipendente.";
+      $("collections-subtitle").textContent = "Tavolo 2D frontale: sposta e ridimensiona le fotografie; lo zoom del piano è indipendente.";
       acts.append(
         el("button", {
           type: "button",
-          class: "btn",
+          class: "btn btn-glass",
           text: "Torna alle Raccolte",
           onclick: () => {
             state.cartPrepMode = false;
             loadCollectionsView();
           },
         }),
+        el("button", { type: "button", class: "btn btn-primary", text: "Salva dal Carrello", onclick: openSaveCartDialog }),
         el("button", {
           type: "button",
-          class: "btn btn-primary",
-          text: "Salva dal Carrello",
-          onclick: openSaveCartDialog,
-        }),
-        el("button", {
-          type: "button",
-          class: "btn",
+          class: "btn btn-glass",
           text: "Crea Bozza",
           onclick: () => {
             state.draftSource = { type: "cart" };
@@ -1605,9 +1867,9 @@
         return;
       }
       const grid = el("div", { class: "group-grid" });
-      for (const c of state.collections) {
+      state.collections.forEach((c, idx) => {
         grid.append(
-          el("article", { class: "card" }, [
+          el("article", { class: "card stagger-item", style: `animation-delay:${Math.min(idx, 8) * 32}ms` }, [
             el("div", { class: "card-body" }, [
               el("div", { class: "card-title-row" }, [
                 el("strong", { text: c.name }),
@@ -1629,7 +1891,7 @@
             ]),
           ])
         );
-      }
+      });
       host.append(grid);
       return;
     }
@@ -1640,34 +1902,38 @@
     acts.append(
       el("button", {
         type: "button",
-        class: "btn",
+        class: "btn btn-glass",
         text: "Tutte le Raccolte",
         onclick: () => {
           state.activeCollection = null;
           loadCollectionsView();
         },
       }),
+      el("div", { class: "segmented" }, [
+        el("button", {
+          type: "button",
+          class: "seg-btn",
+          "aria-pressed": String(state.collectionsMode === "grid"),
+          text: "Griglia",
+          onclick: () => {
+            state.collectionsMode = "grid";
+            renderCollectionsView();
+          },
+        }),
+        el("button", {
+          type: "button",
+          class: "seg-btn",
+          "aria-pressed": String(state.collectionsMode === "prep"),
+          text: "Preparazione",
+          onclick: () => {
+            state.collectionsMode = "prep";
+            renderCollectionsView();
+          },
+        }),
+      ]),
       el("button", {
         type: "button",
-        class: `btn${state.collectionsMode === "grid" ? " btn-primary" : ""}`,
-        text: "Griglia",
-        onclick: () => {
-          state.collectionsMode = "grid";
-          renderCollectionsView();
-        },
-      }),
-      el("button", {
-        type: "button",
-        class: `btn${state.collectionsMode === "prep" ? " btn-primary" : ""}`,
-        text: "Preparazione",
-        onclick: () => {
-          state.collectionsMode = "prep";
-          renderCollectionsView();
-        },
-      }),
-      el("button", {
-        type: "button",
-        class: "btn",
+        class: "btn btn-glass",
         text: "Crea Bozza",
         onclick: () => {
           state.draftSource = { type: "collection", id: col.id };
@@ -1697,12 +1963,10 @@
     }
 
     const grid = el("div", { class: "photo-grid" });
-    for (const it of col.items || []) {
+    (col.items || []).forEach((it, idx) => {
       grid.append(
-        el("article", { class: "card" }, [
-          el("div", { class: "card-media" }, [
-            el("img", { src: api.previewUrl(it.content_sha256), alt: `Scatto ${it.shot_id}` }),
-          ]),
+        el("article", { class: "card stagger-item", style: `animation-delay:${Math.min(idx, 8) * 28}ms` }, [
+          el("div", { class: "card-media" }, [el("img", { src: api.previewUrl(it.content_sha256), alt: `Scatto ${it.shot_id}` })]),
           el("div", { class: "card-body" }, [
             el("div", { class: "card-title-row" }, [
               el("strong", { text: `Scatto #${it.shot_id} · v.${it.version_num}` }),
@@ -1735,30 +1999,30 @@
           ]),
         ])
       );
-    }
+    });
     host.append(grid);
   }
 
-  // --- Preparazione (D196, D225, D257): zoom del piano indipendente dalle singole foto ---
+  // --- Tavolo Preparazione 2D frontale (D196, D225, D257) ---
   function buildPreparationBoard(items, onSaveLayout) {
     let boardZoom = 1;
     const shell = el("div", { class: "prep-shell" });
-    const toolbar = el("div", { class: "prep-toolbar" });
-    const zoomLabel = el("span", { class: "badge", text: "Piano 100%" });
     const wrap = el("div", { class: "prep-canvas-wrap" });
     const canvas = el("div", { class: "prep-canvas" });
+    const zoomLabel = el("span", { class: "counter-glass", text: "Piano 100%" });
 
     const setBoardZoom = (z) => {
       boardZoom = clamp(z, 0.4, 2.2);
       canvas.style.transform = `scale(${boardZoom.toFixed(2)})`;
       zoomLabel.textContent = `Piano ${Math.round(boardZoom * 100)}%`;
     };
-    toolbar.append(
-      el("button", { type: "button", class: "btn", text: "Zoom -", onclick: () => setBoardZoom(boardZoom * 0.85) }),
+
+    const zoomPill = el("div", { class: "prep-zoom-pill" }, [
+      el("button", { type: "button", class: "btn btn-icon", "aria-label": "Riduci piano", text: "-", onclick: () => setBoardZoom(boardZoom * 0.85) }),
       zoomLabel,
-      el("button", { type: "button", class: "btn", text: "Zoom +", onclick: () => setBoardZoom(boardZoom * 1.18) }),
-      el("button", { type: "button", class: "btn", text: "Reset piano", onclick: () => setBoardZoom(1) })
-    );
+      el("button", { type: "button", class: "btn btn-icon", "aria-label": "Aumenta piano", text: "+", onclick: () => setBoardZoom(boardZoom * 1.18) }),
+      el("button", { type: "button", class: "btn", text: "Reset", onclick: () => setBoardZoom(1) }),
+    ]);
 
     items.forEach((it, idx) => {
       let px = it.pos_x;
@@ -1767,11 +2031,11 @@
       if (px === 0 && py === 0) {
         const col = idx % 4;
         const row = Math.floor(idx / 4);
-        px = (col - 1.5) * 240;
-        py = (row - 0.5) * 180;
+        px = (col - Math.min(items.length - 1, 3) / 2) * 244;
+        py = (row - Math.floor((items.length - 1) / 4) / 2) * 184;
       } else if (it.isStaging) {
-        px = -360 + (idx % 3) * 40;
-        py = -200 + (idx % 3) * 28;
+        px = -340 + (idx % 3) * 40;
+        py = -180 + (idx % 3) * 28;
       }
 
       const card = el("div", {
@@ -1840,12 +2104,12 @@
       canvas.append(card);
     });
 
-    wrap.append(canvas);
-    shell.append(toolbar, wrap);
+    wrap.append(canvas, zoomPill);
+    shell.append(wrap);
     return shell;
   }
 
-  // --- Bozze indipendenti (D197, D226, D260) ---
+  // --- Bozze indipendenti · Sequenza con ventaglio + Preparazione 2D (D197, D226, D260) ---
   async function loadDraftsView() {
     state.drafts = (await api.drafts()).drafts || [];
     if (state.activeDraft) {
@@ -1859,6 +2123,7 @@
     const acts = $("drafts-actions");
     host.innerHTML = "";
     acts.innerHTML = "";
+
     if (!state.activeDraft) {
       $("drafts-title").textContent = "Bozze di Progetto";
       if (!state.drafts.length) {
@@ -1866,9 +2131,9 @@
         return;
       }
       const grid = el("div", { class: "group-grid" });
-      for (const d of state.drafts) {
+      state.drafts.forEach((d, idx) => {
         grid.append(
-          el("article", { class: "card" }, [
+          el("article", { class: "card stagger-item", style: `animation-delay:${Math.min(idx, 8) * 32}ms` }, [
             el("div", { class: "card-body" }, [
               el("strong", { text: d.name }),
               el("div", { class: "card-meta", text: `${d.item_count} foto · ${d.keep_layout ? "con layout" : "griglia pulita"}` }),
@@ -1879,6 +2144,8 @@
                   text: "Apri bozza",
                   onclick: async () => {
                     state.activeDraft = await api.draft(d.id);
+                    state.draftFocusIdx = 0;
+                    state.draftMode = "sequence";
                     renderDraftsView();
                   },
                 }),
@@ -1886,7 +2153,7 @@
             ]),
           ])
         );
-      }
+      });
       host.append(grid);
       return;
     }
@@ -1896,29 +2163,121 @@
     acts.append(
       el("button", {
         type: "button",
-        class: "btn",
+        class: "btn btn-glass",
         text: "Tutte le Bozze",
         onclick: () => {
           state.activeDraft = null;
           loadDraftsView();
         },
-      })
+      }),
+      el("div", { class: "segmented" }, [
+        el("button", {
+          type: "button",
+          class: "seg-btn",
+          "aria-pressed": String(state.draftMode === "sequence"),
+          text: "Sequenza",
+          onclick: () => {
+            state.draftMode = "sequence";
+            renderDraftsView();
+          },
+        }),
+        el("button", {
+          type: "button",
+          class: "seg-btn",
+          "aria-pressed": String(state.draftMode === "prep"),
+          text: "Preparazione",
+          onclick: () => {
+            state.draftMode = "prep";
+            renderDraftsView();
+          },
+        }),
+      ])
     );
-    host.append(
-      buildPreparationBoard(
-        (d.items || []).map((it) => ({
-          shot_id: it.shot_id,
-          content_sha256: it.content_sha256,
-          label: `#${it.shot_id}`,
-          pos_x: it.pos_x,
-          pos_y: it.pos_y,
-          scale: it.scale,
-        })),
-        async (shotId, layout) => {
-          await api.updateDraftLayout(d.id, shotId, layout);
-        }
-      )
-    );
+
+    if (state.draftMode === "prep") {
+      host.append(
+        buildPreparationBoard(
+          (d.items || []).map((it) => ({
+            shot_id: it.shot_id,
+            content_sha256: it.content_sha256,
+            label: `#${it.shot_id}`,
+            pos_x: it.pos_x,
+            pos_y: it.pos_y,
+            scale: it.scale,
+          })),
+          async (shotId, layout) => {
+            await api.updateDraftLayout(d.id, shotId, layout);
+          }
+        )
+      );
+      return;
+    }
+
+    const items = d.items || [];
+    if (!items.length) {
+      host.append(el("div", { class: "empty-state" }, [el("p", { text: "Questa bozza non contiene fotografie." })]));
+      return;
+    }
+    state.draftFocusIdx = clamp(state.draftFocusIdx, 0, items.length - 1);
+    const active = items[state.draftFocusIdx];
+
+    const frame = el("div", { class: "seq-frame", id: "seq-frame" }, [
+      el("img", { src: api.previewUrl(active.content_sha256), alt: `Scatto ${active.shot_id}` }),
+    ]);
+
+    const mainRow = el("div", { class: "seq-main-row" }, [
+      el("button", {
+        type: "button",
+        class: "btn btn-circle",
+        "aria-label": "Foto precedente",
+        disabled: state.draftFocusIdx <= 0,
+        onclick: () => setDraftSeqIndex(state.draftFocusIdx - 1),
+      }, [svgIcon(["M15 18l-6-6 6-6"])]),
+      frame,
+      el("button", {
+        type: "button",
+        class: "btn btn-circle",
+        "aria-label": "Foto successiva",
+        disabled: state.draftFocusIdx >= items.length - 1,
+        onclick: () => setDraftSeqIndex(state.draftFocusIdx + 1),
+      }, [svgIcon(["M9 18l6-6-6-6"])]),
+    ]);
+
+    const fan = el("div", { class: "seq-fan" });
+    const start = Math.max(0, state.draftFocusIdx - 2);
+    const end = Math.min(items.length, start + 5);
+    for (let i = start; i < end; i++) {
+      const it = items[i];
+      const delta = i - state.draftFocusIdx;
+      const deg = delta * 5;
+      const yShift = Math.abs(delta) * 4;
+      fan.append(
+        el("button", {
+          type: "button",
+          class: `seq-thumb${i === state.draftFocusIdx ? " is-active" : ""}`,
+          style: `transform: translateY(${yShift}px) rotate(${deg}deg);`,
+          "aria-label": `Vai a scatto ${it.shot_id}`,
+          onclick: () => setDraftSeqIndex(i),
+        }, [el("img", { src: api.previewUrl(it.content_sha256), alt: `Miniatura scatto ${it.shot_id}` })])
+      );
+    }
+
+    const counter = el("span", {
+      class: "counter-glass",
+      text: `${pad2(state.draftFocusIdx + 1)} / ${pad2(items.length)}`,
+    });
+
+    host.append(el("div", { class: "seq-stage" }, [mainRow, fan, counter]));
+  }
+
+  function setDraftSeqIndex(nextIdx) {
+    if (!state.activeDraft || !state.activeDraft.items) return;
+    const clamped = clamp(nextIdx, 0, state.activeDraft.items.length - 1);
+    if (clamped === state.draftFocusIdx) return;
+    const fr = $("seq-frame");
+    if (fr && !reducedMotion) fr.classList.add("is-swapping");
+    state.draftFocusIdx = clamped;
+    setTimeout(() => renderDraftsView(), reducedMotion ? 0 : 120);
   }
 
   // --- Dialoghi informativi, conflitti D277 e recovery D267 ---
@@ -1928,15 +2287,15 @@
     const body = $("dlg-info-body");
     body.innerHTML = "";
     const list = el("div", { class: "list-stack" });
-    for (const v of res.versions || []) {
+    (res.versions || []).forEach((v, idx) => {
       const role = v.role === "original_raw" ? "RAW originale" : v.role === "original_scan" ? "Scansione originale" : `Sviluppo v.${v.version_num}${v.is_latest ? " (ultima)" : ""}`;
       list.append(
-        el("div", { class: "list-row" }, [
+        el("div", { class: "list-row stagger-item", style: `animation-delay:${Math.min(idx, 8) * 32}ms` }, [
           el("span", { text: role }),
           el("span", { class: "card-meta", text: v.rel_path || v.content_sha256.slice(0, 12) }),
         ])
       );
-    }
+    });
     body.append(list);
     openDialog("dlg-info");
   }
@@ -1946,28 +2305,28 @@
     $("dlg-info-title").textContent = `Biografia — Scatto #${shotId}`;
     const body = $("dlg-info-body");
     body.innerHTML = "";
-    body.append(
-      el("div", { class: "card-meta", text: `Origine: ${bio.shot.origin_label || bio.shot.origin_kind} · Versioni: ${bio.versions.length}` })
-    );
+    body.append(el("div", { class: "card-meta", text: `Origine: ${bio.shot.origin_label || bio.shot.origin_kind} · Versioni: ${bio.versions.length}` }));
     const list = el("div", { class: "list-stack" });
+    let idx = 0;
+    const addRow = (node) => {
+      node.classList.add("stagger-item");
+      node.style.animationDelay = `${Math.min(idx++, 8) * 32}ms`;
+      list.append(node);
+    };
     for (const c of bio.collections || []) {
-      list.append(
-        el("div", { class: "list-row" }, [
-          el("span", { text: `Raccolta: ${c.collection_name}` }),
-          el("span", { class: `badge${c.has_newer_version ? " is-warn" : ""}`, text: `v.${c.version_num}${c.has_newer_version ? " · nuova disponibile" : ""}` }),
-        ])
-      );
+      addRow(el("div", { class: "list-row" }, [
+        el("span", { text: `Raccolta: ${c.collection_name}` }),
+        el("span", { class: `badge${c.has_newer_version ? " is-warn" : ""}`, text: `v.${c.version_num}${c.has_newer_version ? " · nuova disponibile" : ""}` }),
+      ]));
     }
     for (const d of bio.drafts || []) {
-      list.append(el("div", { class: "list-row" }, [el("span", { text: `Bozza: ${d.draft_name}` })]));
+      addRow(el("div", { class: "list-row" }, [el("span", { text: `Bozza: ${d.draft_name}` })]));
     }
     for (const n of bio.notes || []) {
-      list.append(
-        el("div", { class: "list-row" }, [
-          el("span", { text: `${n.field}: ${n.value}` }),
-          el("span", { class: "badge", text: n.certainty === "user_override" ? "Correzione" : "Incerto" }),
-        ])
-      );
+      addRow(el("div", { class: "list-row" }, [
+        el("span", { text: `${n.field}: ${n.value}` }),
+        el("span", { class: "badge", text: n.certainty === "user_override" ? "Correzione" : "Incerto" }),
+      ]));
     }
     body.append(list);
     openDialog("dlg-info");
@@ -2042,18 +2401,13 @@
     const flagCount = rec.session && rec.session.flags ? rec.session.flags.length : 0;
     const brCount = rec.session && rec.session.branches ? rec.session.branches.length : 0;
     body.append(
-      el("p", {
-        class: "panel-subtitle",
-        text: "La sessione precedente è terminata in modo imprevisto. Vuoi recuperare l'intero stato di lavoro?",
-      }),
+      el("p", { class: "panel-subtitle", text: "La sessione precedente è terminata in modo imprevisto. Vuoi recuperare l'intero stato di lavoro?" }),
       el("div", { class: "list-row" }, [el("span", { text: "Carrello" }), el("span", { class: "badge", text: `${cartCount} foto` })]),
       el("div", { class: "list-row" }, [el("span", { text: "Flag" }), el("span", { class: "badge", text: `${flagCount}` })]),
       el("div", { class: "list-row" }, [el("span", { text: "Rami aperti" }), el("span", { class: "badge", text: `${brCount}` })])
     );
     if (rec.pending_save) {
-      body.append(
-        el("div", { class: "badge is-warn", text: "Salvataggio interrotto prima della conferma: verifica la Raccolta." })
-      );
+      body.append(el("div", { class: "badge is-warn", text: "Salvataggio interrotto prima della conferma: verifica la Raccolta." }));
     }
     openDialog("dlg-recovery");
   }
@@ -2124,9 +2478,7 @@
         east: $("cmp-east").value.trim() || "Contrasto concettuale",
       };
       br.compass = compass;
-      if ($("cmp-global").checked) {
-        state.session.default_compass = { ...compass };
-      }
+      if ($("cmp-global").checked) state.session.default_compass = { ...compass };
       state.planeCache.delete(br.id);
       closeDialog("dlg-compass");
       await loadActiveBranch();
@@ -2154,6 +2506,8 @@
       try {
         const draft = await api.createDraft(payload);
         state.activeDraft = draft;
+        state.draftMode = "sequence";
+        state.draftFocusIdx = 0;
         closeDialog("dlg-draft");
         await switchView("drafts");
         showToast("Bozza indipendente creata");
@@ -2184,6 +2538,15 @@
       if (e.key === "Escape" && state.eadOpened > 0) {
         e.preventDefault();
         closeEAD(false);
+        return;
+      }
+      if (e.target.closest("input, textarea, select, dialog[open]")) return;
+      if (state.view === "archive" && state.archiveActive && state.archiveMode === "ribbon") {
+        if (e.key === "ArrowLeft") setArchiveRibbonIndex(state.archiveFocusIdx - 1);
+        else if (e.key === "ArrowRight") setArchiveRibbonIndex(state.archiveFocusIdx + 1);
+      } else if (state.view === "drafts" && state.activeDraft && state.draftMode === "sequence") {
+        if (e.key === "ArrowLeft") setDraftSeqIndex(state.draftFocusIdx - 1);
+        else if (e.key === "ArrowRight") setDraftSeqIndex(state.draftFocusIdx + 1);
       }
     });
   }

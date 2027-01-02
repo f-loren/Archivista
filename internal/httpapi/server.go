@@ -22,6 +22,7 @@ type Config struct {
 	PhotoRootDir    string
 	PreviewCacheDir string
 	FrontendDir     string
+	MediaWorkers    int
 }
 
 // Server wraps the Archivista HTTP API, media serving, SSE broker, and session recovery manager.
@@ -45,7 +46,7 @@ func NewServer(cfg Config) (*Server, error) {
 	}
 	nowFn := func() int64 { return time.Now().UnixNano() }
 
-	media, err := NewMediaStore(cfg.Store, cfg.PhotoRootDir, cfg.PreviewCacheDir)
+	media, err := NewMediaStore(cfg.Store, cfg.PhotoRootDir, cfg.PreviewCacheDir, cfg.MediaWorkers)
 	if err != nil {
 		return nil, err
 	}
@@ -220,10 +221,11 @@ func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"status":         "ok",
-		"disk_online":    s.media.IsDiskOnline(),
-		"explore_count":  len(photos),
-		"has_recovery":   s.session.Recovery().HasRecovery,
+		"status":             "ok",
+		"disk_online":        s.media.IsDiskOnline(),
+		"explore_count":      len(photos),
+		"has_recovery":       s.session.Recovery().HasRecovery,
+		"media_capabilities": s.media.Capabilities(),
 		"offline_reason": func() string {
 			if s.media.IsDiskOnline() {
 				return ""
@@ -271,6 +273,7 @@ func (s *Server) handleInventoryScan(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusInternalServerError, "scan_error", err.Error())
 		return
 	}
+	s.media.EnrichMetadata(r.Context(), rep)
 	sum, err := core.SyncInventoryToCatalog(s.store, rep, s.nowFn())
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "sync_error", err.Error())

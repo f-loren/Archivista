@@ -1,0 +1,11 @@
+.git
+.github
+prova/
+docs/
+Risorse/
+strumenti/
+data/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store

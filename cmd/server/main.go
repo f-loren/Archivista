@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -15,12 +16,29 @@ import (
 	"github.com/f-loren/Archivista/internal/httpapi"
 )
 
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func envIntOr(key string, fallback int) int {
+	if v := os.Getenv(key); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 0 {
+			return n
+		}
+	}
+	return fallback
+}
+
 func main() {
-	addr := flag.String("addr", "127.0.0.1:8090", "HTTP listen address")
-	photosDir := flag.String("photos", "", "read-only photo root directory")
-	dbPath := flag.String("db", "./data/archivista.db", "SQLite catalog path")
-	cacheDir := flag.String("cache", "./data/previews", "local preview cache directory")
-	frontendDir := flag.String("frontend", "./frontend", "frontend static directory")
+	addr := flag.String("addr", envOr("ARCHIVISTA_ADDR", "127.0.0.1:8090"), "HTTP listen address")
+	photosDir := flag.String("photos", envOr("ARCHIVISTA_PHOTOS", ""), "read-only photo root directory")
+	dbPath := flag.String("db", envOr("ARCHIVISTA_DB", "./data/archivista.db"), "SQLite catalog path")
+	cacheDir := flag.String("cache", envOr("ARCHIVISTA_CACHE", "./data/previews"), "local preview cache directory")
+	frontendDir := flag.String("frontend", envOr("ARCHIVISTA_FRONTEND", "./frontend"), "frontend static directory")
+	mediaWorkers := flag.Int("workers", envIntOr("ARCHIVISTA_MEDIA_WORKERS", 0), "max parallel media workers (0=auto)")
 	demo := flag.Bool("demo", false, "generate a temporary synthetic archive for testing")
 	flag.Parse()
 
@@ -66,6 +84,7 @@ func main() {
 		PhotoRootDir:    *photosDir,
 		PreviewCacheDir: *cacheDir,
 		FrontendDir:     *frontendDir,
+		MediaWorkers:    *mediaWorkers,
 	})
 	if err != nil {
 		log.Printf("create server: %v", err)
@@ -82,6 +101,7 @@ func main() {
 		log.Printf("preview prewarm warning: %v", err)
 	}
 
+	caps := srv.Media().Capabilities()
 	httpSrv := &http.Server{
 		Addr:              *addr,
 		Handler:           srv.Handler(),
@@ -90,7 +110,10 @@ func main() {
 
 	errCh := make(chan error, 1)
 	go func() {
-		log.Printf("Archivista server listening on http://%s (demo=%v, disk_online=%v)", *addr, *demo, srv.Media().IsDiskOnline())
+		log.Printf(
+			"Archivista server listening on http://%s (demo=%v, disk_online=%v, media: vips=%v exiftool=%v libraw=%v libheif=%v)",
+			*addr, *demo, srv.Media().IsDiskOnline(), caps.VipsThumbnail, caps.ExifTool, caps.LibRaw, caps.HeifConvert,
+		)
 		errCh <- httpSrv.ListenAndServe()
 	}()
 

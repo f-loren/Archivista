@@ -6,6 +6,7 @@
 :root {
   /* --- Strato 1: Primitivi --- */
   --p-black: #000000;
+  --p-table: #050507;
   --p-neutral-950: #08080a;
   --p-neutral-900: #111115;
   --p-neutral-850: #1a1a20;
@@ -17,17 +18,23 @@
   --p-white: #ffffff;
 
   --p-glass-bg: rgba(18, 18, 22, 0.72);
-  --p-glass-bg-strong: rgba(20, 20, 24, 0.86);
+  --p-glass-bg-strong: rgba(20, 20, 24, 0.88);
+  --p-glass-pill-bg: rgba(16, 16, 20, 0.78);
+  --p-glass-dock-bg: rgba(14, 14, 18, 0.84);
   --p-glass-bg-hover: rgba(48, 48, 56, 0.78);
   --p-glass-border: rgba(255, 255, 255, 0.16);
   --p-glass-border-strong: rgba(255, 255, 255, 0.34);
   --p-glass-highlight: rgba(255, 255, 255, 0.08);
+  --p-glass-rim-top: rgba(255, 255, 255, 0.34);
+  --p-glass-rim-mid: rgba(255, 255, 255, 0.09);
+  --p-glass-rim-bot: rgba(255, 255, 255, 0.20);
+  --p-beam-diagonal: rgba(255, 255, 255, 0.045);
   --p-veil-bg: #000000;
-  --p-shadow-deep: rgba(0, 0, 0, 0.78);
+  --p-shadow-deep: rgba(0, 0, 0, 0.82);
   --p-shadow-soft: rgba(0, 0, 0, 0.48);
-  --p-scrim-photo: rgba(6, 6, 8, 0.76);
+  --p-scrim-photo: rgba(6, 6, 8, 0.78);
   --p-etched: rgba(255, 255, 255, 0.13);
-  --p-etched-hover: rgba(255, 255, 255, 0.62);
+  --p-etched-hover: rgba(255, 255, 255, 0.68);
   --p-sheen: rgba(255, 255, 255, 0.14);
   --p-glow: rgba(255, 255, 255, 0.24);
   --p-transparent: rgba(0, 0, 0, 0);
@@ -57,14 +64,18 @@
   --p-radius-sm: 8px;
   --p-radius-md: 12px;
   --p-radius-lg: 16px;
+  --p-radius-xl: 20px;
   --p-radius-pill: 9999px;
 
   /* --- Strato 2: Semantici --- */
   --bg-canvas: var(--p-black);
+  --bg-light-table: var(--p-table);
   --bg-surface: var(--p-neutral-950);
   --bg-elevated: var(--p-neutral-900);
   --bg-glass: var(--p-glass-bg);
   --bg-glass-strong: var(--p-glass-bg-strong);
+  --bg-glass-pill: var(--p-glass-pill-bg);
+  --bg-glass-dock: var(--p-glass-dock-bg);
   --bg-glass-hover: var(--p-glass-bg-hover);
   --bg-highlight: var(--p-glass-highlight);
   --bg-scrim: var(--p-scrim-photo);
@@ -81,6 +92,11 @@
   --border-solid: var(--p-neutral-800);
   --border-etched: var(--p-etched);
   --border-etched-hover: var(--p-etched-hover);
+
+  --glass-rim-top: var(--p-glass-rim-top);
+  --glass-rim-mid: var(--p-glass-rim-mid);
+  --glass-rim-bot: var(--p-glass-rim-bot);
+  --beam-diagonal: var(--p-beam-diagonal);
 
   --accent: var(--p-white);
   --accent-hover: var(--p-neutral-200);
@@ -107,8 +123,9 @@
   --text-base: 0.875rem;
   --text-lg: 1rem;
   --text-xl: 1.25rem;
+  --text-2xl: 1.75rem;
   --text-brand: 1.5rem;
-  --leading-tight: 1.25;
+  --leading-tight: 1.2;
   --leading-base: 1.45;
   --measure: 65ch;
 
@@ -127,10 +144,14 @@
   --radius-sm: var(--p-radius-sm);
   --radius-md: var(--p-radius-md);
   --radius-lg: var(--p-radius-lg);
+  --radius-xl: var(--p-radius-xl);
   --radius-pill: var(--p-radius-pill);
 
   --dur-fast: 140ms;
+  --dur-counter: 180ms;
   --dur-base: 220ms;
+  --dur-nav: 240ms;
+  --dur-ribbon: 340ms;
   --dur-ead-open: 460ms;
   --dur-ead-close: 320ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
