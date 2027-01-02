@@ -1,5 +1,7 @@
 # Archivista: specifica
 
+> **Superata in parte (2/1/2027).** Non valgono più lo stack Rust con Tauri e il primato dell'app da computer (D276, D281), né i percorsi e le schermate dove D182–D281 decidono altro. Il resto vale finché non è riscritta. Fa fede la tabella «Decisioni» di [INTENZIONI](INTENZIONI.md).
+
 > **Approvata dall'autore il 9/12/2026** (card «Approvo, mettila nel repo»). Prende il posto della SPEC di FotoTag del 31/10, ora nel repository di FotoTag (`docs/archivio/SPEC-fototag-2026-11.md`), ed è la SPEC anche della parte Importa che era di FotoOrdina. Le righe con **proposta** erano scelte fatte al posto dell'autore: approvate con la SPEC il 9/12; il segno resta per sapere da dove vengono. Aggiunta dopo l'approvazione: «Non importare» (D104, l'autore 9/12).
 
 Le decisioni non si ricopiano: «D88» rimanda alla tabella Decisioni di `docs/INTENZIONI.md` (D1-D96, dell'epoca FotoTag, in `docs/archivio/decisioni-fototag.md`), «N53» è una decisione di FotoOrdina per la parte Importa (D97): FotoOrdina è stata cancellata il 14/12/2026 con la sua tabella, e per quelle regole fa fede il testo di questa specifica. Il percorso passo per passo, con le parole dell'autore, è in `docs/PERCORSO.md`: questa specifica dice che cosa c'è in ogni schermata, come si comporta e come si prova. L'aspetto è in `docs/DESIGN.md` (PindotUI, D161); i mockup in `docs/mockup/` valgono per la disposizione delle parti non ancora costruite. I testi sono in tono neutro, mai colloquiali (D161).

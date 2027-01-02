@@ -216,6 +216,7 @@ D230–D269 riportano le risposte dell'autore del 1° gennaio 2027 al livello 3,
 | 278 | 2027-01-02 | Indizi di cartella e formati di sviluppo | Prima del riordino fisico (D201) si conservano separati dai dati EXIF il percorso relativo integrale (`raw_rel_dir`), eventuali date (`AAAA-MM-GG` e `AAAA-MM`), gli anni `1900..2099` e i token testuali del nome cartella. Contano come sviluppi sempre i `JPG`/`JPEG` e, fuori da `scansione/`, anche `TIFF`/`PNG`/`HEIC`; i file dentro `scansione/` restano originali analogici. | Scelta esplicita dell'autore del 2 gennaio 2027. Precisa D184, D201 e D235; riduce Aperta 25. |
 | 279 | 2027-01-02 | Raccolta rapida in Esplora | In Esplora si raccoglie una fotografia nel Carrello con un'icona a comparsa in hover (e su focus) nell'angolo della tessera, accompagnata da scorciatoie da tastiera (`C` per raccogliere, `F` per Flag). Nessun conflitto con clic (EAD), doppio clic (nuovo layer) e clic destro (menu Archivio/versioni). | Scelta esplicita dell'autore del 2 gennaio 2027. Precisa D263 e chiude il gesto di raccolta rapida in Aperta 29. |
 | 280 | 2027-01-02 | Nuovo giro casuale e stato temporaneo | Avviare esplicitamente un nuovo giro casuale a programma aperto azzera sia il Carrello sia i flag (e i rami del giro precedente). Una pausa mantiene tutto aperto (D195, D215). | Scelta esplicita dell'autore del 2 gennaio 2027. Precisa D238 e chiude la sorte di Carrello e flag in Aperta 26. |
+| 281 | 2027-01-02 | Le due forme insieme | Il server per altri fotografi e l'app da installare per il proprio uso si costruiscono insieme: ogni tappa si chiude quando funziona sia per una persona sola sia per più persone. Accessi e Carrello per persona arrivano presto, e l'app da installare non è più l'ultima tappa. | Parole dell'autore: «archivista se usato in lato server può essere b o c. se installato come app standalone a» (a = a casa, solo l'autore; b = ogni fotografo installa il suo; c = condiviso da più persone), poi «Le due forme insieme» sulla scheda «quale uso si costruisce per primo». Precisa D276 (server primario, desktop secondario) quanto all'ordine di costruzione. Resta Aperta 31. |
 
 ## Alternative scartate
 
@@ -270,6 +271,7 @@ Proposte fatte al posto dell'autore, da confermare o da decidere.
 28. **Raccolte e bozze** (D205, D223, D256–D261). Due versioni nella stessa Raccolta chiuse da D277. Quali metadati restano condivisi con una bozza indipendente? Dove si conservano le modifiche scelte in simulazione? Provare aggiunte a disposizioni complesse e salvataggi parziali.
 29. **Continuità del lavoro** (D155, D157, D263–D267, D274, D279). Gesto raccolta rapida chiuso da D279; resta da provarlo insieme a clic, doppio clic, zoom e alternative accessibili. Stabilire qualità e spazio delle anteprime e operazioni possibili senza il disco. Verificare separatamente chiusura della finestra, uscita volontaria, arresto imprevisto e ripresa senza originali.
 30. Chiusa da D276. Era: scelta architetturale fra Rust con Tauri 2 e Go con Wails (con Gio come ipotesi distinta).
+31. **Più persone sullo stesso server** (D281). Un archivio comune o uno per ciascuno?
 
 ## Nebbia
 

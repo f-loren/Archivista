@@ -1,5 +1,7 @@
 # Archivista
 
+> **Superato in gran parte (2/1/2027).** L'esperienza è stata ripensata (D182–D281, in particolare D228): i passi qui sotto descrivono l'app Rust, ferma. Fa fede la tabella «Decisioni» di [INTENZIONI](INTENZIONI.md).
+
 > Dare un posto alle foto quando arrivano e ritrovarle quando servono, da una finestra sola.
 
 Un'app per fotografi, digitale e pellicola, da pubblicare: nasce dall'unione di FotoOrdina e FotoTag, col codice di FotoTag come base. Due momenti: Importa (scheda, divisione in rullini o sessioni, nome, lavoro o personale, copia) e Cerca (per tema o per sessione, raccolte). All'apertura scegli tu quale; quello che lavora da solo (sincronizzazione col disco portatile, analisi dell'archivio, foto di altri) si vede solo come una riga, e si apre a richiesta. Il caso di partenza è l'autore: le righe «dici» sono sue. Unisce i percorsi approvati l'8/12/2026 di FotoOrdina (N45-N59) e FotoTag (T1-T6). Decisioni U1-U9 prese dall'autore l'8/12; il nome è stato scelto lo stesso giorno.

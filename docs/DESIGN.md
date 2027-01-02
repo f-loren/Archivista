@@ -1,5 +1,7 @@
 # DESIGN
 
+> **Superato per la nuova interfaccia (2/1/2027).** PindotUI è facoltativa (D275); fondo nero e comandi bianchi prendono il posto di fondo chiaro e accento giallo (D272, D273); la direzione è D270–D274, descritta in [frontend/UI.md](../frontend/UI.md). Quanto segue vale per l'app Rust, ferma.
+
 L'aspetto è quello di PindotUI (la «Tela»): https://github.com/f-loren/PindotUI. Colori, carattere, misure, pezzi e movimento stanno lì (`DESIGN.md`, `docs/PEZZI.md`, `tokens.json`) e non si ricopiano qui. Versione in uso: `prova/tappa0/app/ui/pindot/VERSIONE`.
 
 ## Nell'app
